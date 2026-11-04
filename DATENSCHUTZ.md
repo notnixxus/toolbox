@@ -1,6 +1,6 @@
 # Datenschutzhinweis – ToolBox
 
-**Stand:** November 2026 · **Verantwortlich:** notnixxus (Ersteller der ToolBox)
+**Stand:** November 2026 (v4.3) · **Verantwortlich:** notnixxus (Ersteller der ToolBox)
 
 ## 1. Was bleibt auf deinem PC?
 
@@ -21,8 +21,10 @@ Nur wenn du **„Ja“** wählst, werden folgende Daten übertragen:
 | gewählte Sprache und Designfarbe | Statistik zu Einstellungen |
 | welche Tools angeklickt werden (nur der Name des Tools) | beliebte Funktionen erkennen |
 | Zeitpunkt des letzten Lebenszeichens (etwa jede Minute, solange die ToolBox läuft) | „gerade online“ anzeigen |
+| Sitzungen: Zeitpunkt von Login und Logout, zufällige Sitzungs-ID, ob per „Anmeldung merken“ angemeldet, ob mit Administratorrechten gestartet, welche Tools in der Sitzung benutzt wurden | Übersicht der Nutzung (wann und wie lange die ToolBox benutzt wird) |
 
 **Nicht** übertragen werden: E-Mail-Adresse, Passwort, Benutzername, PC-Name, Dateien und Ergebnisse der Tools.
+Die Sitzungen sind nur über die zufällige Installations-ID zuzuordnen, nicht über dein Konto oder deine Person.
 
 **Empfänger:** Die Daten werden bei [Supabase](https://supabase.com) gespeichert (Datenbank-Anbieter, Server in der EU).
 Beim Senden sieht der Server technisch bedingt deine IP-Adresse. Die ToolBox speichert sie nicht in der Statistik.
