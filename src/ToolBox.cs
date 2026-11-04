@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("4.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("4.3.0.0")]
 
 namespace ToolBox
 {
@@ -157,7 +157,7 @@ namespace ToolBox
             A("ck_per_s", " klicks/sek", " clicks/sec");
 
             // ---- Log ----
-            A("log_init", "[ OK ] toolbox v4.2 initialisiert  ::  5 kategorien geladen", "[ OK ] toolbox v4.2 initialized  ::  5 categories loaded");
+            A("log_init", "[ OK ] toolbox v4.3 initialisiert  ::  5 kategorien geladen", "[ OK ] toolbox v4.3 initialized  ::  5 categories loaded");
             A("log_st_on", "[ OK ] anonyme statistik: an", "[ OK ] anonymous statistics: on");
             A("log_st_off", "[ OK ] anonyme statistik: aus", "[ OK ] anonymous statistics: off");
             A("st_title", "STATISTIK", "STATISTICS");
@@ -167,8 +167,8 @@ namespace ToolBox
             A("st_on", "AN", "ON");
             A("st_off", "AUS", "OFF");
             A("consent_title", "Anonyme Statistik", "Anonymous statistics");
-            A("consent_text", "Darf die ToolBox anonyme Nutzungsstatistiken senden?\n\nGesendet werden nur:\n•  eine zufällige Installations-ID\n•  Programm- und Windows-Version\n•  Sprache und Design\n•  welche Tools benutzt werden\n\nKeine E-Mail, kein Passwort, keine Dateien.\nDu kannst das jederzeit unter Einstellungen ändern.",
-                                  "May the ToolBox send anonymous usage statistics?\n\nOnly this is sent:\n•  a random installation ID\n•  program and Windows version\n•  language and theme\n•  which tools are used\n\nNo email, no password, no files.\nYou can change this anytime in Settings.");
+            A("consent_text", "Darf die ToolBox anonyme Nutzungsstatistiken senden?\n\nGesendet werden nur:\n•  eine zufällige Installations-ID\n•  Programm- und Windows-Version\n•  Sprache und Design\n•  welche Tools benutzt werden\n•  Login- und Logout-Zeitpunkte (Sitzungen)\n\nKeine E-Mail, kein Passwort, keine Dateien.\nDu kannst das jederzeit unter Einstellungen ändern.",
+                                  "May the ToolBox send anonymous usage statistics?\n\nOnly this is sent:\n•  a random installation ID\n•  program and Windows version\n•  language and theme\n•  which tools are used\n•  sign-in and sign-out times (sessions)\n\nNo email, no password, no files.\nYou can change this anytime in Settings.");
             A("log_admin_ok", "[ OK ] administratorrechte aktiv", "[ OK ] administrator rights active");
             A("log_admin_no", "[WARN] keine administratorrechte - sfc / dism / temp eingeschränkt", "[WARN] no administrator rights - sfc / dism / temp limited");
             A("log_hk_ok", "[ OK ] hotkey {0} -> {1}", "[ OK ] hotkey {0} -> {1}");
@@ -1136,7 +1136,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "4.2";
+        public const string VERSION = "4.3";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -1185,10 +1185,80 @@ namespace ToolBox
         public static void Track(string tool)
         {
             if (!Enabled) return;
-            Post("track_tool", "{\"p_id\":\"" + InstallId + "\",\"p_tool\":\"" + J(tool) + "\"}", null);
+            if (sessionStarted)
+                Post("track_tool_s", "{\"p_id\":\"" + InstallId + "\",\"p_tool\":\"" + J(tool) + "\",\"p_session\":\"" + SessionId + "\"}", null);
+            else
+                Post("track_tool", "{\"p_id\":\"" + InstallId + "\",\"p_tool\":\"" + J(tool) + "\"}", null);
         }
 
-        static void Post(string fn, string body, Action<string> onOk)
+        // ---------- Sitzungen (ein Login = eine Sitzung, anonym) ----------
+        public static string SessionId = "";
+        static volatile bool sessionStarted, sessionStarting;
+
+        public static void NewSession()
+        {
+            SessionId = Guid.NewGuid().ToString();
+            sessionStarted = false;
+            sessionStarting = false;
+        }
+
+        public static void SessionStart(string os, int lang, int theme, bool auto, bool admin)
+        {
+            if (!Enabled || SessionId == "" || sessionStarted || sessionStarting) return;
+            sessionStarting = true;
+            string sid = SessionId;
+            string body = "{\"p_id\":\"" + InstallId + "\",\"p_session\":\"" + sid + "\",\"p_version\":\"" + VERSION +
+                          "\",\"p_os\":\"" + J(os) + "\",\"p_lang\":" + lang + ",\"p_theme\":" + theme +
+                          ",\"p_auto\":" + (auto ? "true" : "false") + ",\"p_admin\":" + (admin ? "true" : "false") + "}";
+            Post("session_start", body, delegate (string r) { if (sid == SessionId) sessionStarted = true; },
+                 delegate { sessionStarting = false; });
+        }
+
+        public static void SessionPing(int lang, int theme)
+        {
+            if (!Enabled || !sessionStarted) return;
+            Post("session_ping", "{\"p_session\":\"" + SessionId + "\",\"p_lang\":" + lang + ",\"p_theme\":" + theme + "}", null);
+        }
+
+        // sync = true beim Schließen des Programms (sonst würde die Meldung abgebrochen)
+        public static void SessionEnd(bool sync)
+        {
+            if (Configured && sessionStarted && SessionId != "")
+            {
+                string body = "{\"p_session\":\"" + SessionId + "\"}";
+                if (sync) PostSync("session_end", body, 2500);
+                else Post("session_end", body, null);
+            }
+            sessionStarted = false;
+            sessionStarting = false;
+            SessionId = "";
+        }
+
+        static void AddHeaders(WebHeaderCollection h)
+        {
+            h["apikey"] = SUPABASE_KEY;
+            if (!SUPABASE_KEY.StartsWith("sb_")) h[HttpRequestHeader.Authorization] = "Bearer " + SUPABASE_KEY;
+        }
+
+        static void PostSync(string fn, string body, int timeoutMs)
+        {
+            try
+            {
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(SUPABASE_URL.TrimEnd('/') + "/rest/v1/rpc/" + fn);
+                req.Method = "POST";
+                req.ContentType = "application/json";
+                req.Timeout = timeoutMs;
+                AddHeaders(req.Headers);
+                byte[] data = Encoding.UTF8.GetBytes(body);
+                using (Stream s = req.GetRequestStream()) s.Write(data, 0, data.Length);
+                using (req.GetResponse()) { }
+            }
+            catch { }
+        }
+
+        static void Post(string fn, string body, Action<string> onOk) { Post(fn, body, onOk, null); }
+
+        static void Post(string fn, string body, Action<string> onOk, Action onDone)
         {
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
@@ -1198,13 +1268,13 @@ namespace ToolBox
                     {
                         wc.Encoding = Encoding.UTF8;
                         wc.Headers[HttpRequestHeader.ContentType] = "application/json";
-                        wc.Headers["apikey"] = SUPABASE_KEY;
-                        if (!SUPABASE_KEY.StartsWith("sb_")) wc.Headers[HttpRequestHeader.Authorization] = "Bearer " + SUPABASE_KEY;
+                        AddHeaders(wc.Headers);
                         string r = wc.UploadString(SUPABASE_URL.TrimEnd('/') + "/rest/v1/rpc/" + fn, "POST", body);
-                        if (onOk != null) onOk(r);
+                        if (onOk != null) onOk(r ?? "");
                     }
                 }
                 catch { }
+                finally { if (onDone != null) onDone(); }
             });
         }
     }
@@ -1261,6 +1331,7 @@ namespace ToolBox
         List<Account> accounts;
         Account user;
         string lastEmail = "";
+        bool sessionAuto;   // Sitzung per "Anmeldung merken" gestartet
 
         // Mausbeweger
         Timer moverTimer = new Timer();
@@ -1317,6 +1388,7 @@ namespace ToolBox
             anim.Interval = 80;
             anim.Tick += AnimTick;
 
+            Telemetry.LoadId();
             IntPtr handle = Handle;   // Fenster jetzt erzeugen -> Hotkeys sind vor dem Auto-Login registriert
             Account remembered = Store.TryRemembered(accounts);
             if (remembered != null) SignIn(remembered, false, null);
@@ -1394,6 +1466,7 @@ namespace ToolBox
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             anim.Stop(); moverTimer.Stop(); clickTimer.Stop();
+            Telemetry.SessionEnd(true);   // Sitzung beim Schließen sauber beenden
             UnregisterHotKey(Handle, HK_MOVER);
             UnregisterHotKey(Handle, HK_CLICKER);
             base.OnFormClosing(e);
@@ -1427,10 +1500,24 @@ namespace ToolBox
         void SendHeartbeat()
         {
             Telemetry.Heartbeat(OsName(), I18n.Lang, Theme.Current);
+            if (user != null)
+            {
+                EnsureSession();
+                Telemetry.SessionPing(I18n.Lang, Theme.Current);
+            }
+        }
+
+        // Startet die Sitzung, sobald die Statistik erlaubt ist (wiederholt es bei Fehlern jede Minute)
+        void EnsureSession()
+        {
+            if (user == null) return;
+            if (Telemetry.SessionId == "") Telemetry.NewSession();
+            Telemetry.SessionStart(OsName(), I18n.Lang, Theme.Current, sessionAuto, IsAdmin());
         }
 
         void SetStats(bool on)
         {
+            if (!on) Telemetry.SessionEnd(false);
             Store.StatsConsent = on ? 1 : 0;
             Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
             Log(L(on ? "log_st_on" : "log_st_off"), K_OK);
@@ -1802,7 +1889,10 @@ namespace ToolBox
         // remember: true = merken, false = vergessen, null = unverändert lassen (Auto-Login)
         void SignIn(Account a, bool isNew, bool? remember)
         {
+            Telemetry.SessionEnd(false);      // evtl. alte Sitzung beenden
             user = a;
+            Telemetry.NewSession();
+            sessionAuto = remember == null;
             lastEmail = a.Email;
             I18n.Lang = a.Lang == 1 ? 1 : 0;
             Theme.Apply(a.Theme);
@@ -1820,6 +1910,7 @@ namespace ToolBox
             Log(LF(isNew ? "log_register" : "log_login", a.Email), K_OK);
             if (remember == null) Log(L("log_auto"), K_OK);
             if (string.IsNullOrEmpty(a.RecHash)) Log(L("log_no_code"), K_ACC);
+            EnsureSession();
             BuildUi();
         }
 
@@ -1827,6 +1918,7 @@ namespace ToolBox
         {
             moverTimer.Stop();
             clickTimer.Stop();
+            Telemetry.SessionEnd(false);
             Store.ClearRemember(user);
             SaveAccountsQuiet();
             user = null;

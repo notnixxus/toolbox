@@ -96,7 +96,7 @@ Danach liegt `ToolBox.exe` im Hauptordner.
 | [`src/ToolBox.cs`](src/ToolBox.cs) | kompletter Quellcode (WinForms, C#) |
 | [`src/build.ps1`](src/build.ps1) | Build-Skript inkl. Icon-Erzeugung |
 | [`src/app.manifest`](src/app.manifest) | Admin-Rechte & DPI-Einstellungen |
-| [`online/`](online) | Supabase-Setup und Live-Dashboard für die Statistik |
+| [`online/`](online) | Supabase-Setup und Live-Dashboard (Statistik + Admin-Übersicht der Sitzungen) |
 
 ---
 

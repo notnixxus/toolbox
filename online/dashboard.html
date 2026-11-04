@@ -110,6 +110,40 @@
   .demo-flag { display: none; background: var(--warn); color: #000; font-size: 11px; font-weight: 800; padding: 3px 8px; margin-left: 8px; vertical-align: 6px; }
   .is-demo .demo-flag { display: inline-block; }
   footer { margin-top: 28px; color: var(--faint); font-size: 11px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+  /* Reiter */
+  .tabs { display: flex; gap: 0; margin-top: 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .tab { background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 12px 18px;
+         font-size: 12px; letter-spacing: .5px; margin-bottom: -1px; }
+  .tab:hover { background: var(--accent-dark); color: var(--text); }
+  .tab.active { color: #fff; border-bottom-color: var(--accent); background: var(--accent-dark); }
+  .tab .idx { color: var(--faint); margin-right: 6px; }
+  .tab.active .idx { color: var(--accent); }
+
+  /* Admin-Sitzungen */
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0 12px; }
+  .filters .lbl { color: var(--faint); font-size: 11px; margin-right: 2px; }
+  .chip { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 6px 11px; font-size: 11px; font-weight: 600; }
+  .chip:hover { border-color: var(--accent); background: var(--accent-dark); color: var(--text); }
+  .chip.on { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .filters input { width: 170px; padding: 6px 10px; font-size: 11px; }
+  .filters .spacer { flex: 1; }
+  .tbl-wrap { overflow-x: auto; }
+  .sess { min-width: 980px; }
+  .sess th { white-space: nowrap; font-size: 11px; }
+  .sess td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .sess tbody tr:hover td { background: var(--surface2); }
+  .st { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 11px; }
+  .st i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .st.online { color: var(--text); } .st.online i { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  .st.ended { color: var(--muted); } .st.ended i { background: var(--faint); }
+  .st.lost { color: var(--muted); } .st.lost i { background: transparent; border: 1px solid var(--warn); }
+  .inst { color: var(--text); cursor: pointer; text-decoration: underline dotted var(--faint); }
+  .inst:hover { color: var(--accent-hi); }
+  .yes { color: var(--text); } .no { color: var(--faint); }
+  .tools-cell { color: var(--muted); max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  .tools-cell b { color: var(--text); font-weight: 600; margin-right: 6px; }
+  .legend-line { color: var(--faint); font-size: 11px; margin-top: 12px; display: flex; gap: 18px; flex-wrap: wrap; }
   footer b { color: var(--accent); }
 </style>
 </head>
@@ -148,6 +182,56 @@
 
   <!-- Dashboard -->
   <section id="dash" hidden>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" id="tabStats" role="tab"><span class="idx">[01]</span>ÜBERSICHT</button>
+      <button class="tab" id="tabAdmin" role="tab"><span class="idx">[02]</span>ADMIN // SITZUNGEN</button>
+    </nav>
+
+    <!-- ===== Reiter: Admin-Sitzungen ===== -->
+    <div id="viewAdmin" hidden>
+      <div class="kpis">
+        <div class="card kpi hero"><div class="label">gerade eingeloggt</div><div class="value" id="aOnline">–</div><div class="note">sitzung aktiv, lebenszeichen &lt; 2 min</div></div>
+        <div class="card kpi"><div class="label">sitzungen heute</div><div class="value" id="aToday">–</div><div class="note">logins seit 00:00</div></div>
+        <div class="card kpi"><div class="label">sitzungen im zeitraum</div><div class="value" id="aRange">–</div><div class="note" id="aRangeNote"></div></div>
+        <div class="card kpi"><div class="label">ø sitzungsdauer</div><div class="value" id="aAvg">–</div><div class="note">im gewählten zeitraum</div></div>
+      </div>
+
+      <div class="card">
+        <h2>// EINGELOGGTE NUTZER &amp; SITZUNGEN <span class="hint" id="aCount"></span></h2>
+        <div class="filters">
+          <span class="lbl">zeitraum</span>
+          <button class="chip" data-days="1">HEUTE</button>
+          <button class="chip on" data-days="7">7 TAGE</button>
+          <button class="chip" data-days="30">30 TAGE</button>
+          <button class="chip" data-days="90">90 TAGE</button>
+          <span class="lbl" style="margin-left:12px">status</span>
+          <button class="chip on" data-status="all">ALLE</button>
+          <button class="chip" data-status="online">● ONLINE</button>
+          <button class="chip" data-status="ended">ABGEMELDET</button>
+          <button class="chip" data-status="lost">GETRENNT</button>
+          <span class="spacer"></span>
+          <input id="aSearch" placeholder="installations-id filtern" autocomplete="off">
+        </div>
+        <div class="tbl-wrap">
+          <table class="sess">
+            <thead><tr>
+              <th>status</th><th>installation</th><th>tag</th><th>login</th><th>logout / zuletzt</th><th>dauer</th>
+              <th>version</th><th>windows</th><th>sprache</th><th>design</th><th>auto-login</th><th>admin</th><th>tools in der sitzung</th>
+            </tr></thead>
+            <tbody id="sessRows"></tbody>
+          </table>
+        </div>
+        <div class="legend-line">
+          <span><span class="st online"><i></i>online</span> = gerade eingeloggt</span>
+          <span><span class="st ended"><i></i>abgemeldet</span> = abgemeldet oder programm geschlossen</span>
+          <span><span class="st lost"><i></i>getrennt</span> = kein lebenszeichen mehr (absturz / pc aus / offline)</span>
+          <span>klick auf eine installations-id = nur diese anzeigen</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Reiter: Übersicht ===== -->
+    <div id="viewStats">
     <div class="kpis">
       <div class="card kpi hero"><div class="label">gerade online</div><div class="value" id="kOnline">–</div><div class="note">aktiv in den letzten 2 min</div></div>
       <div class="card kpi"><div class="label">downloads</div><div class="value" id="kDownloads">–</div><div class="note" id="kDownloadsNote">github releases</div></div>
@@ -172,6 +256,7 @@
       <div class="card"><h2>// VERSIONEN</h2><div class="bars" id="verBars"></div></div>
       <div class="card"><h2>// SPRACHE</h2><div class="bars" id="langBars"></div><h2 style="margin-top:18px">// DESIGN</h2><div class="bars" id="themeBars"></div></div>
       <div class="card"><h2>// ZULETZT AKTIV</h2><table><thead><tr><th>id</th><th>version</th><th>zuletzt</th></tr></thead><tbody id="recent"></tbody></table></div>
+    </div>
     </div>
 
     <div class="toolbar">
@@ -251,8 +336,116 @@
     $("kDownloadsNote").textContent = downloads.releases + " release" + (downloads.releases === 1 ? "" : "s");
   }
 
+  // ---------- Admin: Sitzungen ----------
+  var aDays = 7, aStatus = "all", aSearch = "", lastSessions = null, sessMissing = false;
+
+  function loadSessions() {
+    var p = demo ? Promise.resolve(demoSessions(aDays)) : rpc("get_sessions", { p_key: cfg.pw, p_days: aDays });
+    return p.then(function (d) { sessMissing = false; lastSessions = d; renderSessions(); })
+      .catch(function (e) {
+        if (/get_sessions|PGRST202|404/.test(e.message || "")) { sessMissing = true; lastSessions = null; renderSessions(); return; }
+        throw e;
+      });
+  }
+
+  function dur(ms) {
+    var m = Math.max(0, Math.round(ms / 60000));
+    if (m < 1) return "< 1 min";
+    if (m < 60) return m + " min";
+    var h = Math.floor(m / 60);
+    return h + " h " + (m % 60 < 10 ? "0" : "") + (m % 60) + " min";
+  }
+  function fmtAvg(min) { return min < 60 ? fmt.format(min) + " min" : dur(min * 60000); }
+  function tm(ts) { return new Date(ts).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+  function dayLabel(ts) {
+    var d = new Date(ts), t = new Date(), y = new Date(); y.setDate(t.getDate() - 1);
+    var same = function (a, b) { return a.toDateString() === b.toDateString(); };
+    if (same(d, t)) return "heute";
+    if (same(d, y)) return "gestern";
+    return d.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "2-digit" });
+  }
+  var STATUS = { online: "online", ended: "abgemeldet", lost: "getrennt" };
+
+  function renderSessions() {
+    var tb = $("sessRows");
+    tb.innerHTML = "";
+    if (sessMissing) {
+      ["aOnline", "aToday", "aRange", "aAvg"].forEach(function (id) { $(id).textContent = "–"; });
+      tb.innerHTML = '<tr><td colspan="13" class="empty">Die Sitzungs-Funktion fehlt noch in Supabase – bitte <b>supabase-update-v4.3.sql</b> im SQL Editor ausführen.</td></tr>';
+      return;
+    }
+    if (!lastSessions) return;
+    var d = lastSessions;
+    $("aOnline").textContent = fmt.format(d.online);
+    $("aToday").textContent = fmt.format(d.today);
+    $("aRange").textContent = fmt.format(d.in_range);
+    $("aRangeNote").textContent = aDays === 1 ? "heute" : "letzte " + aDays + " tage";
+    $("aAvg").textContent = fmtAvg(+d.avg_minutes || 0);
+
+    var rows = (d.sessions || []).filter(function (s) {
+      return (aStatus === "all" || s.status === aStatus) && (!aSearch || s.install.indexOf(aSearch) === 0);
+    });
+    $("aCount").textContent = rows.length + " von " + (d.sessions || []).length + " sitzungen";
+    if (!rows.length) { tb.innerHTML = '<tr><td colspan="13" class="empty">keine sitzungen für diesen filter</td></tr>'; return; }
+
+    rows.forEach(function (s) {
+      var end = s.ended_at || s.last_seen;
+      var tr = document.createElement("tr");
+      var tools = s.tools || [];
+      var toolTxt = tools.map(function (t) { return (TOOL_NAMES[t.name] || t.name) + (t.count > 1 ? " ×" + t.count : ""); }).join(", ");
+      tr.innerHTML =
+        '<td><span class="st ' + s.status + '"><i></i>' + STATUS[s.status] + '</span></td>' +
+        '<td><span class="inst" data-inst="' + esc(s.install) + '">' + esc(s.install) + '</span></td>' +
+        '<td>' + dayLabel(s.started_at) + '</td>' +
+        '<td>' + tm(s.started_at) + '</td>' +
+        '<td>' + (s.status === "online" ? '<span class="yes">jetzt</span>' : tm(end) + (dayLabel(end) !== dayLabel(s.started_at) ? " (" + dayLabel(end) + ")" : "")) + '</td>' +
+        '<td>' + dur(new Date(s.status === "online" ? Date.now() : end) - new Date(s.started_at)) + '</td>' +
+        '<td>v' + esc(s.version || "?") + '</td>' +
+        '<td>' + esc((s.os || "?").replace(/^Microsoft /, "")) + '</td>' +
+        '<td>' + (LANGS[s.lang] || "?") + '</td>' +
+        '<td>' + (THEMES[s.theme] || "?") + '</td>' +
+        '<td class="' + (s.auto_login ? "yes" : "no") + '">' + (s.auto_login ? "ja" : "nein") + '</td>' +
+        '<td class="' + (s.is_admin ? "yes" : "no") + '">' + (s.is_admin ? "ja" : "nein") + '</td>' +
+        '<td class="tools-cell"><b>' + fmt.format(s.tool_count) + '</b>' + esc(toolTxt) + '</td>';
+      tr.querySelector(".inst").addEventListener("click", function () { aSearch = s.install; $("aSearch").value = s.install; renderSessions(); });
+      if (toolTxt) bindTip(tr.querySelector(".tools-cell"), function () {
+        return "<b>tools in dieser sitzung</b><br>" + tools.map(function (t) { return esc(TOOL_NAMES[t.name] || t.name) + ": " + t.count; }).join("<br>");
+      });
+      tb.appendChild(tr);
+    });
+  }
+
+  function demoSessions(days) {
+    var now = Date.now(), list = [], st = ["online", "online", "online", "ended", "ended", "lost", "ended", "ended", "ended", "ended", "lost", "ended"];
+    var toolKeys = ["mover", "clicker", "temp", "winget", "quick", "sfc", "pubip", "ping", "sysinfo"];
+    var ids = ["79ab2a67", "c41e09d2", "5f2b7a10", "e9d03c44", "0b7c19fe", "a3f56e21", "d81c2b07"];
+    for (var i = 0; i < Math.min(12 + days * 2, 40); i++) {
+      var status = st[i % st.length];
+      var start = now - (i * 2.7 + Math.random()) * 3600000 * (days > 1 ? 1.8 : 0.6) - 60000 * (5 + i * 7);
+      if (status === "online") start = now - (8 + i * 23) * 60000;
+      var end = status === "online" ? now - 20000 : start + (6 + (i * 17) % 140) * 60000;
+      var tl = [], n = (i * 3) % 4;
+      for (var j = 0; j < n; j++) tl.push({ name: toolKeys[(i + j * 2) % toolKeys.length], count: 1 + ((i + j) % 3) });
+      list.push({ id: "s" + i, install: ids[i % ids.length], started_at: new Date(start).toISOString(),
+        last_seen: new Date(end).toISOString(), ended_at: status === "ended" ? new Date(end).toISOString() : null,
+        version: i % 5 === 4 ? "4.2" : "4.3", os: i % 4 === 3 ? "Windows 10 Pro (19045)" : "Windows 11 Pro (26200)",
+        lang: i % 4 === 2 ? 1 : 0, theme: i % 6, auto_login: i % 3 !== 1, is_admin: i % 5 !== 3, status: status,
+        tool_count: tl.reduce(function (a, t) { return a + t.count; }, 0), tools: tl });
+    }
+    return { online: 3, today: 14, in_range: list.length, avg_minutes: 47.5, sessions: list };
+  }
+
+  function showTab(admin) {
+    $("viewAdmin").hidden = !admin; $("viewStats").hidden = admin;
+    $("tabAdmin").classList.toggle("active", admin); $("tabStats").classList.toggle("active", !admin);
+    try { localStorage.setItem("toolbox_dashboard_tab", admin ? "admin" : "stats"); } catch (e) {}
+    if (admin) loadSessions().catch(function (e) { setStatus("err", e.message); });
+    else if (lastData) renderDaily(lastData.daily || []);
+  }
+
   function refresh() {
     var p = demo ? Promise.resolve(demoData()) : rpc("get_stats", { p_key: cfg.pw });
+    if (!$("viewAdmin").hidden) loadSessions().catch(function () {});
     return p.then(function (d) {
       lastData = d;
       render(d);
@@ -433,6 +626,24 @@
   $("btnDemo").addEventListener("click", function () { start(true); });
   $("btnRefresh").addEventListener("click", function () { refresh().catch(function () {}); loadDownloads(); });
   $("btnSettings").addEventListener("click", function () { showSetup(); });
+  $("tabStats").addEventListener("click", function () { showTab(false); });
+  $("tabAdmin").addEventListener("click", function () { showTab(true); });
+  Array.prototype.forEach.call(document.querySelectorAll(".chip[data-days]"), function (b) {
+    b.addEventListener("click", function () {
+      aDays = +b.getAttribute("data-days");
+      Array.prototype.forEach.call(document.querySelectorAll(".chip[data-days]"), function (x) { x.classList.toggle("on", x === b); });
+      loadSessions().catch(function (e) { setStatus("err", e.message); });
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".chip[data-status]"), function (b) {
+    b.addEventListener("click", function () {
+      aStatus = b.getAttribute("data-status");
+      Array.prototype.forEach.call(document.querySelectorAll(".chip[data-status]"), function (x) { x.classList.toggle("on", x === b); });
+      renderSessions();
+    });
+  });
+  $("aSearch").addEventListener("input", function () { aSearch = this.value.trim().toLowerCase(); renderSessions(); });
+  try { if (localStorage.getItem("toolbox_dashboard_tab") === "admin") setTimeout(function () { if (!$("dash").hidden) showTab(true); }, 0); } catch (e) {}
   window.addEventListener("resize", function () { if (lastData && !$("dash").hidden) renderDaily(lastData.daily || []); });
 
   cfg = loadCfg();
