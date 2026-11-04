@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("4.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("4.2.0.0")]
 
 namespace ToolBox
 {
@@ -157,7 +157,7 @@ namespace ToolBox
             A("ck_per_s", " klicks/sek", " clicks/sec");
 
             // ---- Log ----
-            A("log_init", "[ OK ] toolbox v4.1 initialisiert  ::  5 kategorien geladen", "[ OK ] toolbox v4.1 initialized  ::  5 categories loaded");
+            A("log_init", "[ OK ] toolbox v4.2 initialisiert  ::  5 kategorien geladen", "[ OK ] toolbox v4.2 initialized  ::  5 categories loaded");
             A("log_st_on", "[ OK ] anonyme statistik: an", "[ OK ] anonymous statistics: on");
             A("log_st_off", "[ OK ] anonyme statistik: aus", "[ OK ] anonymous statistics: off");
             A("st_title", "STATISTIK", "STATISTICS");
@@ -297,6 +297,48 @@ namespace ToolBox
             A("e_login", "E-Mail oder Passwort ist falsch.", "Wrong email or password.");
             A("e_save", "Konto konnte nicht gespeichert werden: ", "Account could not be saved: ");
 
+            // ---- Anmeldung merken / Passwort zurücksetzen ----
+            A("remember", "Anmeldung merken", "Remember me");
+            A("forgot_link", "Passwort vergessen?", "Forgot password?");
+            A("forgot_title", "PASSWORT ZURÜCKSETZEN", "RESET PASSWORD");
+            A("forgot_sub", "Neues Passwort mit deinem Wiederherstellungscode setzen.", "Set a new password with your recovery code.");
+            A("f_code", "WIEDERHERSTELLUNGSCODE", "RECOVERY CODE");
+            A("f_newpw", "NEUES PASSWORT", "NEW PASSWORD");
+            A("f_oldpw", "AKTUELLES PASSWORT", "CURRENT PASSWORD");
+            A("btn_reset", "▶  PASSWORT ZURÜCKSETZEN", "▶  RESET PASSWORD");
+            A("back_login", "←  Zurück zur Anmeldung", "←  Back to sign in");
+            A("e_nocode", "Für dieses Konto gibt es keinen Wiederherstellungscode.", "This account has no recovery code.");
+            A("e_code", "E-Mail oder Wiederherstellungscode ist falsch.", "Wrong email or recovery code.");
+            A("e_oldpw", "Das aktuelle Passwort ist falsch.", "The current password is wrong.");
+            A("rc_title", "WIEDERHERSTELLUNGSCODE", "RECOVERY CODE");
+            A("rc_text", "Mit diesem Code kannst du dein Passwort zurücksetzen, falls du es vergisst. Er wird nur jetzt angezeigt – schreib ihn auf oder speichere ihn sicher.",
+                         "Use this code to reset your password if you forget it. It is shown only now – write it down or store it somewhere safe.");
+            A("rc_hint", "Ohne diesen Code kann ein vergessenes Passwort nicht zurückgesetzt werden. Einen neuen Code bekommst du jederzeit unter Einstellungen → Konto.",
+                         "Without this code a forgotten password cannot be reset. You can create a new code anytime under Settings → Account.");
+            A("rc_copy", "KOPIEREN", "COPY");
+            A("rc_copied", "KOPIERT ✓", "COPIED ✓");
+            A("rc_ok", "GESPEICHERT", "SAVED");
+            A("cancel", "ABBRECHEN", "CANCEL");
+            A("chpw", "PASSWORT ÄNDERN", "CHANGE PASSWORD");
+            A("chpw_intro", "Gib dein aktuelles Passwort und zweimal dein neues Passwort ein.", "Enter your current password and your new password twice.");
+            A("chpw_ok", "ÄNDERN", "CHANGE");
+            A("newcode_t", "NEUER WIEDERHERSTELLUNGSCODE", "NEW RECOVERY CODE");
+            A("newcode_btn", "NEUER CODE", "NEW CODE");
+            A("newcode_btn0", "CODE ERSTELLEN", "CREATE CODE");
+            A("newcode_intro", "Erstellt einen neuen Wiederherstellungscode. Ein alter Code wird damit ungültig.", "Creates a new recovery code. Any old code stops working.");
+            A("newcode_ok", "ERSTELLEN", "CREATE");
+            A("acc_remember", "merken   : ", "remember : ");
+            A("acc_code", "code     : ", "code     : ");
+            A("on", "an", "on");
+            A("off", "aus", "off");
+            A("code_yes", "vorhanden", "set up");
+            A("code_no", "fehlt!", "missing!");
+            A("log_auto", "[ OK ] automatisch angemeldet (anmeldung gemerkt)", "[ OK ] signed in automatically (remembered)");
+            A("log_no_code", "[WARN] kein wiederherstellungscode - unter einstellungen erstellen", "[WARN] no recovery code - create one in settings");
+            A("log_pw_changed", "[ OK ] passwort geändert", "[ OK ] password changed");
+            A("log_pw_reset", "[ OK ] passwort zurückgesetzt  ::  neuer wiederherstellungscode erstellt", "[ OK ] password reset  ::  new recovery code created");
+            A("log_code_new", "[ OK ] neuer wiederherstellungscode erstellt", "[ OK ] new recovery code created");
+
             // ---- Texte in den Terminal-Fenstern ----
             A("ps_done", "[ OK ] Fertig. Dieses Fenster kann geschlossen werden.", "[ OK ] Done. You can close this window.");
             A("ps_sig", "Virendefinitionen aktualisieren", "Updating virus definitions");
@@ -327,6 +369,8 @@ namespace ToolBox
         public string Email, Salt, Hash;
         public int Lang, Theme;
         public long Created;
+        public string RememberHash = "";        // SHA-256 des "Anmeldung merken"-Tokens
+        public string RecSalt = "", RecHash = ""; // Wiederherstellungscode (PBKDF2)
     }
 
     static class Store
@@ -355,6 +399,8 @@ namespace ToolBox
                     int.TryParse(p[3], out a.Lang);
                     int.TryParse(p[4], out a.Theme);
                     long.TryParse(p[5], out a.Created);
+                    if (p.Length > 6) a.RememberHash = p[6];
+                    if (p.Length > 8) { a.RecSalt = p[7]; a.RecHash = p[8]; }
                     list.Add(a);
                 }
             }
@@ -367,7 +413,8 @@ namespace ToolBox
             Directory.CreateDirectory(Dir);
             List<string> lines = new List<string>();
             foreach (Account a in list)
-                lines.Add(a.Email + "\t" + a.Salt + "\t" + a.Hash + "\t" + a.Lang + "\t" + a.Theme + "\t" + a.Created);
+                lines.Add(a.Email + "\t" + a.Salt + "\t" + a.Hash + "\t" + a.Lang + "\t" + a.Theme + "\t" + a.Created +
+                          "\t" + (a.RememberHash ?? "") + "\t" + (a.RecSalt ?? "") + "\t" + (a.RecHash ?? ""));
             File.WriteAllLines(AccFile, lines.ToArray(), Encoding.UTF8);
         }
 
@@ -418,18 +465,110 @@ namespace ToolBox
             return a;
         }
 
+        static bool SameBytes(byte[] h1, byte[] h2)
+        {
+            if (h1 == null || h2 == null || h1.Length != h2.Length) return false;
+            int diff = 0;
+            for (int i = 0; i < h1.Length; i++) diff |= h1[i] ^ h2[i];
+            return diff == 0;
+        }
+
+        static byte[] RandomBytes(int n)
+        {
+            byte[] b = new byte[n];
+            using (RNGCryptoServiceProvider rng = new RNGCryptoServiceProvider()) rng.GetBytes(b);
+            return b;
+        }
+
         public static bool Verify(Account a, string pw)
+        {
+            try { return SameBytes(Derive(pw, Convert.FromBase64String(a.Salt)), Convert.FromBase64String(a.Hash)); }
+            catch { return false; }
+        }
+
+        public static void SetPassword(Account a, string pw)
+        {
+            byte[] salt = RandomBytes(16);
+            a.Salt = Convert.ToBase64String(salt);
+            a.Hash = Convert.ToBase64String(Derive(pw, salt));
+        }
+
+        // ---------- Wiederherstellungscode (z. B. K7QM-3XPA-9RTW-HD2C) ----------
+        static string NormCode(string c) { return Regex.Replace((c ?? "").ToUpperInvariant(), "[^A-Z0-9]", ""); }
+
+        public static string NewRecoveryCode(Account a)
+        {
+            const string al = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // ohne 0/O und 1/I
+            byte[] b = RandomBytes(16);
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 16; i++)
+            {
+                if (i > 0 && i % 4 == 0) sb.Append('-');
+                sb.Append(al[b[i] % al.Length]);
+            }
+            string code = sb.ToString();
+            byte[] salt = RandomBytes(16);
+            a.RecSalt = Convert.ToBase64String(salt);
+            a.RecHash = Convert.ToBase64String(Derive(NormCode(code), salt));
+            return code;
+        }
+
+        public static bool VerifyRecovery(Account a, string code)
+        {
+            if (string.IsNullOrEmpty(a.RecHash) || string.IsNullOrEmpty(a.RecSalt)) return false;
+            try { return SameBytes(Derive(NormCode(code), Convert.FromBase64String(a.RecSalt)), Convert.FromBase64String(a.RecHash)); }
+            catch { return false; }
+        }
+
+        // ---------- "Anmeldung merken" (Token mit Windows-DPAPI verschlüsselt) ----------
+        static string RememberFile { get { return Path.Combine(Dir, "remember.dat"); } }
+
+        static string Sha(string s)
+        {
+            using (SHA256 h = SHA256.Create()) return Convert.ToBase64String(h.ComputeHash(Encoding.UTF8.GetBytes(s)));
+        }
+
+        public static void IssueRemember(Account a)
         {
             try
             {
-                byte[] h1 = Derive(pw, Convert.FromBase64String(a.Salt));
-                byte[] h2 = Convert.FromBase64String(a.Hash);
-                if (h1.Length != h2.Length) return false;
-                int diff = 0;
-                for (int i = 0; i < h1.Length; i++) diff |= h1[i] ^ h2[i];
-                return diff == 0;
+                string token = Convert.ToBase64String(RandomBytes(32));
+                a.RememberHash = Sha(token);
+                byte[] plain = Encoding.UTF8.GetBytes(a.Email + "\n" + token);
+                byte[] enc = ProtectedData.Protect(plain, Encoding.UTF8.GetBytes("ToolBox.Remember"), DataProtectionScope.CurrentUser);
+                Directory.CreateDirectory(Dir);
+                File.WriteAllBytes(RememberFile, enc);
             }
-            catch { return false; }
+            catch { a.RememberHash = ""; }
+        }
+
+        public static void ClearRemember(Account a)
+        {
+            if (a != null) a.RememberHash = "";
+            try { if (File.Exists(RememberFile)) File.Delete(RememberFile); } catch { }
+        }
+
+        public static bool IsRemembered(Account a)
+        {
+            return a != null && !string.IsNullOrEmpty(a.RememberHash) && File.Exists(RememberFile);
+        }
+
+        public static Account TryRemembered(List<Account> list)
+        {
+            try
+            {
+                if (!File.Exists(RememberFile)) return null;
+                byte[] plain = ProtectedData.Unprotect(File.ReadAllBytes(RememberFile),
+                    Encoding.UTF8.GetBytes("ToolBox.Remember"), DataProtectionScope.CurrentUser);
+                string[] p = Encoding.UTF8.GetString(plain).Split('\n');
+                if (p.Length != 2) return null;
+                foreach (Account a in list)
+                    if (a.Email == p[0] && !string.IsNullOrEmpty(a.RememberHash) &&
+                        SameBytes(Convert.FromBase64String(Sha(p[1])), Convert.FromBase64String(a.RememberHash)))
+                        return a;
+            }
+            catch { }
+            return null;
         }
     }
 
@@ -533,6 +672,102 @@ namespace ToolBox
             Font = Theme.F(9f);
             MouseEnter += delegate { ForeColor = Theme.Accent; };
             MouseLeave += delegate { ForeColor = Theme.Muted; };
+        }
+    }
+
+    // =====================================================================
+    //  Kästchen zum Anhaken (z. B. "Anmeldung merken")
+    // =====================================================================
+    class HackCheck : Control
+    {
+        bool chk, hover;
+
+        public HackCheck(string text)
+        {
+            Text = text;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            Cursor = Cursors.Hand;
+            TabStop = true;
+        }
+
+        public bool Checked { get { return chk; } set { chk = value; Invalidate(); } }
+
+        protected override void OnClick(EventArgs e) { Checked = !Checked; Focus(); base.OnClick(e); }
+        protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Space) Checked = !Checked; base.OnKeyDown(e); }
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            float s = g.DpiX / 96f;
+            g.Clear(Parent != null ? Parent.BackColor : Theme.Surface);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            int box = (int)(16 * s), y = (Height - box) / 2;
+            using (SolidBrush b = new SolidBrush(chk ? Theme.Accent : Theme.Surface2)) g.FillRectangle(b, 0, y, box, box);
+            using (Pen p = new Pen(chk || hover || Focused ? Theme.Accent : Theme.Border)) g.DrawRectangle(p, 0, y, box - 1, box - 1);
+            if (chk)
+            {
+                Color a = Theme.Accent;
+                Color mark = (0.299 * a.R + 0.587 * a.G + 0.114 * a.B) > 130 ? Color.Black : Color.White;
+                using (Pen p = new Pen(mark, 2 * s))
+                    g.DrawLines(p, new PointF[] { new PointF(3.5f * s, y + 8 * s), new PointF(6.5f * s, y + 11.5f * s), new PointF(12.5f * s, y + 4.5f * s) });
+            }
+            using (Font f = Theme.F(9f))
+                TextRenderer.DrawText(g, Text, f, new Rectangle(box + (int)(9 * s), 0, Width, Height),
+                    chk || hover ? Theme.Text : Theme.Muted, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+        }
+    }
+
+    // =====================================================================
+    //  Dunkles Dialogfenster (Wiederherstellungscode, Passwort ändern)
+    // =====================================================================
+    class DarkDialog : Form
+    {
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+        public Card Root;
+        readonly float k;
+
+        public DarkDialog(string title, int w, int h, float k)
+        {
+            this.k = k;
+            AutoScaleMode = AutoScaleMode.None;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false; MinimizeBox = false;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.CenterParent;
+            Text = "TOOLBOX  //  " + title;
+            BackColor = Theme.Surface;
+            ForeColor = Theme.Text;
+            Font = Theme.F(10f);
+            ClientSize = new Size((int)Math.Round(w * k), (int)Math.Round(h * k));
+            Root = new Card();
+            Root.Title = title;
+            Root.SetBounds(0, 0, w, h);
+        }
+
+        public void Finish()
+        {
+            Root.Scale(new SizeF(k, k));
+            Controls.Add(Root);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try
+            {
+                int on = 1;    DwmSetWindowAttribute(Handle, 20, ref on, 4);
+                int black = 0; DwmSetWindowAttribute(Handle, 35, ref black, 4);
+                Color a = Theme.Accent;
+                int border = a.R | (a.G << 8) | (a.B << 16);
+                DwmSetWindowAttribute(Handle, 34, ref border, 4);
+            }
+            catch { }
         }
     }
 
@@ -901,7 +1136,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "4.1";
+        public const string VERSION = "4.2";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -1025,7 +1260,6 @@ namespace ToolBox
         // Konto
         List<Account> accounts;
         Account user;
-        bool regMode;
         string lastEmail = "";
 
         // Mausbeweger
@@ -1083,7 +1317,10 @@ namespace ToolBox
             anim.Interval = 80;
             anim.Tick += AnimTick;
 
-            BuildUi();
+            IntPtr handle = Handle;   // Fenster jetzt erzeugen -> Hotkeys sind vor dem Auto-Login registriert
+            Account remembered = Store.TryRemembered(accounts);
+            if (remembered != null) SignIn(remembered, false, null);
+            else BuildUi();
         }
 
         int S(int v) { return (int)Math.Round(v * k); }
@@ -1093,6 +1330,8 @@ namespace ToolBox
         {
             base.OnHandleCreated(e);
             ApplyWindowColors();
+            hotF8 = RegisterHotKey(Handle, HK_MOVER, 0, VK_F8);
+            hotF9 = RegisterHotKey(Handle, HK_CLICKER, 0, VK_F9);
         }
 
         void ApplyWindowColors()
@@ -1139,8 +1378,6 @@ namespace ToolBox
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
-            hotF8 = RegisterHotKey(Handle, HK_MOVER, 0, VK_F8);
-            hotF9 = RegisterHotKey(Handle, HK_CLICKER, 0, VK_F9);
             anim.Start();
 
             Telemetry.LoadId();
@@ -1398,17 +1635,21 @@ namespace ToolBox
         }
 
         // =================================================================
-        //  Login / Registrierung
+        //  Login / Registrierung / Passwort vergessen
         // =================================================================
+        int authMode;          // 0 = Anmelden, 1 = Registrieren, 2 = Passwort vergessen
+        string authInfo = "";  // grüne Info-Zeile (z. B. nach dem Zurücksetzen)
+
         void BuildLogin(Panel r)
         {
             AcceptButton = null;
             footer.User = "guest";
             footer.Status = L("not_signed_in");
 
-            int cw = 440, ch = regMode ? 440 : 380;
+            int cw = 440;
+            int ch = authMode == 0 ? 400 : (authMode == 1 ? 456 : 480);
             Card c = new Card();
-            c.Title = regMode ? L("reg_title") : L("login_title");
+            c.Title = authMode == 0 ? L("login_title") : (authMode == 1 ? L("reg_title") : L("forgot_title"));
             c.SetBounds((1000 - cw) / 2, 88 + (622 - ch) / 2, cw, ch);
             r.Controls.Add(c);
 
@@ -1424,37 +1665,70 @@ namespace ToolBox
             en.Click += delegate { SetLanguage(1); };
             c.Controls.Add(en);
 
-            Lbl(c, regMode ? L("reg_sub") : L("login_sub"), 16, 54, Theme.F(9f), Theme.Muted);
+            Lbl(c, authMode == 0 ? L("login_sub") : (authMode == 1 ? L("reg_sub") : L("forgot_sub")), 16, 54, Theme.F(9f), Theme.Muted);
 
             int fw = cw - 32;
             FieldLabel(c, L("f_email"), 16, 92);
             TextBox tbEmail = Input(c, 16, 112, fw, false);
             tbEmail.Text = lastEmail;
 
-            FieldLabel(c, L("f_pw"), 16, 152);
-            TextBox tbPw = Input(c, 16, 172, fw, true);
-
-            TextBox tbPw2 = null;
-            int y = 212;
-            if (regMode)
+            TextBox tbCode = null, tbPw, tbPw2 = null;
+            int y;
+            if (authMode == 2)
             {
-                FieldLabel(c, L("f_pw2"), 16, 212);
-                tbPw2 = Input(c, 16, 232, fw, true);
-                y = 272;
+                FieldLabel(c, L("f_code"), 16, 152);
+                tbCode = Input(c, 16, 172, fw, false);
+                tbCode.CharacterCasing = CharacterCasing.Upper;
+                FieldLabel(c, L("f_newpw"), 16, 212);
+                tbPw = Input(c, 16, 232, fw, true);
+                FieldLabel(c, L("f_pw2"), 16, 272);
+                tbPw2 = Input(c, 16, 292, fw, true);
+                y = 332;
+            }
+            else
+            {
+                FieldLabel(c, L("f_pw"), 16, 152);
+                tbPw = Input(c, 16, 172, fw, true);
+                y = 212;
+                if (authMode == 1)
+                {
+                    FieldLabel(c, L("f_pw2"), 16, 212);
+                    tbPw2 = Input(c, 16, 232, fw, true);
+                    y = 272;
+                }
             }
 
-            Label err = LblBox(c, "", 16, y, fw, 20, Theme.F(9f), Theme.AccentHi);
+            HackCheck remember = null;
+            if (authMode != 2)
+            {
+                remember = new HackCheck(L("remember"));
+                remember.SetBounds(16, y + 4, 220, 24);
+                c.Controls.Add(remember);
+                if (authMode == 0)
+                {
+                    HackButton fg = new HackButton(L("forgot_link"), false);
+                    fg.SetLink();
+                    fg.TextAlign = ContentAlignment.MiddleRight;
+                    fg.SetBounds(cw - 16 - 200, y + 3, 200, 26);
+                    fg.Click += delegate { authMode = 2; authInfo = ""; lastEmail = tbEmail.Text.Trim(); BuildUi(); };
+                    c.Controls.Add(fg);
+                }
+                y += 34;
+            }
 
-            HackButton go = new HackButton(regMode ? L("btn_reg") : L("btn_login"), true);
+            Label err = LblBox(c, authInfo, 16, y, fw, 20, Theme.F(9f), authInfo.Length > 0 ? Theme.Ok : Theme.AccentHi);
+            authInfo = "";
+
+            HackButton go = new HackButton(authMode == 0 ? L("btn_login") : (authMode == 1 ? L("btn_reg") : L("btn_reset")), true);
             go.Font = Theme.FB(11f);
             go.SetBounds(16, y + 26, fw, 44);
             c.Controls.Add(go);
             AcceptButton = go;
 
-            HackButton sw = new HackButton(regMode ? L("to_login") : L("to_reg"), false);
+            HackButton sw = new HackButton(authMode == 0 ? L("to_reg") : (authMode == 1 ? L("to_login") : L("back_login")), false);
             sw.SetLink();
             sw.SetBounds(16, y + 78, fw, 26);
-            sw.Click += delegate { regMode = !regMode; BuildUi(); };
+            sw.Click += delegate { authMode = authMode == 0 ? 1 : 0; authInfo = ""; lastEmail = tbEmail.Text.Trim(); BuildUi(); };
             c.Controls.Add(sw);
 
             Label note = LblBox(c, L("local_note"), 16, y + 116, fw, 20, Theme.F(8f), Theme.Faint);
@@ -1462,34 +1736,61 @@ namespace ToolBox
 
             go.Click += delegate
             {
+                err.ForeColor = Theme.AccentHi;
                 string email = tbEmail.Text.Trim().ToLowerInvariant();
                 string pw = tbPw.Text;
                 if (!Regex.IsMatch(email, @"^[^@\s\t]+@[^@\s\t]+\.[^@\s\t]{2,}$")) { err.Text = L("e_email"); return; }
                 Cursor = Cursors.WaitCursor;
                 try
                 {
-                    if (regMode)
+                    if (authMode == 1)
                     {
+                        // ---- Registrieren ----
                         if (pw.Length < 8) { err.Text = L("e_pw_len"); return; }
                         if (pw != tbPw2.Text) { err.Text = L("e_pw_match"); return; }
                         if (FindAccount(email) != null) { err.Text = L("e_exists"); return; }
                         Account a = Store.Create(email, pw, I18n.Lang, Theme.Current);
+                        string code = Store.NewRecoveryCode(a);
                         accounts.Add(a);
                         try { Store.Save(accounts); }
                         catch (Exception ex) { accounts.Remove(a); err.Text = L("e_save") + ex.Message; return; }
-                        SignIn(a, true);
+                        Cursor = Cursors.Default;
+                        ShowRecoveryCode(code);
+                        SignIn(a, true, remember.Checked);
+                    }
+                    else if (authMode == 2)
+                    {
+                        // ---- Passwort zurücksetzen ----
+                        Account a = FindAccount(email);
+                        if (a != null && string.IsNullOrEmpty(a.RecHash)) { err.Text = L("e_nocode"); return; }
+                        if (a == null || !Store.VerifyRecovery(a, tbCode.Text)) { err.Text = L("e_code"); return; }
+                        if (pw.Length < 8) { err.Text = L("e_pw_len"); return; }
+                        if (pw != tbPw2.Text) { err.Text = L("e_pw_match"); return; }
+                        Store.SetPassword(a, pw);
+                        Store.ClearRemember(a);
+                        string code = Store.NewRecoveryCode(a);
+                        try { Store.Save(accounts); }
+                        catch (Exception ex) { err.Text = L("e_save") + ex.Message; return; }
+                        Cursor = Cursors.Default;
+                        ShowRecoveryCode(code);
+                        authMode = 0;
+                        SignIn(a, false, false);
+                        Log(L("log_pw_reset"), K_OK);
                     }
                     else
                     {
+                        // ---- Anmelden ----
                         Account a = FindAccount(email);
                         if (a == null || !Store.Verify(a, pw)) { err.Text = L("e_login"); tbPw.Clear(); tbPw.Focus(); return; }
-                        SignIn(a, false);
+                        SignIn(a, false, remember.Checked);
                     }
                 }
                 finally { Cursor = Cursors.Default; }
             };
 
-            if (lastEmail.Length > 0 && !regMode) tbPw.Select(); else tbEmail.Select();
+            if (authMode == 0 && lastEmail.Length > 0) tbPw.Select();
+            else if (authMode == 2 && lastEmail.Length > 0) tbCode.Select();
+            else tbEmail.Select();
         }
 
         Account FindAccount(string email)
@@ -1498,13 +1799,16 @@ namespace ToolBox
             return null;
         }
 
-        void SignIn(Account a, bool isNew)
+        // remember: true = merken, false = vergessen, null = unverändert lassen (Auto-Login)
+        void SignIn(Account a, bool isNew, bool? remember)
         {
             user = a;
             lastEmail = a.Email;
             I18n.Lang = a.Lang == 1 ? 1 : 0;
             Theme.Apply(a.Theme);
             Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
+            if (remember == true) { Store.IssueRemember(a); SaveAccountsQuiet(); }
+            else if (remember == false && !string.IsNullOrEmpty(a.RememberHash)) { Store.ClearRemember(a); SaveAccountsQuiet(); }
             ApplyWindowColors();
             ApplyIcon();
             currentPage = 0;
@@ -1514,6 +1818,8 @@ namespace ToolBox
             Log(hotF8 ? LF("log_hk_ok", "F8", L("mv_title").ToLowerInvariant()) : LF("log_hk_fail", "F8"), hotF8 ? K_MUTED : K_ACC);
             Log(hotF9 ? LF("log_hk_ok", "F9", L("ck_title").ToLowerInvariant()) : LF("log_hk_fail", "F9"), hotF9 ? K_MUTED : K_ACC);
             Log(LF(isNew ? "log_register" : "log_login", a.Email), K_OK);
+            if (remember == null) Log(L("log_auto"), K_OK);
+            if (string.IsNullOrEmpty(a.RecHash)) Log(L("log_no_code"), K_ACC);
             BuildUi();
         }
 
@@ -1521,9 +1827,113 @@ namespace ToolBox
         {
             moverTimer.Stop();
             clickTimer.Stop();
+            Store.ClearRemember(user);
+            SaveAccountsQuiet();
             user = null;
-            regMode = false;
+            authMode = 0;
             logLines.Clear();
+            BuildUi();
+        }
+
+        // ---------------- Dialoge ----------------
+        void ShowRecoveryCode(string code)
+        {
+            DarkDialog d = new DarkDialog(L("rc_title"), 460, 300, k);
+            LblBox(d.Root, L("rc_text"), 16, 52, 428, 54, Theme.F(9f), Theme.Muted);
+            Panel box = new Panel();
+            box.BackColor = Theme.Surface2;
+            box.SetBounds(16, 112, 428, 64);
+            d.Root.Controls.Add(box);
+            Label lc = LblBox(box, code, 0, 0, 428, 64, Theme.FB(18f), Theme.Accent);
+            lc.TextAlign = ContentAlignment.MiddleCenter;
+
+            HackButton cp = new HackButton(L("rc_copy"), false);
+            cp.SetBounds(16, 192, 206, 40);
+            cp.Click += delegate { try { Clipboard.SetText(code); cp.Text = L("rc_copied"); } catch { } };
+            d.Root.Controls.Add(cp);
+            HackButton ok = new HackButton(L("rc_ok"), true);
+            ok.SetBounds(238, 192, 206, 40);
+            ok.Click += delegate { d.DialogResult = DialogResult.OK; };
+            d.Root.Controls.Add(ok);
+            LblBox(d.Root, L("rc_hint"), 16, 244, 428, 40, Theme.F(8f), Theme.Faint);
+
+            d.AcceptButton = ok;
+            d.Finish();
+            d.ShowDialog(this);
+            d.Dispose();
+        }
+
+        // Fragt Passwortfelder ab; validate gibt null (ok) oder eine Fehlermeldung zurück
+        string[] Prompt(string title, string intro, string[] labels, string okText, Func<string[], string> validate)
+        {
+            int n = labels.Length;
+            int h = 96 + n * 60 + 84;
+            DarkDialog d = new DarkDialog(title, 420, h, k);
+            LblBox(d.Root, intro, 16, 52, 388, 36, Theme.F(9f), Theme.Muted);
+            TextBox[] tbs = new TextBox[n];
+            int y = 96;
+            for (int i = 0; i < n; i++)
+            {
+                FieldLabel(d.Root, labels[i], 16, y);
+                tbs[i] = Input(d.Root, 16, y + 20, 388, true);
+                y += 60;
+            }
+            Label err = LblBox(d.Root, "", 16, y, 388, 20, Theme.F(9f), Theme.AccentHi);
+
+            HackButton cancel = new HackButton(L("cancel"), false);
+            cancel.SetBounds(16, y + 28, 186, 40);
+            cancel.Click += delegate { d.DialogResult = DialogResult.Cancel; };
+            d.Root.Controls.Add(cancel);
+            HackButton ok = new HackButton(okText, true);
+            ok.SetBounds(218, y + 28, 186, 40);
+            d.Root.Controls.Add(ok);
+
+            string[] result = null;
+            ok.Click += delegate
+            {
+                string[] v = new string[n];
+                for (int i = 0; i < n; i++) v[i] = tbs[i].Text;
+                string e = validate(v);
+                if (e != null) { err.Text = e; return; }
+                result = v;
+                d.DialogResult = DialogResult.OK;
+            };
+            d.AcceptButton = ok;
+            d.CancelButton = cancel;
+            d.Finish();
+            if (n > 0) d.Shown += delegate { tbs[0].Select(); };
+            d.ShowDialog(this);
+            d.Dispose();
+            return result;
+        }
+
+        void ChangePassword()
+        {
+            string[] v = Prompt(L("chpw"), L("chpw_intro"), new string[] { L("f_oldpw"), L("f_newpw"), L("f_pw2") }, L("chpw_ok"),
+                delegate (string[] x)
+                {
+                    if (!Store.Verify(user, x[0])) return L("e_oldpw");
+                    if (x[1].Length < 8) return L("e_pw_len");
+                    if (x[1] != x[2]) return L("e_pw_match");
+                    return null;
+                });
+            if (v == null) return;
+            bool remembered = !string.IsNullOrEmpty(user.RememberHash);
+            Store.SetPassword(user, v[1]);
+            if (remembered) Store.IssueRemember(user);   // dieses Gerät bleibt angemeldet
+            SaveAccountsQuiet();
+            Log(L("log_pw_changed"), K_OK);
+        }
+
+        void NewRecoveryCode()
+        {
+            string[] v = Prompt(L("newcode_t"), L("newcode_intro"), new string[] { L("f_oldpw") }, L("newcode_ok"),
+                delegate (string[] x) { return Store.Verify(user, x[0]) ? null : L("e_oldpw"); });
+            if (v == null) return;
+            string code = Store.NewRecoveryCode(user);
+            SaveAccountsQuiet();
+            ShowRecoveryCode(code);
+            Log(L("log_code_new"), K_OK);
             BuildUi();
         }
 
@@ -1996,29 +2406,44 @@ namespace ToolBox
             // Konto
             Card acc = new Card();
             acc.Title = L("acc");
-            acc.SetBounds(24, 86, cw, 176);
+            acc.SetBounds(24, 86, cw, 240);
             p.Controls.Add(acc);
-            LblBox(acc, L("acc_email") + user.Email, 16, 54, cw - 32, 20, Theme.F(9.5f), Theme.Text).AutoEllipsis = true;
-            Lbl(acc, L("acc_created") + new DateTime(user.Created).ToString("dd.MM.yyyy  HH:mm"), 16, 78, Theme.F(9.5f), Theme.Muted);
-            Lbl(acc, L("acc_store"), 16, 102, Theme.F(9.5f), Theme.Muted);
+            int half = (cw - 32 - 12) / 2;
+            bool rem = Store.IsRemembered(user), hasCode = !string.IsNullOrEmpty(user.RecHash);
+            LblBox(acc, L("acc_email") + user.Email, 16, 52, cw - 32, 20, Theme.F(9.5f), Theme.Text).AutoEllipsis = true;
+            Lbl(acc, L("acc_created") + new DateTime(user.Created).ToString("dd.MM.yyyy  HH:mm"), 16, 74, Theme.F(9.5f), Theme.Muted);
+            Lbl(acc, L("acc_remember"), 16, 96, Theme.F(9.5f), Theme.Muted);
+            Lbl(acc, rem ? L("on") : L("off"), 104, 96, Theme.FB(9.5f), rem ? Theme.Ok : Theme.Muted);
+            Lbl(acc, L("acc_code"), 16, 118, Theme.F(9.5f), Theme.Muted);
+            Lbl(acc, hasCode ? L("code_yes") : L("code_no"), 104, 118, Theme.FB(9.5f), hasCode ? Theme.Ok : Theme.Warn);
+
+            HackButton cpw = new HackButton(L("chpw"), false);
+            cpw.Font = Theme.FB(9f);
+            cpw.SetBounds(16, 146, half, 34);
+            cpw.Click += delegate { ChangePassword(); };
+            acc.Controls.Add(cpw);
+            HackButton nc = new HackButton(hasCode ? L("newcode_btn") : L("newcode_btn0"), !hasCode);
+            nc.Font = Theme.FB(9f);
+            nc.SetBounds(16 + half + 12, 146, half, 34);
+            nc.Click += delegate { NewRecoveryCode(); };
+            acc.Controls.Add(nc);
             HackButton lo = new HackButton(L("logout"), false);
-            lo.SetBounds(16, 128, cw - 32, 36);
+            lo.SetBounds(16, 190, cw - 32, 34);
             lo.Click += delegate { SignOut(); };
             acc.Controls.Add(lo);
 
             // Sprache
             Card lang = new Card();
             lang.Title = L("lang");
-            lang.SetBounds(24, 272, cw, 150);
+            lang.SetBounds(24, 336, cw, 130);
             p.Controls.Add(lang);
-            LblBox(lang, L("lang_desc"), 16, 52, cw - 32, 36, Theme.F(8.5f), Theme.Muted);
-            int half = (cw - 32 - 12) / 2;
+            LblBox(lang, L("lang_desc"), 16, 48, cw - 32, 34, Theme.F(8.5f), Theme.Muted);
             HackButton de = new HackButton("DEUTSCH", I18n.Lang == 0);
-            de.SetBounds(16, 96, half, 40);
+            de.SetBounds(16, 84, half, 34);
             de.Click += delegate { if (I18n.Lang != 0) SetLanguage(0); };
             lang.Controls.Add(de);
             HackButton en = new HackButton("ENGLISH", I18n.Lang == 1);
-            en.SetBounds(16 + half + 12, 96, half, 40);
+            en.SetBounds(16 + half + 12, 84, half, 34);
             en.Click += delegate { if (I18n.Lang != 1) SetLanguage(1); };
             lang.Controls.Add(en);
 
@@ -2041,7 +2466,7 @@ namespace ToolBox
             // Statistik
             Card st = new Card();
             st.Title = L("st_title");
-            st.SetBounds(24 + cw + 16, 332, cw, 90);
+            st.SetBounds(24 + cw + 16, 332, cw, 134);
             p.Controls.Add(st);
             bool on = Telemetry.Enabled;
             string desc = !Telemetry.Configured ? L("st_nocfg") : (on ? L("st_on_desc") : L("st_off_desc"));

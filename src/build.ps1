@@ -32,7 +32,7 @@ $w.Write($png); $w.Flush()
 # ---- Kompilieren ----
 & $csc /nologo /target:winexe /optimize+ /codepage:65001 `
     "/win32icon:$src\app.ico" "/win32manifest:$src\app.manifest" `
-    /r:System.Windows.Forms.dll /r:System.Drawing.dll `
+    /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Security.dll `
     "/out:$out" "$src\ToolBox.cs"
 if ($LASTEXITCODE -ne 0) { throw "Kompilieren fehlgeschlagen" }
 Write-Host "Fertig: $out" -ForegroundColor Green

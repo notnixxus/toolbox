@@ -56,7 +56,7 @@ IP-Konfiguration · Öffentliche IP · Ping-Test · Traceroute · Aktive Verbind
 **Live-Monitor** für CPU, RAM, Laufwerk C: und Uptime · Systeminfo · Installierte Programme · Autostart · Akkubericht · Datenträgerbereinigung · Papierkorb leeren · Task-Manager · Geräte-Manager · Dienste
 
 ### `[05]` Einstellungen
-- **Lokales Konto** mit E-Mail und Passwort
+- **Lokales Konto** mit E-Mail und Passwort, *Anmeldung merken*, Passwort ändern und zurücksetzen per Wiederherstellungscode
 - **Sprache:** Deutsch / English
 - **6 Designfarben:** Blutrot, Matrix, Cyber-Blau, Neon-Lila, Amber, Eis
 - **Anonyme Statistik** an- und ausschalten
@@ -68,7 +68,8 @@ Jede Aktion zeigt in der Kachel, **was sie bewirkt**. Fährst du mit der Maus da
 ## 🔐 Konto & Datenschutz
 
 - Das **Konto ist rein lokal**. Es liegt in `%APPDATA%\ToolBox\accounts.dat` auf deinem PC, das Passwort nur als sicherer Hash (PBKDF2-SHA256 mit Salt).
-- **Passwort vergessen?** Lösche `accounts.dat` und lege ein neues Konto an.
+- **☑ Anmeldung merken:** Beim nächsten Start wirst du automatisch angemeldet. Das Anmelde-Token ist mit Windows-DPAPI verschlüsselt und funktioniert nur mit deinem Windows-Benutzer. „Abmelden“ löscht es wieder.
+- **Passwort vergessen?** Bei der Registrierung bekommst du einen **Wiederherstellungscode** (z. B. `K7QM-3XPA-9RTW-HD2C`). Damit setzt du auf dem Login-Bildschirm unter *„Passwort vergessen?“* ein neues Passwort. Unter *Einstellungen → Konto* kannst du dein Passwort ändern oder einen neuen Code erstellen.
 - **Anonyme Nutzungsstatistik:** Beim ersten Start fragt die ToolBox, ob sie senden darf. Gesendet werden nur eine zufällige Installations-ID, Programm- und Windows-Version, Sprache und Design sowie welche Tools benutzt werden. **Keine E-Mail, kein Passwort, keine Dateien.** Jederzeit abschaltbar unter Einstellungen.
   Details: **[DATENSCHUTZ.md](DATENSCHUTZ.md)**
 
