@@ -407,7 +407,7 @@
     document.body.classList.remove("is-demo");
     $("dash").hidden = true; $("setup").hidden = false;
     var c = loadCfg() || {};
-    $("inUrl").value = c.url || ""; $("inKey").value = c.key || ""; $("inPw").value = c.pw || ""; $("inRepo").value = c.repo || "";
+    $("inUrl").value = c.url || ""; $("inKey").value = c.key || ""; $("inPw").value = c.pw || ""; $("inRepo").value = c.repo !== undefined ? c.repo : "notanom4ly/toolbox";
     $("setupErr").textContent = msg || "";
     setStatus("", "nicht verbunden");
   }
