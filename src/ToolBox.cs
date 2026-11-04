@@ -1,0 +1,2227 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.IO;
+using System.Net;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+[assembly: System.Reflection.AssemblyTitle("ToolBox")]
+[assembly: System.Reflection.AssemblyProduct("ToolBox")]
+[assembly: System.Reflection.AssemblyCompany("notnixxus")]
+[assembly: System.Reflection.AssemblyVersion("4.1.0.0")]
+
+namespace ToolBox
+{
+    static class Program
+    {
+        [STAThread]
+        static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new MainForm());
+        }
+    }
+
+    // =====================================================================
+    //  Farben & Schriften (Akzentfarbe umschaltbar)
+    // =====================================================================
+    static class Theme
+    {
+        public static readonly Color Bg       = Color.FromArgb(8, 8, 10);
+        public static readonly Color Side     = Color.FromArgb(11, 11, 14);
+        public static readonly Color Surface  = Color.FromArgb(16, 16, 20);
+        public static readonly Color Surface2 = Color.FromArgb(26, 26, 31);
+        public static readonly Color Border   = Color.FromArgb(44, 44, 52);
+        public static readonly Color Text     = Color.FromArgb(232, 232, 238);
+        public static readonly Color Muted    = Color.FromArgb(135, 135, 148);
+        public static readonly Color Faint    = Color.FromArgb(78, 78, 88);
+        public static readonly Color Ok       = Color.FromArgb(40, 205, 115);
+        public static readonly Color Warn     = Color.FromArgb(255, 200, 40);
+
+        public static readonly Color[] Accents = {
+            Color.FromArgb(230, 22, 45),   // Blutrot
+            Color.FromArgb(0, 225, 110),   // Matrix
+            Color.FromArgb(35, 140, 255),  // Cyber-Blau
+            Color.FromArgb(175, 75, 255),  // Neon-Lila
+            Color.FromArgb(255, 145, 0),   // Amber
+            Color.FromArgb(0, 215, 235),   // Eis
+        };
+        public static readonly string[] PsColors = { "Red", "Green", "Blue", "Magenta", "DarkYellow", "Cyan" };
+
+        public static int Current;
+        public static Color Accent, AccentHi, AccentDim, AccentDark, AccentHover;
+
+        static Theme() { Apply(0); }
+
+        public static void Apply(int i)
+        {
+            if (i < 0 || i >= Accents.Length) i = 0;
+            Current = i;
+            Color c = Accents[i];
+            Accent = c;
+            AccentHi = Lighten(c, 0.25);
+            AccentDim = Scale(c, 0.52);
+            AccentDark = Scale(c, 0.17);
+            AccentHover = Scale(c, 0.13);
+        }
+
+        public static Color Scale(Color c, double f)
+        {
+            return Color.FromArgb((int)(c.R * f), (int)(c.G * f), (int)(c.B * f));
+        }
+
+        public static Color Lighten(Color c, double f)
+        {
+            return Color.FromArgb(c.R + (int)((255 - c.R) * f), c.G + (int)((255 - c.G) * f), c.B + (int)((255 - c.B) * f));
+        }
+
+        public static Color Alpha(int a, Color c) { return Color.FromArgb(a, c.R, c.G, c.B); }
+
+        public const string Mono = "Consolas";
+        public static Font F(float size)  { return new Font(Mono, size); }
+        public static Font FB(float size) { return new Font(Mono, size, FontStyle.Bold); }
+    }
+
+    // =====================================================================
+    //  Sprache (0 = Deutsch, 1 = English)
+    // =====================================================================
+    static class I18n
+    {
+        public static int Lang;
+        static readonly Dictionary<string, string[]> S = new Dictionary<string, string[]>();
+        static void A(string k, string de, string en) { S[k] = new string[] { de, en }; }
+
+        public static string L(string k)
+        {
+            string[] v;
+            return S.TryGetValue(k, out v) ? v[Lang] : k;
+        }
+
+        static I18n()
+        {
+            // ---- Allgemein ----
+            A("nav", "// NAVIGATION", "// NAVIGATION");
+            A("nav_tools", "EXTERNE_TOOLS", "EXTERNAL_TOOLS");
+            A("nav_sec", "SICHERHEIT", "SECURITY");
+            A("nav_net", "NETZWERK", "NETWORK");
+            A("nav_sys", "SYSTEM", "SYSTEM");
+            A("nav_set", "EINSTELLUNGEN", "SETTINGS");
+            A("side_sys", "// SYSTEM", "// SYSTEM");
+            A("yes", "JA", "YES");
+            A("no", "NEIN", "NO");
+            A("creator", "ersteller :: ", "creator :: ");
+            A("ready", "bereit", "ready");
+            A("not_signed_in", "nicht angemeldet  ::  bitte einloggen", "not signed in  ::  please log in");
+            A("tip_click", "klick = ausführen", "click = run");
+
+            // ---- Externe Tools ----
+            A("pg_tools_h", "externe_tools", "external_tools");
+            A("pg_tools_hint", "zwei getrennte tools  ::  hotkeys funktionieren auch im hintergrund", "two separate tools  ::  hotkeys also work in the background");
+            A("mv_title", "MAUSBEWEGER", "MOUSE MOVER");
+            A("mv_desc", "Bewegt den Mauszeiger in festen Abständen – z. B. damit der PC nicht in den Ruhemodus geht.", "Moves the mouse cursor at fixed intervals – e.g. to keep the PC from going to sleep.");
+            A("mv_interval", "INTERVALL [SEKUNDEN]", "INTERVAL [SECONDS]");
+            A("mv_mode", "MODUS", "MODE");
+            A("mv_mode0", "Zufällige Position auf dem Bildschirm", "Random position on the screen");
+            A("mv_mode1", "Kleine Bewegung (± 50 Pixel)", "Small movement (± 50 pixels)");
+            A("mv_moves", "bewegungen : ", "moves      : ");
+            A("mv_lastpos", "letzte_pos : ", "last_pos   : ");
+            A("start", "START", "START");
+            A("stop", "STOPP", "STOP");
+            A("active", "AKTIV", "ACTIVE");
+            A("inactive", "INAKTIV", "INACTIVE");
+            A("ck_title", "AUTO-CLICKER", "AUTO CLICKER");
+            A("ck_desc", "Klickt automatisch an der aktuellen Mausposition – Intervall bis 10 ms.", "Clicks automatically at the current mouse position – interval down to 10 ms.");
+            A("ck_interval", "INTERVALL", "INTERVAL");
+            A("ck_unit", "EINHEIT", "UNIT");
+            A("ck_ms", "Millisekunden", "Milliseconds");
+            A("ck_s", "Sekunden", "Seconds");
+            A("ck_button", "MAUSTASTE", "MOUSE BUTTON");
+            A("ck_left", "Links", "Left");
+            A("ck_right", "Rechts", "Right");
+            A("ck_middle", "Mitte", "Middle");
+            A("ck_type", "KLICK-TYP", "CLICK TYPE");
+            A("ck_single", "Einfach", "Single");
+            A("ck_double", "Doppelt", "Double");
+            A("ck_clicks", "klicks     : ", "clicks     : ");
+            A("ck_rate", "rate       : ~", "rate       : ~");
+            A("ck_per_s", " klicks/sek", " clicks/sec");
+
+            // ---- Log ----
+            A("log_init", "[ OK ] toolbox v4.1 initialisiert  ::  5 kategorien geladen", "[ OK ] toolbox v4.1 initialized  ::  5 categories loaded");
+            A("log_st_on", "[ OK ] anonyme statistik: an", "[ OK ] anonymous statistics: on");
+            A("log_st_off", "[ OK ] anonyme statistik: aus", "[ OK ] anonymous statistics: off");
+            A("st_title", "STATISTIK", "STATISTICS");
+            A("st_on_desc", "Anonyme Nutzungsdaten werden gesendet (Online-Zähler).", "Anonymous usage data is sent (online counter).");
+            A("st_off_desc", "Es werden keine Nutzungsdaten gesendet.", "No usage data is sent.");
+            A("st_nocfg", "Kein Statistik-Server eingerichtet – es wird nichts gesendet.", "No statistics server set up – nothing is sent.");
+            A("st_on", "AN", "ON");
+            A("st_off", "AUS", "OFF");
+            A("consent_title", "Anonyme Statistik", "Anonymous statistics");
+            A("consent_text", "Darf die ToolBox anonyme Nutzungsstatistiken senden?\n\nGesendet werden nur:\n•  eine zufällige Installations-ID\n•  Programm- und Windows-Version\n•  Sprache und Design\n•  welche Tools benutzt werden\n\nKeine E-Mail, kein Passwort, keine Dateien.\nDu kannst das jederzeit unter Einstellungen ändern.",
+                                  "May the ToolBox send anonymous usage statistics?\n\nOnly this is sent:\n•  a random installation ID\n•  program and Windows version\n•  language and theme\n•  which tools are used\n\nNo email, no password, no files.\nYou can change this anytime in Settings.");
+            A("log_admin_ok", "[ OK ] administratorrechte aktiv", "[ OK ] administrator rights active");
+            A("log_admin_no", "[WARN] keine administratorrechte - sfc / dism / temp eingeschränkt", "[WARN] no administrator rights - sfc / dism / temp limited");
+            A("log_hk_ok", "[ OK ] hotkey {0} -> {1}", "[ OK ] hotkey {0} -> {1}");
+            A("log_hk_fail", "[WARN] {0} ist bereits von einem anderen programm belegt", "[WARN] {0} is already used by another program");
+            A("log_login", "[ OK ] angemeldet als {0}", "[ OK ] signed in as {0}");
+            A("log_register", "[ OK ] neues konto erstellt: {0}", "[ OK ] new account created: {0}");
+            A("log_mv_start", "mausbeweger gestartet  ::  intervall {0} s", "mouse mover started  ::  interval {0} s");
+            A("log_mv_stop", "mausbeweger gestoppt  ({0} bewegungen)", "mouse mover stopped  ({0} moves)");
+            A("log_ck_start", "auto-clicker gestartet  ::  {0} ms  ::  {1} / {2}", "auto clicker started  ::  {0} ms  ::  {1} / {2}");
+            A("log_ck_stop", "auto-clicker gestoppt  ({0} klicks)", "auto clicker stopped  ({0} clicks)");
+            A("log_started", "gestartet: {0}", "started: {0}");
+            A("log_opened", "geöffnet: {0}", "opened: {0}");
+            A("log_error", "[FEHLER] {0}: {1}", "[ERROR] {0}: {1}");
+            A("log_cancel", "{0} abgebrochen", "{0} cancelled");
+            A("log_lang", "[ OK ] sprache: deutsch", "[ OK ] language: english");
+            A("log_theme", "[ OK ] design: {0}", "[ OK ] theme: {0}");
+
+            // ---- Sicherheit ----
+            A("pg_sec_h", "sicherheit", "security");
+            A("pg_sec_hint", "virenschutz, updates und systemreparatur  ::  jede aktion öffnet ein eigenes terminal", "antivirus, updates and system repair  ::  each action opens its own terminal");
+            A("t_winget", "PROGRAMME AKTUALISIEREN", "UPDATE PROGRAMS");
+            A("d_winget", "Aktualisiert alle installierten Programme auf die neueste Version.", "Updates all installed programs to their latest version.");
+            A("t_quick", "VIRENSCAN // SCHNELL", "VIRUS SCAN // QUICK");
+            A("d_quick", "Prüft die wichtigsten Bereiche schnell auf Viren und Schadsoftware.", "Quickly checks the most important areas for viruses and malware.");
+            A("t_full", "VIRENSCAN // VOLLSTÄNDIG", "VIRUS SCAN // FULL");
+            A("d_full", "Durchsucht alle Dateien auf Viren – sehr gründlich, dauert aber lange.", "Scans every file for viruses – very thorough, but takes a long time.");
+            A("t_defender", "DEFENDER-STATUS", "DEFENDER STATUS");
+            A("d_defender", "Zeigt, ob der Virenschutz aktiv ist und welche Bedrohungen gefunden wurden.", "Shows whether antivirus is active and which threats were found.");
+            A("t_sfc", "SYSTEMDATEIEN PRÜFEN", "CHECK SYSTEM FILES");
+            A("d_sfc", "Sucht beschädigte Windows-Systemdateien und repariert sie automatisch.", "Finds damaged Windows system files and repairs them automatically.");
+            A("t_dism", "WINDOWS-ABBILD REPARIEREN", "REPAIR WINDOWS IMAGE");
+            A("d_dism", "Repariert das Windows-Abbild, aus dem sfc seine Ersatzdateien holt.", "Repairs the Windows image that sfc uses for its replacement files.");
+            A("t_firewall", "FIREWALL-STATUS", "FIREWALL STATUS");
+            A("d_firewall", "Zeigt, ob die Windows-Firewall für alle Netzwerktypen eingeschaltet ist.", "Shows whether Windows Firewall is on for all network types.");
+            A("t_temp", "TEMPORÄRE DATEIEN LÖSCHEN", "DELETE TEMPORARY FILES");
+            A("d_temp", "Löscht temporäre Dateien von Windows und Programmen – schafft Speicherplatz.", "Deletes temporary files from Windows and programs – frees up disk space.");
+            A("all_btn", "\u25B6  KOMPLETT-CHECK:  UPDATE + SCAN + DISM + SFC + TEMP", "\u25B6  FULL CHECK:  UPDATE + SCAN + DISM + SFC + TEMP");
+            A("all_desc", "führt 01 → 02 → 06 → 05 → 08 nacheinander in einem fenster aus", "runs 01 → 02 → 06 → 05 → 08 one after another in one window");
+            A("all_title", "Komplett-Check", "Full check");
+
+            // ---- Netzwerk ----
+            A("pg_net_h", "netzwerk", "network");
+            A("pg_net_hint", "verbindung prüfen, adressen anzeigen und probleme beheben", "check connection, show addresses and fix problems");
+            A("t_ipconfig", "IP-KONFIGURATION", "IP CONFIGURATION");
+            A("d_ipconfig", "Zeigt IP-Adresse, Gateway, DNS-Server und MAC-Adresse aller Netzwerkadapter.", "Shows IP address, gateway, DNS servers and MAC address of all adapters.");
+            A("t_pubip", "ÖFFENTLICHE IP", "PUBLIC IP");
+            A("d_pubip", "Zeigt die IP-Adresse, mit der dein PC im Internet sichtbar ist.", "Shows the IP address your PC is visible with on the internet.");
+            A("t_ping", "PING-TEST", "PING TEST");
+            A("d_ping", "Prüft, ob das Internet erreichbar ist und wie schnell es antwortet.", "Checks whether the internet is reachable and how fast it responds.");
+            A("t_tracert", "TRACEROUTE", "TRACEROUTE");
+            A("d_tracert", "Zeigt den Weg deiner Daten über alle Zwischenstationen ins Internet.", "Shows the route your data takes through every hop to the internet.");
+            A("t_conn", "AKTIVE VERBINDUNGEN", "ACTIVE CONNECTIONS");
+            A("d_conn", "Listet alle Programme auf, die gerade mit dem Netzwerk verbunden sind.", "Lists all programs that are currently connected to the network.");
+            A("t_wlan", "WLAN-PROFILE", "WI-FI PROFILES");
+            A("d_wlan", "Zeigt gespeicherte WLAN-Netzwerke und die aktuelle WLAN-Verbindung.", "Shows saved Wi-Fi networks and the current Wi-Fi connection.");
+            A("t_dns", "DNS-CACHE LEEREN", "FLUSH DNS CACHE");
+            A("d_dns", "Leert den DNS-Speicher – hilft, wenn Webseiten nicht richtig laden.", "Clears the DNS cache – helps when websites do not load properly.");
+            A("t_netreset", "NETZWERK ZURÜCKSETZEN", "RESET NETWORK");
+            A("d_netreset", "Setzt alle Netzwerkeinstellungen zurück – bei hartnäckigen Problemen.", "Resets all network settings – for stubborn connection problems.");
+
+            // ---- System ----
+            A("pg_sys_h", "system", "system");
+            A("pg_sys_hint", "live-auslastung, systeminfos und windows-werkzeuge", "live usage, system info and windows tools");
+            A("monitor", "LIVE-MONITOR", "LIVE MONITOR");
+            A("threads", " threads", " threads");
+            A("t_sysinfo", "SYSTEMINFO", "SYSTEM INFO");
+            A("d_sysinfo", "Hardware, Windows-Version und Installationsdatum.", "Hardware, Windows version and install date.");
+            A("t_programs", "PROGRAMME", "PROGRAMS");
+            A("d_programs", "Liste aller installierten Programme.", "List of all installed programs.");
+            A("t_autostart", "AUTOSTART", "STARTUP");
+            A("d_autostart", "Programme, die mit Windows mitstarten.", "Programs that start with Windows.");
+            A("t_battery", "AKKUBERICHT", "BATTERY REPORT");
+            A("d_battery", "Akkuzustand als Bericht auf dem Desktop.", "Battery health report on the desktop.");
+            A("t_cleanmgr", "DATENTRÄGER-CLEANUP", "DISK CLEANUP");
+            A("d_cleanmgr", "Windows-Tool zum Aufräumen der Festplatte.", "Windows tool for cleaning up the disk.");
+            A("t_recycle", "PAPIERKORB LEEREN", "EMPTY RECYCLE BIN");
+            A("d_recycle", "Löscht alles im Papierkorb endgültig.", "Permanently deletes everything in the bin.");
+            A("t_taskmgr", "TASK-MANAGER", "TASK MANAGER");
+            A("d_taskmgr", "Laufende Programme und Auslastung.", "Running programs and resource usage.");
+            A("t_devmgr", "GERÄTE-MANAGER", "DEVICE MANAGER");
+            A("d_devmgr", "Hardware und Treiber verwalten.", "Manage hardware and drivers.");
+            A("t_services", "DIENSTE", "SERVICES");
+            A("d_services", "Windows-Dienste starten und stoppen.", "Start and stop Windows services.");
+
+            // ---- Bestätigungen ----
+            A("c_temp", "Alle Dateien in\n{0}\nund\n{1}\nwerden endgültig gelöscht (nicht im Papierkorb).\n\nFortfahren?", "All files in\n{0}\nand\n{1}\nwill be permanently deleted (not moved to the recycle bin).\n\nContinue?");
+            A("c_net", "Winsock und TCP/IP werden zurückgesetzt.\nDie Internetverbindung wird kurz getrennt,\ndanach ist ein Neustart nötig.\n\nFortfahren?", "Winsock and TCP/IP will be reset.\nThe internet connection will drop briefly,\na restart is required afterwards.\n\nContinue?");
+            A("c_recycle", "Alle Dateien im Papierkorb werden endgültig gelöscht.\n\nFortfahren?", "All files in the recycle bin will be permanently deleted.\n\nContinue?");
+
+            // ---- Einstellungen ----
+            A("pg_set_h", "einstellungen", "settings");
+            A("pg_set_hint", "konto, sprache und design  ::  wird für dein konto gespeichert", "account, language and theme  ::  saved to your account");
+            A("acc", "KONTO", "ACCOUNT");
+            A("acc_email", "e-mail   : ", "email    : ");
+            A("acc_created", "erstellt : ", "created  : ");
+            A("acc_store", "speicher : lokal (dieser pc)", "storage  : local (this pc)");
+            A("logout", "\u23FB  ABMELDEN", "\u23FB  SIGN OUT");
+            A("lang", "SPRACHE", "LANGUAGE");
+            A("lang_desc", "Sprache der gesamten Oberfläche und der Terminal-Fenster.", "Language of the entire interface and terminal windows.");
+            A("design", "DESIGN", "THEME");
+            A("design_desc", "Akzentfarbe für das gesamte Programm.", "Accent color for the entire program.");
+            A("th0", "BLUTROT", "BLOOD RED");
+            A("th1", "MATRIX", "MATRIX");
+            A("th2", "CYBER-BLAU", "CYBER BLUE");
+            A("th3", "NEON-LILA", "NEON PURPLE");
+            A("th4", "AMBER", "AMBER");
+            A("th5", "EIS", "ICE");
+
+            // ---- Login / Registrierung ----
+            A("login_title", "LOGIN", "SIGN IN");
+            A("reg_title", "KONTO ERSTELLEN", "CREATE ACCOUNT");
+            A("login_sub", "Melde dich an, um die ToolBox zu nutzen.", "Sign in to use the ToolBox.");
+            A("reg_sub", "Lege ein Konto mit E-Mail und Passwort an.", "Create an account with email and password.");
+            A("f_email", "E-MAIL", "EMAIL");
+            A("f_pw", "PASSWORT", "PASSWORD");
+            A("f_pw2", "PASSWORT WIEDERHOLEN", "REPEAT PASSWORD");
+            A("btn_login", "\u25B6  ANMELDEN", "\u25B6  SIGN IN");
+            A("btn_reg", "\u25B6  KONTO ERSTELLEN", "\u25B6  CREATE ACCOUNT");
+            A("to_reg", "Noch kein Konto?  Jetzt registrieren  →", "No account yet?  Register now  →");
+            A("to_login", "Schon ein Konto?  Zur Anmeldung  →", "Already have an account?  Sign in  →");
+            A("local_note", "Konto nur lokal auf diesem PC  ::  Passwort als sicherer Hash", "Account stored locally on this PC  ::  password as secure hash");
+            A("e_email", "Bitte eine gültige E-Mail-Adresse eingeben.", "Please enter a valid email address.");
+            A("e_pw_len", "Das Passwort muss mindestens 8 Zeichen lang sein.", "Password must be at least 8 characters long.");
+            A("e_pw_match", "Die Passwörter stimmen nicht überein.", "Passwords do not match.");
+            A("e_exists", "Für diese E-Mail gibt es bereits ein Konto.", "An account with this email already exists.");
+            A("e_login", "E-Mail oder Passwort ist falsch.", "Wrong email or password.");
+            A("e_save", "Konto konnte nicht gespeichert werden: ", "Account could not be saved: ");
+
+            // ---- Texte in den Terminal-Fenstern ----
+            A("ps_done", "[ OK ] Fertig. Dieses Fenster kann geschlossen werden.", "[ OK ] Done. You can close this window.");
+            A("ps_sig", "Virendefinitionen aktualisieren", "Updating virus definitions");
+            A("ps_long", "kann lange dauern", "may take a long time");
+            A("ps_threats", "Erkannte Bedrohungen (Verlauf)", "Detected threats (history)");
+            A("ps_no_threats", "Keine Bedrohungen gefunden.", "No threats found.");
+            A("ps_cleaning", "Bereinige", "Cleaning");
+            A("ps_deleted", "Gelöscht", "Deleted");
+            A("ps_skipped", "Übersprungen (gerade in Benutzung)", "Skipped (in use)");
+            A("ps_pubip_fail", "Öffentliche IP konnte nicht abgerufen werden (keine Internetverbindung?)", "Could not get public IP (no internet connection?)");
+            A("ps_ping_dns", "prüft auch DNS", "also checks DNS");
+            A("ps_process", "Prozess", "Process");
+            A("ps_wlan_cur", "Aktuelle WLAN-Verbindung", "Current Wi-Fi connection");
+            A("ps_reboot", "Bitte den PC neu starten, damit alle Änderungen wirksam werden.", "Please restart the PC so that all changes take effect.");
+            A("ps_count", "Anzahl", "Count");
+            A("ps_saved", "Gespeichert", "Saved");
+            A("ps_battery_file", "akkubericht.html", "battery-report.html");
+            A("ps_nobattery", "Kein Akku gefunden oder Bericht fehlgeschlagen.", "No battery found or report failed.");
+            A("ps_recycled", "Papierkorb wurde geleert.", "Recycle bin has been emptied.");
+        }
+    }
+
+    // =====================================================================
+    //  Lokale Konten (PBKDF2-SHA256, nur Hash + Salt werden gespeichert)
+    // =====================================================================
+    class Account
+    {
+        public string Email, Salt, Hash;
+        public int Lang, Theme;
+        public long Created;
+    }
+
+    static class Store
+    {
+        // Speicherort: %APPDATA%\ToolBox  (TOOLBOX_DATA_DIR überschreibt das, z. B. zum Testen)
+        public static readonly string Dir =
+            !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TOOLBOX_DATA_DIR"))
+                ? Environment.GetEnvironmentVariable("TOOLBOX_DATA_DIR")
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ToolBox");
+        static string AccFile { get { return Path.Combine(Dir, "accounts.dat"); } }
+        static string PrefFile { get { return Path.Combine(Dir, "prefs.dat"); } }
+        const int ITER = 120000;
+
+        public static List<Account> Load()
+        {
+            List<Account> list = new List<Account>();
+            try
+            {
+                if (!File.Exists(AccFile)) return list;
+                foreach (string line in File.ReadAllLines(AccFile, Encoding.UTF8))
+                {
+                    string[] p = line.Split('\t');
+                    if (p.Length < 6) continue;
+                    Account a = new Account();
+                    a.Email = p[0]; a.Salt = p[1]; a.Hash = p[2];
+                    int.TryParse(p[3], out a.Lang);
+                    int.TryParse(p[4], out a.Theme);
+                    long.TryParse(p[5], out a.Created);
+                    list.Add(a);
+                }
+            }
+            catch { }
+            return list;
+        }
+
+        public static void Save(List<Account> list)
+        {
+            Directory.CreateDirectory(Dir);
+            List<string> lines = new List<string>();
+            foreach (Account a in list)
+                lines.Add(a.Email + "\t" + a.Salt + "\t" + a.Hash + "\t" + a.Lang + "\t" + a.Theme + "\t" + a.Created);
+            File.WriteAllLines(AccFile, lines.ToArray(), Encoding.UTF8);
+        }
+
+        // -1 = noch nicht gefragt, 0 = nein, 1 = ja
+        public static int StatsConsent = -1;
+
+        public static void SavePrefs(string lastEmail, int lang, int theme)
+        {
+            try
+            {
+                Directory.CreateDirectory(Dir);
+                File.WriteAllText(PrefFile, (lastEmail ?? "") + "\t" + lang + "\t" + theme + "\t" + StatsConsent, Encoding.UTF8);
+            }
+            catch { }
+        }
+
+        public static void LoadPrefs(out string lastEmail, out int lang, out int theme)
+        {
+            lastEmail = ""; lang = 0; theme = 0;
+            try
+            {
+                if (!File.Exists(PrefFile)) return;
+                string[] p = File.ReadAllText(PrefFile, Encoding.UTF8).Split('\t');
+                if (p.Length > 0) lastEmail = p[0];
+                if (p.Length > 1) int.TryParse(p[1], out lang);
+                if (p.Length > 2) int.TryParse(p[2], out theme);
+                if (p.Length > 3) int.TryParse(p[3], out StatsConsent);
+            }
+            catch { }
+        }
+
+        static byte[] Derive(string pw, byte[] salt)
+        {
+            using (Rfc2898DeriveBytes d = new Rfc2898DeriveBytes(pw, salt, ITER, HashAlgorithmName.SHA256))
+                return d.GetBytes(32);
+        }
+
+        public static Account Create(string email, string pw, int lang, int theme)
+        {
+            byte[] salt = new byte[16];
+            using (RNGCryptoServiceProvider rng = new RNGCryptoServiceProvider()) rng.GetBytes(salt);
+            Account a = new Account();
+            a.Email = email;
+            a.Salt = Convert.ToBase64String(salt);
+            a.Hash = Convert.ToBase64String(Derive(pw, salt));
+            a.Lang = lang; a.Theme = theme;
+            a.Created = DateTime.Now.Ticks;
+            return a;
+        }
+
+        public static bool Verify(Account a, string pw)
+        {
+            try
+            {
+                byte[] h1 = Derive(pw, Convert.FromBase64String(a.Salt));
+                byte[] h2 = Convert.FromBase64String(a.Hash);
+                if (h1.Length != h2.Length) return false;
+                int diff = 0;
+                for (int i = 0; i < h1.Length; i++) diff |= h1[i] ^ h2[i];
+                return diff == 0;
+            }
+            catch { return false; }
+        }
+    }
+
+    // =====================================================================
+    //  Karte mit HUD-Ecken
+    // =====================================================================
+    class Card : Panel
+    {
+        public string Title;
+        public bool Corners = true;
+
+        public Card()
+        {
+            DoubleBuffered = true;
+            ResizeRedraw = true;
+            BackColor = Theme.Surface;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            Graphics g = e.Graphics;
+            float s = g.DpiX / 96f;
+            int W = Width, H = Height;
+
+            using (Pen p = new Pen(Theme.Border)) g.DrawRectangle(p, 0, 0, W - 1, H - 1);
+
+            if (Corners)
+            {
+                int L = (int)(12 * s);
+                using (Pen p = new Pen(Theme.Accent, 2))
+                {
+                    g.DrawLine(p, 0, 1, L, 1);             g.DrawLine(p, 1, 0, 1, L);
+                    g.DrawLine(p, W - L, 1, W, 1);         g.DrawLine(p, W - 2, 0, W - 2, L);
+                    g.DrawLine(p, 0, H - 2, L, H - 2);     g.DrawLine(p, 1, H - L, 1, H);
+                    g.DrawLine(p, W - L, H - 2, W, H - 2); g.DrawLine(p, W - 2, H - L, W - 2, H);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(Title))
+            {
+                using (Font f = Theme.FB(10f))
+                    TextRenderer.DrawText(g, "// " + Title, f, new Point((int)(16 * s), (int)(13 * s)), Theme.Accent);
+                int ly = (int)(40 * s);
+                using (Pen p = new Pen(Theme.Border)) g.DrawLine(p, (int)(16 * s), ly, W - (int)(16 * s), ly);
+            }
+        }
+    }
+
+    // =====================================================================
+    //  Buttons
+    // =====================================================================
+    class HackButton : Button
+    {
+        public HackButton(string text, bool primary)
+        {
+            Text = text;
+            FlatStyle = FlatStyle.Flat;
+            Font = Theme.FB(10f);
+            Cursor = Cursors.Hand;
+            UseVisualStyleBackColor = false;
+            FlatAppearance.BorderSize = 1;
+            if (primary) SetPrimary(); else SetSecondary();
+        }
+
+        public void SetPrimary()
+        {
+            BackColor = Theme.Accent;
+            Color a = Theme.Accent;
+            ForeColor = (0.299 * a.R + 0.587 * a.G + 0.114 * a.B) > 130 ? Color.Black : Color.White;
+            FlatAppearance.BorderColor = Theme.Accent;
+            FlatAppearance.MouseOverBackColor = Theme.AccentHi;
+            FlatAppearance.MouseDownBackColor = Theme.AccentDim;
+        }
+
+        public void SetSecondary()
+        {
+            BackColor = Theme.Surface2;
+            ForeColor = Theme.Text;
+            FlatAppearance.BorderColor = Theme.AccentDim;
+            FlatAppearance.MouseOverBackColor = Theme.AccentDark;
+            FlatAppearance.MouseDownBackColor = Theme.AccentDim;
+        }
+
+        public void SetRunning()
+        {
+            BackColor = Theme.AccentDark;
+            ForeColor = Theme.AccentHi;
+            FlatAppearance.BorderColor = Theme.Accent;
+            FlatAppearance.MouseOverBackColor = Theme.Scale(Theme.Accent, 0.26);
+            FlatAppearance.MouseDownBackColor = Theme.AccentDim;
+        }
+
+        public void SetLink()
+        {
+            BackColor = Theme.Surface;
+            ForeColor = Theme.Muted;
+            FlatAppearance.BorderSize = 0;
+            FlatAppearance.MouseOverBackColor = Theme.Surface;
+            FlatAppearance.MouseDownBackColor = Theme.Surface;
+            Font = Theme.F(9f);
+            MouseEnter += delegate { ForeColor = Theme.Accent; };
+            MouseLeave += delegate { ForeColor = Theme.Muted; };
+        }
+    }
+
+    // =====================================================================
+    //  Anklickbare Aktions-Kachel mit Beschreibung
+    // =====================================================================
+    class ActionTile : Control
+    {
+        public string Index, Caption, Desc;
+        public bool Warn;
+        bool hover, down;
+
+        public ActionTile(string index, string caption, string desc)
+        {
+            Index = index; Caption = caption; Desc = desc;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            Cursor = Cursors.Hand;
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; down = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            float s = g.DpiX / 96f;
+            int W = Width, H = Height;
+            g.Clear(down ? Theme.AccentDim : (hover ? Theme.AccentHover : Theme.Surface));
+            using (Pen p = new Pen(hover ? Theme.Accent : Theme.Border)) g.DrawRectangle(p, 0, 0, W - 1, H - 1);
+            if (hover) using (SolidBrush b = new SolidBrush(Theme.Accent)) g.FillRectangle(b, 0, 0, (int)(3 * s), H);
+
+            TextFormatFlags one = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
+            TextFormatFlags wrap = TextFormatFlags.NoPadding | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.TextBoxControl;
+            int ix = (int)(14 * s), tx = (int)(50 * s), arrowW = (int)(30 * s);
+            using (Font fi = Theme.FB(11f))
+            using (Font ft = Theme.FB(9.5f))
+            using (Font fs = Theme.F(8f))
+            {
+                TextRenderer.DrawText(g, Index, fi, new Rectangle(ix, 0, tx - ix, H),
+                    Warn ? Theme.Warn : Theme.Accent, one | TextFormatFlags.VerticalCenter);
+                TextRenderer.DrawText(g, Caption, ft, new Rectangle(tx, (int)(9 * s), W - tx - arrowW, (int)(18 * s)),
+                    hover ? Color.White : Theme.Text, one);
+                TextRenderer.DrawText(g, Desc, fs, new Rectangle(tx, (int)(29 * s), W - tx - arrowW, H - (int)(32 * s)),
+                    hover ? Theme.Text : Theme.Muted, wrap);
+                TextRenderer.DrawText(g, "\u25B6", ft, new Rectangle(0, 0, W - (int)(12 * s), H),
+                    hover ? Theme.Accent : Theme.Faint, TextFormatFlags.VerticalCenter | TextFormatFlags.Right | TextFormatFlags.NoPadding);
+            }
+        }
+    }
+
+    // =====================================================================
+    //  Farbauswahl-Feld
+    // =====================================================================
+    class Swatch : Control
+    {
+        public Color C;
+        public string Caption;
+        public bool Active;
+        bool hover;
+
+        public Swatch(Color c, string caption, bool active)
+        {
+            C = c; Caption = caption; Active = active;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            Cursor = Cursors.Hand;
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            float s = g.DpiX / 96f;
+            int W = Width, H = Height;
+            g.Clear(Active ? Theme.Scale(C, 0.14) : (hover ? Color.FromArgb(24, 24, 30) : Theme.Surface2));
+            using (Pen p = new Pen(Active ? C : (hover ? Theme.Scale(C, 0.6) : Theme.Border), Active ? 2 : 1))
+                g.DrawRectangle(p, Active ? 1 : 0, Active ? 1 : 0, W - (Active ? 3 : 1), H - (Active ? 3 : 1));
+
+            int sq = (int)(22 * s), sx = (int)(14 * s), sy = (H - sq) / 2;
+            using (SolidBrush glow = new SolidBrush(Theme.Alpha(60, C))) g.FillRectangle(glow, sx - 3, sy - 3, sq + 6, sq + 6);
+            using (SolidBrush b = new SolidBrush(C)) g.FillRectangle(b, sx, sy, sq, sq);
+
+            TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+            using (Font f = Theme.FB(9.5f))
+            {
+                TextRenderer.DrawText(g, Caption, f, new Rectangle(sx + sq + (int)(14 * s), 0, W, H),
+                    Active ? Color.White : Theme.Muted, fl);
+                if (Active)
+                    TextRenderer.DrawText(g, "\u2713", f, new Rectangle(0, 0, W - (int)(14 * s), H), C, fl | TextFormatFlags.Right);
+            }
+        }
+    }
+
+    // =====================================================================
+    //  Segment-Balken für den Live-Monitor
+    // =====================================================================
+    class MeterBar : Control
+    {
+        public string Caption = "", Detail = "";
+        public double Value;
+
+        public MeterBar()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            BackColor = Theme.Surface;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            float s = g.DpiX / 96f;
+            g.Clear(BackColor);
+            int capW = (int)(48 * s), detW = (int)(160 * s);
+            TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+            using (Font fb = Theme.FB(9f))
+            using (Font f = Theme.F(8.5f))
+            {
+                TextRenderer.DrawText(g, Caption, fb, new Rectangle(0, 0, capW, Height), Theme.Muted, fl);
+                string pct = ((int)Math.Round(Value)).ToString().PadLeft(3) + " %";
+                TextRenderer.DrawText(g, pct + "   " + Detail, f, new Rectangle(Width - detW, 0, detW, Height),
+                    Value >= 85 ? Theme.AccentHi : Theme.Text, fl);
+            }
+
+            int x0 = capW, x1 = Width - detW - (int)(12 * s);
+            int segW = Math.Max(3, (int)(5 * s)), gap = Math.Max(1, (int)(2 * s));
+            int segs = Math.Max(1, (x1 - x0 + gap) / (segW + gap));
+            int filled = (int)Math.Round(segs * Math.Max(0, Math.Min(100, Value)) / 100.0);
+            int bh = (int)(Height * 0.6), by = (Height - bh) / 2;
+            using (SolidBrush on = new SolidBrush(Value >= 85 ? Theme.AccentHi : Theme.Accent))
+            using (SolidBrush off = new SolidBrush(Color.FromArgb(32, 32, 38)))
+            {
+                for (int i = 0; i < segs; i++)
+                    g.FillRectangle(i < filled ? on : off, x0 + i * (segW + gap), by, segW, bh);
+            }
+        }
+    }
+
+    // =====================================================================
+    //  Navigationseintrag in der Seitenleiste
+    // =====================================================================
+    class NavItem : Control
+    {
+        public string Index, Caption;
+        bool active, hover;
+
+        public NavItem(string index, string caption)
+        {
+            Index = index; Caption = caption;
+            DoubleBuffered = true;
+            Cursor = Cursors.Hand;
+        }
+
+        public bool Active { get { return active; } set { active = value; Invalidate(); } }
+
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            float s = g.DpiX / 96f;
+            g.Clear(active ? Theme.AccentDark : (hover ? Color.FromArgb(20, 20, 25) : Theme.Side));
+            if (active) using (SolidBrush b = new SolidBrush(Theme.Accent)) g.FillRectangle(b, 0, 0, (int)(3 * s), Height);
+
+            TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding;
+            using (Font f1 = Theme.F(9.5f))
+            using (Font f2 = Theme.FB(10.5f))
+            {
+                string idx = "[" + Index + "]";
+                int w1 = TextRenderer.MeasureText(g, idx, f1, Size.Empty, TextFormatFlags.NoPadding).Width;
+                int x = (int)(20 * s);
+                TextRenderer.DrawText(g, idx, f1, new Rectangle(x, 0, w1 + 4, Height), active ? Theme.Accent : Theme.Faint, fl);
+                TextRenderer.DrawText(g, Caption, f2, new Rectangle(x + w1 + (int)(10 * s), 0, Width, Height),
+                    active ? Color.White : (hover ? Theme.Text : Theme.Muted), fl);
+                if (active)
+                    TextRenderer.DrawText(g, ">", f2, new Rectangle(0, 0, Width - (int)(16 * s), Height), Theme.Accent,
+                        TextFormatFlags.VerticalCenter | TextFormatFlags.Right);
+            }
+        }
+    }
+
+    // =====================================================================
+    //  Kopfzeile mit Code-Regen, Titel und Uhr
+    // =====================================================================
+    class HeaderPanel : Control
+    {
+        public string Creator = "";
+        public bool CursorOn = true;
+        readonly Random rnd = new Random();
+        readonly char[] glyphs = "0123456789ABCDEF<>/\\|=+*#$%&{}[]".ToCharArray();
+        int[] drops; double[] speed;
+        readonly Font glyphFont = new Font(Theme.Mono, 9f);
+        readonly Font titleFont = Theme.FB(22f);
+        readonly Font subFont = Theme.F(9.5f);
+        readonly Font clockFont = Theme.FB(18f);
+        readonly Font infoFont = Theme.F(9f);
+
+        public HeaderPanel()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            BackColor = Color.Black;
+        }
+
+        public void Step()
+        {
+            if (drops == null) return;
+            for (int i = 0; i < drops.Length; i++)
+            {
+                if (rnd.NextDouble() < speed[i]) drops[i]++;
+                if (drops[i] > 40 && rnd.NextDouble() < 0.04) drops[i] = -rnd.Next(0, 12);
+            }
+            Invalidate();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            float s = g.DpiX / 96f;
+            int W = Width, H = Height;
+            Color acc = Theme.Accent;
+            g.Clear(Color.Black);
+
+            using (Pen gp = new Pen(Color.FromArgb(17, 17, 22)))
+            {
+                int step = Math.Max(8, (int)(22 * s));
+                for (int x = 0; x < W; x += step) g.DrawLine(gp, x, 0, x, H);
+                for (int y = 0; y < H; y += step) g.DrawLine(gp, 0, y, W, y);
+            }
+
+            int cw = Math.Max(8, (int)(14 * s));
+            int cols = W / cw + 1;
+            if (drops == null || drops.Length != cols)
+            {
+                drops = new int[cols]; speed = new double[cols];
+                for (int i = 0; i < cols; i++) { drops[i] = rnd.Next(-20, H / cw); speed[i] = 0.25 + rnd.NextDouble() * 0.6; }
+            }
+            g.TextRenderingHint = TextRenderingHint.AntiAlias;
+            Color head = Theme.Lighten(acc, 0.35);
+            for (int i = 0; i < cols; i++)
+            {
+                for (int t = 0; t < 7; t++)
+                {
+                    int cell = drops[i] - t;
+                    int y = cell * cw;
+                    if (y < -cw || y > H) continue;
+                    char ch = t == 0 ? glyphs[rnd.Next(glyphs.Length)] : glyphs[Math.Abs(i * 7 + cell * 13) % glyphs.Length];
+                    Color c = t == 0 ? Theme.Alpha(150, head) : Theme.Alpha(Math.Max(12, 85 - t * 12), acc);
+                    using (SolidBrush b = new SolidBrush(c)) g.DrawString(ch.ToString(), glyphFont, b, i * cw, y);
+                }
+            }
+
+            int fadeW = (int)(W * 0.62f);
+            using (LinearGradientBrush lb = new LinearGradientBrush(new Rectangle(0, 0, fadeW, H),
+                       Color.FromArgb(250, 0, 0, 0), Color.FromArgb(0, 0, 0, 0), 0f))
+                g.FillRectangle(lb, 0, 0, fadeW, H);
+            int rw = (int)(300 * s);
+            using (LinearGradientBrush rb = new LinearGradientBrush(new Rectangle(W - rw, 0, rw, H),
+                       Color.FromArgb(0, 0, 0, 0), Color.FromArgb(235, 0, 0, 0), 0f))
+                g.FillRectangle(rb, W - rw, 0, rw, H);
+
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+            float tx = 24 * s, ty = 12 * s;
+            using (SolidBrush ab = new SolidBrush(acc))
+            using (SolidBrush white = new SolidBrush(Color.White))
+            using (SolidBrush muted = new SolidBrush(Theme.Muted))
+            {
+                g.DrawString(">", titleFont, ab, tx, ty);
+                float gw = g.MeasureString("> ", titleFont).Width * 0.78f;
+                g.DrawString("TOOL", titleFont, white, tx + gw, ty);
+                float w2 = g.MeasureString("TOOL", titleFont).Width * 0.86f;
+                g.DrawString("BOX", titleFont, ab, tx + gw + w2, ty);
+                float w3 = g.MeasureString("BOX", titleFont).Width * 0.86f;
+                if (CursorOn) g.DrawString("_", titleFont, ab, tx + gw + w2 + w3, ty);
+
+                g.DrawString("[ system utility suite ]  ::  v" + Telemetry.VERSION + "  ::  by " + Creator, subFont, muted, 27 * s, 54 * s);
+
+                StringFormat far = new StringFormat(); far.Alignment = StringAlignment.Far;
+                RectangleF rc = new RectangleF(W - 320 * s, 12 * s, 296 * s, 34 * s);
+                g.DrawString(DateTime.Now.ToString("HH:mm:ss"), clockFont, white, rc, far);
+                RectangleF ri = new RectangleF(W - 420 * s, 54 * s, 396 * s, 20 * s);
+                int on = Telemetry.Online;
+                string status = on >= 0 ? "\u25CF " + on + " USER ONLINE" : "\u25CF SYSTEM ONLINE";
+                g.DrawString(DateTime.Now.ToString("dd.MM.yyyy") + "   ::   " + status, infoFont, ab, ri, far);
+            }
+
+            int gh = (int)(10 * s);
+            using (LinearGradientBrush glow = new LinearGradientBrush(new Rectangle(0, H - gh, W, gh),
+                       Theme.Alpha(0, acc), Theme.Alpha(70, acc), 90f))
+                g.FillRectangle(glow, 0, H - gh, W, gh);
+            using (SolidBrush b = new SolidBrush(acc)) g.FillRectangle(b, 0, H - (int)(2 * s), W, (int)(2 * s));
+        }
+    }
+
+    // =====================================================================
+    //  Fußzeile im Terminal-Stil
+    // =====================================================================
+    class FooterPanel : Control
+    {
+        public string Creator = "";
+        public string Status = "";
+        public string User = "toolbox";
+        public bool CursorOn = true;
+
+        public FooterPanel()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            BackColor = Color.Black;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            float s = g.DpiX / 96f;
+            g.Clear(Color.Black);
+            using (Pen p = new Pen(Theme.AccentDim)) g.DrawLine(p, 0, 0, Width, 0);
+
+            TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+            using (Font f = Theme.F(9f))
+            using (Font fb = Theme.FB(9.5f))
+            {
+                int x = (int)(16 * s);
+                string prompt = User + "@toolbox:~$ ";
+                TextRenderer.DrawText(g, prompt, fb, new Rectangle(x, 0, Width, Height), Theme.Accent, fl);
+                x += TextRenderer.MeasureText(g, prompt, fb, Size.Empty, TextFormatFlags.NoPadding).Width;
+                string st = Status + (CursorOn ? " \u2588" : "");
+                TextRenderer.DrawText(g, st, f, new Rectangle(x, 0, Width / 2, Height), Theme.Muted, fl | TextFormatFlags.EndEllipsis);
+
+                string pre = I18n.L("creator");
+                int wn = TextRenderer.MeasureText(g, Creator, fb, Size.Empty, TextFormatFlags.NoPadding).Width;
+                int wp = TextRenderer.MeasureText(g, pre, f, Size.Empty, TextFormatFlags.NoPadding).Width;
+                int rx = Width - (int)(16 * s) - wn;
+                TextRenderer.DrawText(g, Creator, fb, new Rectangle(rx, 0, wn + 4, Height), Theme.Accent, fl);
+                TextRenderer.DrawText(g, pre, f, new Rectangle(rx - wp, 0, wp + 4, Height), Theme.Faint, fl);
+            }
+        }
+    }
+
+    // =====================================================================
+    //  Ein Tool (Kachel)
+    // =====================================================================
+    class Tool
+    {
+        public string Key, Title, Desc, Cmd;
+        public Action Run;
+        public bool Warn;
+        public Tool(string key, string cmd, bool warn, Action run)
+        {
+            Key = key; Title = I18n.L("t_" + key); Desc = I18n.L("d_" + key); Cmd = cmd; Warn = warn; Run = run;
+        }
+    }
+
+    // =====================================================================
+    //  Online-Statistik (Supabase) – anonym, nur mit Zustimmung
+    // =====================================================================
+    static class Telemetry
+    {
+        // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
+        public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
+        public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
+        public const string VERSION = "4.1";
+
+        public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
+        public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
+        public static volatile int Online = -1;
+        public static string InstallId = "";
+        static bool startSent;
+
+        static Telemetry()
+        {
+            try { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; } catch { }
+        }
+
+        public static void LoadId()
+        {
+            try
+            {
+                string f = Path.Combine(Store.Dir, "install.id");
+                Guid g;
+                if (File.Exists(f) && Guid.TryParse(File.ReadAllText(f).Trim(), out g)) { InstallId = g.ToString(); return; }
+                InstallId = Guid.NewGuid().ToString();
+                Directory.CreateDirectory(Store.Dir);
+                File.WriteAllText(f, InstallId);
+            }
+            catch { if (InstallId == "") InstallId = Guid.NewGuid().ToString(); }
+        }
+
+        static string J(string s) { return (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\""); }
+
+        public static void Heartbeat(string os, int lang, int theme)
+        {
+            if (!Enabled) { Online = -1; return; }
+            bool start = !startSent;
+            string body = "{\"p_id\":\"" + InstallId + "\",\"p_version\":\"" + VERSION + "\",\"p_os\":\"" + J(os) +
+                          "\",\"p_lang\":" + lang + ",\"p_theme\":" + theme + ",\"p_start\":" + (start ? "true" : "false") + "}";
+            Post("heartbeat", body, delegate (string r)
+            {
+                int n;
+                if (int.TryParse(r.Trim(), out n))
+                {
+                    Online = n;
+                    if (start) startSent = true;   // Start erst zählen, wenn der Server ihn bestätigt hat
+                }
+            });
+        }
+
+        public static void Track(string tool)
+        {
+            if (!Enabled) return;
+            Post("track_tool", "{\"p_id\":\"" + InstallId + "\",\"p_tool\":\"" + J(tool) + "\"}", null);
+        }
+
+        static void Post(string fn, string body, Action<string> onOk)
+        {
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    using (WebClient wc = new WebClient())
+                    {
+                        wc.Encoding = Encoding.UTF8;
+                        wc.Headers[HttpRequestHeader.ContentType] = "application/json";
+                        wc.Headers["apikey"] = SUPABASE_KEY;
+                        if (!SUPABASE_KEY.StartsWith("sb_")) wc.Headers[HttpRequestHeader.Authorization] = "Bearer " + SUPABASE_KEY;
+                        string r = wc.UploadString(SUPABASE_URL.TrimEnd('/') + "/rest/v1/rpc/" + fn, "POST", body);
+                        if (onOk != null) onOk(r);
+                    }
+                }
+                catch { }
+            });
+        }
+    }
+
+    // =====================================================================
+    //  Hauptfenster
+    // =====================================================================
+    class MainForm : Form
+    {
+        // ======== Name des Erstellers ========
+        const string CREATOR = "notnixxus";
+
+        [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+        [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hWnd, int id, uint mods, uint vk);
+        [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+        [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+        [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
+        [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MEMSTAT m);
+        [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct MEMSTAT
+        {
+            public uint dwLength, dwMemoryLoad;
+            public ulong ullTotalPhys, ullAvailPhys, ullTotalPageFile, ullAvailPageFile,
+                         ullTotalVirtual, ullAvailVirtual, ullAvailExtendedVirtual;
+        }
+
+        const int HK_MOVER = 1, HK_CLICKER = 2;
+        const uint VK_F8 = 0x77, VK_F9 = 0x78;
+        const int K_ACC = 0, K_OK = 1, K_MUTED = 2;
+
+        static string L(string k) { return I18n.L(k); }
+        static string LF(string k, params object[] a) { return string.Format(I18n.L(k), a); }
+        static string Q(string s) { return s.Replace("'", "''"); }
+
+        float k = 1f;
+        Panel root;
+        HeaderPanel header;
+        FooterPanel footer;
+        NavItem[] navs;
+        Panel[] pages;
+        int currentPage;
+        RichTextBox term;
+        ToolTip tip;
+        Timer anim = new Timer();
+        int animTick;
+        Random rnd = new Random();
+        List<KeyValuePair<string, int>> logLines = new List<KeyValuePair<string, int>>();
+        bool hotF8, hotF9;
+
+        // Konto
+        List<Account> accounts;
+        Account user;
+        bool regMode;
+        string lastEmail = "";
+
+        // Mausbeweger
+        Timer moverTimer = new Timer();
+        NumericUpDown mvInterval;
+        ComboBox mvMode;
+        HackButton mvButton;
+        Label mvBadge, mvStats1, mvStats2;
+        int mvCount;
+        string mvLast = "--";
+
+        // Auto-Clicker
+        Timer clickTimer = new Timer();
+        NumericUpDown ckInterval;
+        ComboBox ckUnit, ckButtonSel, ckType;
+        HackButton ckButton;
+        Label ckBadge, ckStats1, ckStats2;
+        int ckCount;
+
+        // Live-Monitor
+        MeterBar mCpu, mRam, mDisk;
+        Label lUptime;
+        long lastIdle, lastKernel, lastUser;
+
+        public MainForm()
+        {
+            using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) k = g.DpiX / 96f;
+            AutoScaleMode = AutoScaleMode.None;
+            Text = "TOOLBOX  //  " + CREATOR;
+            ClientSize = new Size(S(1000), S(740));
+            StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+            BackColor = Theme.Bg;
+            ForeColor = Theme.Text;
+            Font = Theme.F(10f);
+            DoubleBuffered = true;
+
+            tip = new ToolTip();
+            tip.OwnerDraw = true;
+            tip.InitialDelay = 350;
+            tip.AutoPopDelay = 15000;
+            tip.Popup += TipPopup;
+            tip.Draw += TipDraw;
+
+            accounts = Store.Load();
+            int lang, theme;
+            Store.LoadPrefs(out lastEmail, out lang, out theme);
+            I18n.Lang = lang == 1 ? 1 : 0;
+            Theme.Apply(theme);
+            ApplyIcon();
+
+            moverTimer.Tick += MoverTick;
+            clickTimer.Tick += ClickTick;
+            anim.Interval = 80;
+            anim.Tick += AnimTick;
+
+            BuildUi();
+        }
+
+        int S(int v) { return (int)Math.Round(v * k); }
+
+        // ---------------- Fenster-Ereignisse ----------------
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            ApplyWindowColors();
+        }
+
+        void ApplyWindowColors()
+        {
+            if (!IsHandleCreated) return;
+            try
+            {
+                int on = 1;    DwmSetWindowAttribute(Handle, 20, ref on, 4);
+                int black = 0; DwmSetWindowAttribute(Handle, 35, ref black, 4);
+                Color a = Theme.Accent;
+                int border = a.R | (a.G << 8) | (a.B << 16);
+                DwmSetWindowAttribute(Handle, 34, ref border, 4);
+            }
+            catch { }
+        }
+
+        void ApplyIcon()
+        {
+            try
+            {
+                using (Bitmap bmp = new Bitmap(64, 64))
+                {
+                    using (Graphics g = Graphics.FromImage(bmp))
+                    {
+                        g.SmoothingMode = SmoothingMode.AntiAlias;
+                        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                        g.Clear(Color.FromArgb(14, 14, 14));
+                        using (Pen p = new Pen(Theme.Accent, 5)) g.DrawRectangle(p, 3, 3, 57, 57);
+                        using (Font f = new Font("Segoe UI", 40, FontStyle.Bold, GraphicsUnit.Pixel))
+                        using (SolidBrush b = new SolidBrush(Theme.Accent))
+                        {
+                            StringFormat sf = new StringFormat(); sf.Alignment = StringAlignment.Center; sf.LineAlignment = StringAlignment.Center;
+                            g.DrawString("T", f, b, new RectangleF(0, 2, 64, 64), sf);
+                        }
+                    }
+                    IntPtr h = bmp.GetHicon();
+                    Icon = (Icon)Icon.FromHandle(h).Clone();
+                    DestroyIcon(h);
+                }
+            }
+            catch { }
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            hotF8 = RegisterHotKey(Handle, HK_MOVER, 0, VK_F8);
+            hotF9 = RegisterHotKey(Handle, HK_CLICKER, 0, VK_F9);
+            anim.Start();
+
+            Telemetry.LoadId();
+            if (Telemetry.Configured && Store.StatsConsent == -1)
+            {
+                DialogResult r = MessageBox.Show(this, L("consent_text"), L("consent_title"),
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                Store.StatsConsent = r == DialogResult.Yes ? 1 : 0;
+                Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
+            }
+            SendHeartbeat();
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            anim.Stop(); moverTimer.Stop(); clickTimer.Stop();
+            UnregisterHotKey(Handle, HK_MOVER);
+            UnregisterHotKey(Handle, HK_CLICKER);
+            base.OnFormClosing(e);
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x0312 && user != null)
+            {
+                int id = m.WParam.ToInt32();
+                if (id == HK_MOVER) ToggleMover();
+                else if (id == HK_CLICKER) ToggleClicker();
+            }
+            base.WndProc(ref m);
+        }
+
+        void AnimTick(object sender, EventArgs e)
+        {
+            animTick++;
+            if (header != null) header.Step();
+            if (animTick % 6 == 0 && header != null)
+            {
+                header.CursorOn = !header.CursorOn;
+                footer.CursorOn = header.CursorOn;
+                footer.Invalidate();
+            }
+            if (animTick % 12 == 0) UpdateMonitor();
+            if (animTick % 750 == 0) SendHeartbeat();   // 750 x 80 ms = 60 s
+        }
+
+        void SendHeartbeat()
+        {
+            Telemetry.Heartbeat(OsName(), I18n.Lang, Theme.Current);
+        }
+
+        void SetStats(bool on)
+        {
+            Store.StatsConsent = on ? 1 : 0;
+            Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
+            Log(L(on ? "log_st_on" : "log_st_off"), K_OK);
+            SendHeartbeat();
+            BuildUi();
+        }
+
+        static bool IsAdmin()
+        {
+            try { return new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator); }
+            catch { return false; }
+        }
+
+        // ---------------- Tooltip im Hacker-Stil ----------------
+        void TipPopup(object sender, PopupEventArgs e)
+        {
+            using (Font f = Theme.F(9f))
+            {
+                Size sz = TextRenderer.MeasureText(tip.GetToolTip(e.AssociatedControl), f);
+                e.ToolTipSize = new Size(sz.Width + S(24), sz.Height + S(16));
+            }
+        }
+
+        void TipDraw(object sender, DrawToolTipEventArgs e)
+        {
+            e.Graphics.Clear(Theme.Surface2);
+            using (Pen p = new Pen(Theme.Accent)) e.Graphics.DrawRectangle(p, 0, 0, e.Bounds.Width - 1, e.Bounds.Height - 1);
+            using (Font f = Theme.F(9f))
+                TextRenderer.DrawText(e.Graphics, e.ToolTipText, f,
+                    new Rectangle(S(12), S(8), e.Bounds.Width - S(16), e.Bounds.Height - S(12)), Theme.Text, TextFormatFlags.NoPadding);
+        }
+
+        // =================================================================
+        //  Oberfläche (komplett neu aufbauen bei Sprache/Design/Login)
+        // =================================================================
+        void BuildUi()
+        {
+            Panel r = new Panel();
+            r.SetBounds(0, 0, 1000, 740);
+            r.BackColor = Theme.Bg;
+            tip.RemoveAll();
+            mCpu = null;
+
+            header = new HeaderPanel();
+            header.Creator = CREATOR;
+            header.SetBounds(0, 0, 1000, 88);
+            r.Controls.Add(header);
+
+            footer = new FooterPanel();
+            footer.Creator = CREATOR;
+            footer.SetBounds(0, 710, 1000, 30);
+            r.Controls.Add(footer);
+
+            if (user == null) BuildLogin(r);
+            else BuildMain(r);
+
+            r.Scale(new SizeF(k, k));
+
+            SuspendLayout();
+            Panel old = root;
+            root = r;
+            Controls.Add(r);
+            if (old != null) { Controls.Remove(old); old.Dispose(); }
+            ResumeLayout();
+            if (user != null) UpdateMonitor();
+        }
+
+        // ---------------- Hilfen ----------------
+        Label Lbl(Control parent, string text, int x, int y, Font f, Color c)
+        {
+            Label l = new Label();
+            l.Text = text; l.AutoSize = true; l.Font = f; l.ForeColor = c;
+            l.BackColor = parent.BackColor;
+            l.Location = new Point(x, y);
+            parent.Controls.Add(l);
+            return l;
+        }
+
+        Label LblBox(Control parent, string text, int x, int y, int w, int h, Font f, Color c)
+        {
+            Label l = new Label();
+            l.Text = text; l.AutoSize = false; l.Font = f; l.ForeColor = c;
+            l.BackColor = parent.BackColor;
+            l.SetBounds(x, y, w, h);
+            parent.Controls.Add(l);
+            return l;
+        }
+
+        NumericUpDown Num(Control parent, int x, int y, int w, int min, int max, int val)
+        {
+            NumericUpDown n = new NumericUpDown();
+            n.SetBounds(x, y, w, 26);
+            n.Minimum = min; n.Maximum = max; n.Value = Math.Max(min, Math.Min(max, val));
+            n.BackColor = Theme.Surface2; n.ForeColor = Theme.Text;
+            n.BorderStyle = BorderStyle.FixedSingle;
+            n.Font = Theme.F(10.5f);
+            parent.Controls.Add(n);
+            return n;
+        }
+
+        ComboBox Combo(Control parent, int x, int y, int w, int sel, params string[] items)
+        {
+            ComboBox c = new ComboBox();
+            c.DropDownStyle = ComboBoxStyle.DropDownList;
+            c.FlatStyle = FlatStyle.Flat;
+            c.BackColor = Theme.Surface2; c.ForeColor = Theme.Text;
+            c.Font = Theme.F(10f);
+            c.SetBounds(x, y, w, 26);
+            c.Items.AddRange(items);
+            c.SelectedIndex = Math.Max(0, Math.Min(items.Length - 1, sel));
+            parent.Controls.Add(c);
+            return c;
+        }
+
+        TextBox Input(Control parent, int x, int y, int w, bool password)
+        {
+            TextBox t = new TextBox();
+            t.SetBounds(x, y, w, 28);
+            t.BackColor = Theme.Surface2;
+            t.ForeColor = Theme.Text;
+            t.BorderStyle = BorderStyle.FixedSingle;
+            t.Font = Theme.F(11f);
+            if (password) t.UseSystemPasswordChar = true;
+            parent.Controls.Add(t);
+            return t;
+        }
+
+        Label FieldLabel(Control parent, string text, int x, int y)
+        {
+            return Lbl(parent, text, x, y, Theme.FB(8.5f), Theme.Muted);
+        }
+
+        Label Badge(Control parent, int cardWidth)
+        {
+            Label b = LblBox(parent, "", cardWidth - 16 - 130, 13, 130, 20, Theme.FB(9f), Theme.Faint);
+            b.TextAlign = ContentAlignment.MiddleRight;
+            return b;
+        }
+
+        void SetBadge(Label b, bool on)
+        {
+            b.Text = on ? "\u25CF " + L("active") : "\u25CB " + L("inactive");
+            b.ForeColor = on ? Theme.Accent : Theme.Faint;
+        }
+
+        Panel NewPage(string heading, string hint)
+        {
+            Panel p = new Panel();
+            p.SetBounds(230, 88, 770, 472);
+            p.BackColor = Theme.Bg;
+            Label h1 = Lbl(p, ">", 24, 18, Theme.FB(16f), Theme.Accent);
+            Lbl(p, heading, 46, 18, Theme.FB(16f), Theme.Text);
+            Lbl(p, hint, 26, 54, Theme.F(9.5f), Theme.Muted);
+            h1.BringToFront();
+            return p;
+        }
+
+        int AddTiles(Panel p, Tool[] tools, int cols, int y0, int h)
+        {
+            int gap = 10, totalW = 722;
+            int w = (totalW - (cols - 1) * gap) / cols;
+            int rows = (tools.Length + cols - 1) / cols;
+            for (int i = 0; i < tools.Length; i++)
+            {
+                Tool tool = tools[i];
+                ActionTile t = new ActionTile((i + 1).ToString("00"), tool.Title, tool.Desc);
+                t.Warn = tool.Warn;
+                t.SetBounds(24 + (i % cols) * (w + gap), y0 + (i / cols) * (h + gap), w, h);
+                t.Click += delegate { Telemetry.Track(tool.Key); tool.Run(); };
+                tip.SetToolTip(t, tool.Cmd + "\n" + L("tip_click"));
+                p.Controls.Add(t);
+            }
+            return y0 + rows * (h + gap);
+        }
+
+        void Log(string msg, int kind)
+        {
+            logLines.Add(new KeyValuePair<string, int>(DateTime.Now.ToString("HH:mm:ss") + "  " + msg, kind));
+            if (logLines.Count > 200) logLines.RemoveAt(0);
+            AppendLog(logLines[logLines.Count - 1]);
+            if (footer != null) { footer.Status = msg.ToLowerInvariant(); footer.Invalidate(); }
+        }
+
+        Color KindColor(int kind)
+        {
+            return kind == K_OK ? Theme.Ok : (kind == K_MUTED ? Theme.Muted : Theme.Accent);
+        }
+
+        void AppendLog(KeyValuePair<string, int> line)
+        {
+            if (term == null || term.IsDisposed) return;
+            string ts = line.Key.Substring(0, 10);
+            string msg = line.Key.Substring(10);
+            term.SelectionStart = term.TextLength;
+            term.SelectionLength = 0;
+            term.SelectionColor = Theme.Faint;
+            term.AppendText((term.TextLength > 0 ? "\n" : "") + ts);
+            term.SelectionColor = KindColor(line.Value);
+            term.AppendText(msg);
+            term.SelectionStart = term.TextLength;
+            term.ScrollToCaret();
+        }
+
+        // =================================================================
+        //  Login / Registrierung
+        // =================================================================
+        void BuildLogin(Panel r)
+        {
+            AcceptButton = null;
+            footer.User = "guest";
+            footer.Status = L("not_signed_in");
+
+            int cw = 440, ch = regMode ? 440 : 380;
+            Card c = new Card();
+            c.Title = regMode ? L("reg_title") : L("login_title");
+            c.SetBounds((1000 - cw) / 2, 88 + (622 - ch) / 2, cw, ch);
+            r.Controls.Add(c);
+
+            // Sprachumschalter
+            HackButton de = new HackButton("DE", I18n.Lang == 0);
+            de.Font = Theme.FB(8.5f);
+            de.SetBounds(cw - 16 - 92, 9, 44, 24);
+            de.Click += delegate { SetLanguage(0); };
+            c.Controls.Add(de);
+            HackButton en = new HackButton("EN", I18n.Lang == 1);
+            en.Font = Theme.FB(8.5f);
+            en.SetBounds(cw - 16 - 44, 9, 44, 24);
+            en.Click += delegate { SetLanguage(1); };
+            c.Controls.Add(en);
+
+            Lbl(c, regMode ? L("reg_sub") : L("login_sub"), 16, 54, Theme.F(9f), Theme.Muted);
+
+            int fw = cw - 32;
+            FieldLabel(c, L("f_email"), 16, 92);
+            TextBox tbEmail = Input(c, 16, 112, fw, false);
+            tbEmail.Text = lastEmail;
+
+            FieldLabel(c, L("f_pw"), 16, 152);
+            TextBox tbPw = Input(c, 16, 172, fw, true);
+
+            TextBox tbPw2 = null;
+            int y = 212;
+            if (regMode)
+            {
+                FieldLabel(c, L("f_pw2"), 16, 212);
+                tbPw2 = Input(c, 16, 232, fw, true);
+                y = 272;
+            }
+
+            Label err = LblBox(c, "", 16, y, fw, 20, Theme.F(9f), Theme.AccentHi);
+
+            HackButton go = new HackButton(regMode ? L("btn_reg") : L("btn_login"), true);
+            go.Font = Theme.FB(11f);
+            go.SetBounds(16, y + 26, fw, 44);
+            c.Controls.Add(go);
+            AcceptButton = go;
+
+            HackButton sw = new HackButton(regMode ? L("to_login") : L("to_reg"), false);
+            sw.SetLink();
+            sw.SetBounds(16, y + 78, fw, 26);
+            sw.Click += delegate { regMode = !regMode; BuildUi(); };
+            c.Controls.Add(sw);
+
+            Label note = LblBox(c, L("local_note"), 16, y + 116, fw, 20, Theme.F(8f), Theme.Faint);
+            note.TextAlign = ContentAlignment.MiddleCenter;
+
+            go.Click += delegate
+            {
+                string email = tbEmail.Text.Trim().ToLowerInvariant();
+                string pw = tbPw.Text;
+                if (!Regex.IsMatch(email, @"^[^@\s\t]+@[^@\s\t]+\.[^@\s\t]{2,}$")) { err.Text = L("e_email"); return; }
+                Cursor = Cursors.WaitCursor;
+                try
+                {
+                    if (regMode)
+                    {
+                        if (pw.Length < 8) { err.Text = L("e_pw_len"); return; }
+                        if (pw != tbPw2.Text) { err.Text = L("e_pw_match"); return; }
+                        if (FindAccount(email) != null) { err.Text = L("e_exists"); return; }
+                        Account a = Store.Create(email, pw, I18n.Lang, Theme.Current);
+                        accounts.Add(a);
+                        try { Store.Save(accounts); }
+                        catch (Exception ex) { accounts.Remove(a); err.Text = L("e_save") + ex.Message; return; }
+                        SignIn(a, true);
+                    }
+                    else
+                    {
+                        Account a = FindAccount(email);
+                        if (a == null || !Store.Verify(a, pw)) { err.Text = L("e_login"); tbPw.Clear(); tbPw.Focus(); return; }
+                        SignIn(a, false);
+                    }
+                }
+                finally { Cursor = Cursors.Default; }
+            };
+
+            if (lastEmail.Length > 0 && !regMode) tbPw.Select(); else tbEmail.Select();
+        }
+
+        Account FindAccount(string email)
+        {
+            foreach (Account a in accounts) if (a.Email == email) return a;
+            return null;
+        }
+
+        void SignIn(Account a, bool isNew)
+        {
+            user = a;
+            lastEmail = a.Email;
+            I18n.Lang = a.Lang == 1 ? 1 : 0;
+            Theme.Apply(a.Theme);
+            Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
+            ApplyWindowColors();
+            ApplyIcon();
+            currentPage = 0;
+            logLines.Clear();
+            Log(L("log_init"), K_OK);
+            Log(IsAdmin() ? L("log_admin_ok") : L("log_admin_no"), IsAdmin() ? K_OK : K_ACC);
+            Log(hotF8 ? LF("log_hk_ok", "F8", L("mv_title").ToLowerInvariant()) : LF("log_hk_fail", "F8"), hotF8 ? K_MUTED : K_ACC);
+            Log(hotF9 ? LF("log_hk_ok", "F9", L("ck_title").ToLowerInvariant()) : LF("log_hk_fail", "F9"), hotF9 ? K_MUTED : K_ACC);
+            Log(LF(isNew ? "log_register" : "log_login", a.Email), K_OK);
+            BuildUi();
+        }
+
+        void SignOut()
+        {
+            moverTimer.Stop();
+            clickTimer.Stop();
+            user = null;
+            regMode = false;
+            logLines.Clear();
+            BuildUi();
+        }
+
+        void SetLanguage(int lang)
+        {
+            I18n.Lang = lang;
+            if (user != null) { user.Lang = lang; SaveAccountsQuiet(); }
+            Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
+            if (user != null) Log(L("log_lang"), K_OK);
+            BuildUi();
+        }
+
+        void SetTheme(int theme)
+        {
+            Theme.Apply(theme);
+            if (user != null) { user.Theme = theme; SaveAccountsQuiet(); }
+            Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
+            ApplyWindowColors();
+            ApplyIcon();
+            Log(LF("log_theme", L("th" + theme).ToLowerInvariant()), K_ACC);
+            BuildUi();
+        }
+
+        void SaveAccountsQuiet()
+        {
+            try { Store.Save(accounts); } catch { }
+        }
+
+        // =================================================================
+        //  Hauptbereich
+        // =================================================================
+        void BuildMain(Panel r)
+        {
+            AcceptButton = null;
+            footer.User = user.Email.Split('@')[0];
+            footer.Status = logLines.Count > 0 ? logLines[logLines.Count - 1].Key.Substring(10).ToLowerInvariant() : L("ready");
+
+            pages = new Panel[] { BuildToolsPage(), BuildSecurityPage(), BuildNetworkPage(), BuildSystemPage(), BuildSettingsPage() };
+            foreach (Panel p in pages) r.Controls.Add(p);
+            BuildSidebar(r);
+            BuildTerminal(r);
+            ShowPage(currentPage);
+        }
+
+        void BuildSidebar(Panel r)
+        {
+            Panel side = new Panel();
+            side.SetBounds(0, 88, 230, 622);
+            side.BackColor = Theme.Side;
+
+            Lbl(side, L("nav"), 20, 22, Theme.FB(8.5f), Theme.Faint);
+
+            string[] names = { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_set") };
+            navs = new NavItem[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                int idx = i;
+                NavItem n = new NavItem((i + 1).ToString("00"), names[i]);
+                n.SetBounds(0, 48 + i * 48, 229, 46);
+                n.Click += delegate { ShowPage(idx); };
+                side.Controls.Add(n);
+                navs[i] = n;
+            }
+
+            int y = 492;
+            Lbl(side, L("side_sys"), 20, y, Theme.FB(8.5f), Theme.Faint);
+            LblBox(side, "user  : " + user.Email, 20, y + 24, 200, 18, Theme.F(9f), Theme.Muted).AutoEllipsis = true;
+            LblBox(side, "host  : " + Environment.MachineName, 20, y + 44, 200, 18, Theme.F(9f), Theme.Muted).AutoEllipsis = true;
+            Lbl(side, "admin :", 20, y + 64, Theme.F(9f), Theme.Muted);
+            Lbl(side, IsAdmin() ? L("yes") : L("no"), 86, y + 64, Theme.FB(9f), IsAdmin() ? Theme.Ok : Color.FromArgb(235, 70, 70));
+            Lbl(side, "keys  : F8 / F9", 20, y + 84, Theme.F(9f), Theme.Muted);
+
+            Panel sep = new Panel();
+            sep.SetBounds(229, 0, 1, 622);
+            sep.BackColor = Theme.Border;
+            side.Controls.Add(sep);
+
+            r.Controls.Add(side);
+        }
+
+        void ShowPage(int index)
+        {
+            currentPage = index;
+            for (int i = 0; i < pages.Length; i++)
+            {
+                pages[i].Visible = i == index;
+                navs[i].Active = i == index;
+            }
+        }
+
+        void BuildTerminal(Panel r)
+        {
+            Card c = new Card();
+            c.Title = "TERMINAL";
+            c.SetBounds(254, 566, 722, 134);
+
+            term = new RichTextBox();
+            term.SetBounds(16, 46, 690, 78);
+            term.BackColor = Theme.Surface;
+            term.ForeColor = Theme.Text;
+            term.BorderStyle = BorderStyle.None;
+            term.ReadOnly = true;
+            term.Font = Theme.F(9f);
+            term.ScrollBars = RichTextBoxScrollBars.None;   // mit dem Mausrad scrollbar, ohne helle Leiste
+            term.TabStop = false;
+            c.Controls.Add(term);
+            foreach (KeyValuePair<string, int> line in logLines) AppendLog(line);
+
+            r.Controls.Add(c);
+        }
+
+        // =================================================================
+        //  01  Externe Tools
+        // =================================================================
+        Panel BuildToolsPage()
+        {
+            Panel p = NewPage(L("pg_tools_h"), L("pg_tools_hint"));
+            int cw = 353, ch = 350, top = 90;
+
+            Card mv = new Card();
+            mv.Title = L("mv_title");
+            mv.SetBounds(24, top, cw, ch);
+            p.Controls.Add(mv);
+
+            mvBadge = Badge(mv, cw);
+            LblBox(mv, L("mv_desc"), 16, 50, cw - 32, 36, Theme.F(8.5f), Theme.Muted);
+
+            int mvSel = mvMode != null ? mvMode.SelectedIndex : 0;
+            int mvVal = mvInterval != null ? (int)mvInterval.Value : 15;
+            FieldLabel(mv, L("mv_interval"), 16, 96);
+            mvInterval = Num(mv, 16, 116, cw - 32, 1, 3600, mvVal);
+
+            FieldLabel(mv, L("mv_mode"), 16, 154);
+            mvMode = Combo(mv, 16, 174, cw - 32, mvSel, L("mv_mode0"), L("mv_mode1"));
+
+            mvButton = new HackButton("", true);
+            mvButton.SetBounds(16, 220, cw - 32, 44);
+            mvButton.Click += delegate { ToggleMover(); };
+            mv.Controls.Add(mvButton);
+
+            mvStats1 = Lbl(mv, "", 16, 284, Theme.F(9f), Theme.Muted);
+            mvStats2 = Lbl(mv, "", 16, 306, Theme.F(9f), Theme.Muted);
+            UpdateMoverUi();
+
+            Card ck = new Card();
+            ck.Title = L("ck_title");
+            ck.SetBounds(24 + cw + 16, top, cw, ch);
+            p.Controls.Add(ck);
+
+            ckBadge = Badge(ck, cw);
+            LblBox(ck, L("ck_desc"), 16, 50, cw - 32, 36, Theme.F(8.5f), Theme.Muted);
+
+            int ckVal = ckInterval != null ? (int)ckInterval.Value : 100;
+            int ckU = ckUnit != null ? ckUnit.SelectedIndex : 0;
+            int ckB = ckButtonSel != null ? ckButtonSel.SelectedIndex : 0;
+            int ckT = ckType != null ? ckType.SelectedIndex : 0;
+
+            int half = (cw - 32 - 12) / 2;
+            FieldLabel(ck, L("ck_interval"), 16, 96);
+            ckInterval = Num(ck, 16, 116, half, 1, 100000, ckVal);
+            FieldLabel(ck, L("ck_unit"), 16 + half + 12, 96);
+            ckUnit = Combo(ck, 16 + half + 12, 116, half, ckU, L("ck_ms"), L("ck_s"));
+
+            FieldLabel(ck, L("ck_button"), 16, 154);
+            ckButtonSel = Combo(ck, 16, 174, half, ckB, L("ck_left"), L("ck_right"), L("ck_middle"));
+            FieldLabel(ck, L("ck_type"), 16 + half + 12, 154);
+            ckType = Combo(ck, 16 + half + 12, 174, half, ckT, L("ck_single"), L("ck_double"));
+
+            ckInterval.ValueChanged += delegate { UpdateClickerUi(); };
+            ckUnit.SelectedIndexChanged += delegate { UpdateClickerUi(); };
+            ckType.SelectedIndexChanged += delegate { UpdateClickerUi(); };
+
+            ckButton = new HackButton("", true);
+            ckButton.SetBounds(16, 220, cw - 32, 44);
+            ckButton.Click += delegate { ToggleClicker(); };
+            ck.Controls.Add(ckButton);
+
+            ckStats1 = Lbl(ck, "", 16, 284, Theme.F(9f), Theme.Muted);
+            ckStats2 = Lbl(ck, "", 16, 306, Theme.F(9f), Theme.Muted);
+            UpdateClickerUi();
+
+            return p;
+        }
+
+        void ToggleMover()
+        {
+            if (moverTimer.Enabled)
+            {
+                moverTimer.Stop();
+                Log(LF("log_mv_stop", mvCount), K_MUTED);
+            }
+            else
+            {
+                moverTimer.Interval = (int)mvInterval.Value * 1000;
+                moverTimer.Start();
+                Telemetry.Track("mover");
+                Log(LF("log_mv_start", mvInterval.Value), K_ACC);
+            }
+            UpdateMoverUi();
+        }
+
+        void UpdateMoverUi()
+        {
+            if (mvButton == null || mvButton.IsDisposed) return;
+            bool on = moverTimer.Enabled;
+            mvButton.Text = on ? "\u25A0  " + L("stop") + "   [F8]" : "\u25B6  " + L("start") + "   [F8]";
+            if (on) mvButton.SetRunning(); else mvButton.SetPrimary();
+            SetBadge(mvBadge, on);
+            mvInterval.Enabled = !on;
+            mvStats1.Text = L("mv_moves") + mvCount;
+            mvStats2.Text = L("mv_lastpos") + mvLast;
+        }
+
+        void MoverTick(object sender, EventArgs e)
+        {
+            Rectangle scr = SystemInformation.VirtualScreen;
+            Point cur = Cursor.Position;
+            int x, y;
+            if (mvMode == null || mvMode.SelectedIndex == 0)
+            {
+                x = rnd.Next(scr.Left + 20, scr.Right - 20);
+                y = rnd.Next(scr.Top + 20, scr.Bottom - 20);
+            }
+            else
+            {
+                x = Math.Min(Math.Max(cur.X + rnd.Next(-50, 51), scr.Left), scr.Right - 1);
+                y = Math.Min(Math.Max(cur.Y + rnd.Next(-50, 51), scr.Top), scr.Bottom - 1);
+            }
+            Cursor.Position = new Point(x, y);
+            mvCount++;
+            mvLast = "X=" + x + "  Y=" + y + "  @ " + DateTime.Now.ToString("HH:mm:ss");
+            if (mvStats1 != null && !mvStats1.IsDisposed)
+            {
+                mvStats1.Text = L("mv_moves") + mvCount;
+                mvStats2.Text = L("mv_lastpos") + mvLast;
+            }
+        }
+
+        int ClickIntervalMs()
+        {
+            int v = (int)ckInterval.Value;
+            int ms = ckUnit.SelectedIndex == 1 ? v * 1000 : v;
+            return Math.Max(10, ms);
+        }
+
+        void ToggleClicker()
+        {
+            if (clickTimer.Enabled)
+            {
+                clickTimer.Stop();
+                Log(LF("log_ck_stop", ckCount), K_MUTED);
+            }
+            else
+            {
+                clickTimer.Interval = ClickIntervalMs();
+                clickTimer.Start();
+                Telemetry.Track("clicker");
+                Log(LF("log_ck_start", ClickIntervalMs(), ckButtonSel.Text.ToLowerInvariant(), ckType.Text.ToLowerInvariant()), K_ACC);
+            }
+            UpdateClickerUi();
+        }
+
+        void UpdateClickerUi()
+        {
+            if (ckButton == null || ckButton.IsDisposed) return;
+            bool on = clickTimer.Enabled;
+            ckButton.Text = on ? "\u25A0  " + L("stop") + "   [F9]" : "\u25B6  " + L("start") + "   [F9]";
+            if (on) ckButton.SetRunning(); else ckButton.SetPrimary();
+            SetBadge(ckBadge, on);
+            ckInterval.Enabled = !on;
+            ckUnit.Enabled = !on;
+            ckStats1.Text = L("ck_clicks") + ckCount;
+            double cps = 1000.0 / ClickIntervalMs() * (ckType.SelectedIndex == 1 ? 2 : 1);
+            ckStats2.Text = L("ck_rate") + cps.ToString(cps < 10 ? "0.0" : "0") + L("ck_per_s");
+        }
+
+        void ClickTick(object sender, EventArgs e)
+        {
+            uint down, up;
+            int btn = ckButtonSel != null ? ckButtonSel.SelectedIndex : 0;
+            switch (btn)
+            {
+                case 1: down = 0x0008; up = 0x0010; break;
+                case 2: down = 0x0020; up = 0x0040; break;
+                default: down = 0x0002; up = 0x0004; break;
+            }
+            int times = ckType != null && ckType.SelectedIndex == 1 ? 2 : 1;
+            for (int i = 0; i < times; i++)
+            {
+                mouse_event(down, 0, 0, 0, UIntPtr.Zero);
+                mouse_event(up, 0, 0, 0, UIntPtr.Zero);
+            }
+            ckCount += times;
+            if (ckStats1 != null && !ckStats1.IsDisposed) ckStats1.Text = L("ck_clicks") + ckCount;
+        }
+
+        // =================================================================
+        //  02  Sicherheit
+        // =================================================================
+        Panel BuildSecurityPage()
+        {
+            Panel p = NewPage(L("pg_sec_h"), L("pg_sec_hint"));
+
+            Tool[] tools = {
+                new Tool("winget", "$ winget upgrade --all", false,           delegate { RunInWindow(L("t_winget"), PsWinget()); }),
+                new Tool("quick", "$ MpCmdRun.exe -Scan -ScanType 1", false, delegate { RunInWindow(L("t_quick"), PsScan(1)); }),
+                new Tool("full", "$ MpCmdRun.exe -Scan -ScanType 2", false, delegate { RunInWindow(L("t_full"), PsScan(2)); }),
+                new Tool("defender", "$ Get-MpComputerStatus\n$ Get-MpThreatDetection", false, delegate { RunInWindow(L("t_defender"), PsDefender()); }),
+                new Tool("sfc", "$ sfc /scannow", false,                   delegate { RunInWindow(L("t_sfc"), PsSfc()); }),
+                new Tool("dism", "$ DISM /Online /Cleanup-Image /RestoreHealth", false, delegate { RunInWindow(L("t_dism"), PsDism()); }),
+                new Tool("firewall", "$ Get-NetFirewallProfile", false,         delegate { RunInWindow(L("t_firewall"), PsFirewall()); }),
+                new Tool("temp", "$ del %temp%\\*\n$ del C:\\Windows\\Temp\\*", true,
+                    delegate { if (ConfirmTempDelete()) RunInWindow(L("t_temp"), PsTemp()); }),
+            };
+            int y = AddTiles(p, tools, 2, 86, 64);
+
+            HackButton all = new HackButton(L("all_btn"), true);
+            all.Font = Theme.FB(10.5f);
+            all.SetBounds(24, y + 2, 722, 44);
+            all.Click += delegate
+            {
+                if (!ConfirmTempDelete()) return;
+                Telemetry.Track("full_check");
+                string nl = "Write-Host ''\n";
+                RunInWindow(L("all_title"), PsWinget() + nl + PsScan(1) + nl + PsDism() + nl + PsSfc() + nl + PsTemp());
+            };
+            p.Controls.Add(all);
+            Label d = LblBox(p, L("all_desc"), 24, y + 52, 722, 18, Theme.F(8.5f), Theme.Faint);
+            d.TextAlign = ContentAlignment.MiddleCenter;
+            return p;
+        }
+
+        // =================================================================
+        //  03  Netzwerk
+        // =================================================================
+        Panel BuildNetworkPage()
+        {
+            Panel p = NewPage(L("pg_net_h"), L("pg_net_hint"));
+
+            Tool[] tools = {
+                new Tool("ipconfig", "$ ipconfig /all", false,                  delegate { RunInWindow(L("t_ipconfig"), PsIpconfig()); }),
+                new Tool("pubip", "$ Invoke-RestMethod https://api.ipify.org", false, delegate { RunInWindow(L("t_pubip"), PsPubIp()); }),
+                new Tool("ping", "$ ping 8.8.8.8\n$ ping google.com", false, delegate { RunInWindow(L("t_ping"), PsPing()); }),
+                new Tool("tracert", "$ tracert -d 8.8.8.8", false,             delegate { RunInWindow(L("t_tracert"), PsTracert()); }),
+                new Tool("conn", "$ Get-NetTCPConnection -State Established", false, delegate { RunInWindow(L("t_conn"), PsConnections()); }),
+                new Tool("wlan", "$ netsh wlan show profiles\n$ netsh wlan show interfaces", false, delegate { RunInWindow(L("t_wlan"), PsWlan()); }),
+                new Tool("dns", "$ ipconfig /flushdns", false,             delegate { RunInWindow(L("t_dns"), PsDns()); }),
+                new Tool("netreset", "$ netsh winsock reset\n$ netsh int ip reset\n$ ipconfig /release + /renew", true, delegate
+                {
+                    if (Confirm(L("t_netreset"), L("c_net"))) RunInWindow(L("t_netreset"), PsNetReset());
+                }),
+            };
+            AddTiles(p, tools, 2, 86, 64);
+            return p;
+        }
+
+        // =================================================================
+        //  04  System
+        // =================================================================
+        Panel BuildSystemPage()
+        {
+            Panel p = NewPage(L("pg_sys_h"), L("pg_sys_hint"));
+
+            Card mon = new Card();
+            mon.Title = L("monitor");
+            mon.SetBounds(24, 86, 722, 116);
+            p.Controls.Add(mon);
+
+            mCpu = new MeterBar();  mCpu.Caption = "CPU";   mCpu.SetBounds(16, 50, 430, 18);  mon.Controls.Add(mCpu);
+            mRam = new MeterBar();  mRam.Caption = "RAM";   mRam.SetBounds(16, 70, 430, 18);  mon.Controls.Add(mRam);
+            mDisk = new MeterBar(); mDisk.Caption = "C:\\"; mDisk.SetBounds(16, 90, 430, 18); mon.Controls.Add(mDisk);
+
+            Panel vsep = new Panel(); vsep.BackColor = Theme.Border; vsep.SetBounds(462, 52, 1, 54); mon.Controls.Add(vsep);
+            LblBox(mon, "os  : " + OsName(), 476, 50, 232, 18, Theme.F(8.5f), Theme.Muted).AutoEllipsis = true;
+            LblBox(mon, "cpu : " + CpuName(), 476, 70, 232, 18, Theme.F(8.5f), Theme.Muted).AutoEllipsis = true;
+            lUptime = LblBox(mon, "up  : --", 476, 90, 232, 18, Theme.F(8.5f), Theme.Muted);
+
+            Tool[] tools = {
+                new Tool("sysinfo", "$ systeminfo", false,                delegate { RunInWindow(L("t_sysinfo"), PsSysinfo()); }),
+                new Tool("programs", "$ Get-ItemProperty HKLM:\\...\\Uninstall\\*", false, delegate { RunInWindow(L("t_programs"), PsPrograms()); }),
+                new Tool("autostart", "$ Get-CimInstance Win32_StartupCommand", false, delegate { RunInWindow(L("t_autostart"), PsAutostart()); }),
+                new Tool("battery", "$ powercfg /batteryreport", false,   delegate { RunInWindow(L("t_battery"), PsBattery()); }),
+                new Tool("cleanmgr", "$ cleanmgr.exe", false,              delegate { Launch(L("t_cleanmgr"), "cleanmgr.exe"); }),
+                new Tool("recycle", "$ Clear-RecycleBin -Force", true,    delegate
+                {
+                    if (Confirm(L("t_recycle"), L("c_recycle"))) RunInWindow(L("t_recycle"), PsRecycle());
+                }),
+                new Tool("taskmgr", "$ taskmgr.exe", false,               delegate { Launch(L("t_taskmgr"), "taskmgr.exe"); }),
+                new Tool("devmgr", "$ devmgmt.msc", false,               delegate { Launch(L("t_devmgr"), "devmgmt.msc"); }),
+                new Tool("services", "$ services.msc", false,              delegate { Launch(L("t_services"), "services.msc"); }),
+            };
+            AddTiles(p, tools, 3, 212, 64);
+            return p;
+        }
+
+        void UpdateMonitor()
+        {
+            if (mCpu == null || mCpu.IsDisposed) return;
+            try
+            {
+                long idle, kernel, usr;
+                if (GetSystemTimes(out idle, out kernel, out usr))
+                {
+                    long dIdle = idle - lastIdle, dTotal = (kernel - lastKernel) + (usr - lastUser);
+                    if (lastKernel != 0 && dTotal > 0) mCpu.Value = Math.Max(0, Math.Min(100, (1.0 - (double)dIdle / dTotal) * 100));
+                    lastIdle = idle; lastKernel = kernel; lastUser = usr;
+                    mCpu.Detail = Environment.ProcessorCount + L("threads");
+                    mCpu.Invalidate();
+                }
+
+                MEMSTAT m = new MEMSTAT();
+                m.dwLength = (uint)Marshal.SizeOf(typeof(MEMSTAT));
+                if (GlobalMemoryStatusEx(ref m))
+                {
+                    double tot = m.ullTotalPhys / 1073741824.0, used = (m.ullTotalPhys - m.ullAvailPhys) / 1073741824.0;
+                    mRam.Value = m.dwMemoryLoad;
+                    mRam.Detail = used.ToString("0.0") + " / " + tot.ToString("0.0") + " GB";
+                    mRam.Invalidate();
+                }
+
+                DriveInfo d = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory));
+                if (d.IsReady)
+                {
+                    double tot = d.TotalSize / 1073741824.0, used = (d.TotalSize - d.TotalFreeSpace) / 1073741824.0;
+                    mDisk.Value = used / tot * 100;
+                    mDisk.Detail = used.ToString("0") + " / " + tot.ToString("0") + " GB";
+                    mDisk.Invalidate();
+                }
+
+                TimeSpan up = TimeSpan.FromMilliseconds(GetTickCount64());
+                lUptime.Text = string.Format("up  : {0}d {1:00}:{2:00}:{3:00}", up.Days, up.Hours, up.Minutes, up.Seconds);
+            }
+            catch { }
+        }
+
+        static string OsName()
+        {
+            try
+            {
+                using (RegistryKey rk = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+                {
+                    string name = (string)rk.GetValue("ProductName");
+                    string build = (string)rk.GetValue("CurrentBuildNumber");
+                    int b;
+                    if (int.TryParse(build, out b) && b >= 22000) name = name.Replace("Windows 10", "Windows 11");
+                    return name + " (" + build + ")";
+                }
+            }
+            catch { return "Windows"; }
+        }
+
+        static string CpuName()
+        {
+            try
+            {
+                using (RegistryKey rk = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0"))
+                    return ((string)rk.GetValue("ProcessorNameString")).Trim();
+            }
+            catch { return "?"; }
+        }
+
+        // =================================================================
+        //  05  Einstellungen
+        // =================================================================
+        Panel BuildSettingsPage()
+        {
+            Panel p = NewPage(L("pg_set_h"), L("pg_set_hint"));
+            int cw = 353;
+
+            // Konto
+            Card acc = new Card();
+            acc.Title = L("acc");
+            acc.SetBounds(24, 86, cw, 176);
+            p.Controls.Add(acc);
+            LblBox(acc, L("acc_email") + user.Email, 16, 54, cw - 32, 20, Theme.F(9.5f), Theme.Text).AutoEllipsis = true;
+            Lbl(acc, L("acc_created") + new DateTime(user.Created).ToString("dd.MM.yyyy  HH:mm"), 16, 78, Theme.F(9.5f), Theme.Muted);
+            Lbl(acc, L("acc_store"), 16, 102, Theme.F(9.5f), Theme.Muted);
+            HackButton lo = new HackButton(L("logout"), false);
+            lo.SetBounds(16, 128, cw - 32, 36);
+            lo.Click += delegate { SignOut(); };
+            acc.Controls.Add(lo);
+
+            // Sprache
+            Card lang = new Card();
+            lang.Title = L("lang");
+            lang.SetBounds(24, 272, cw, 150);
+            p.Controls.Add(lang);
+            LblBox(lang, L("lang_desc"), 16, 52, cw - 32, 36, Theme.F(8.5f), Theme.Muted);
+            int half = (cw - 32 - 12) / 2;
+            HackButton de = new HackButton("DEUTSCH", I18n.Lang == 0);
+            de.SetBounds(16, 96, half, 40);
+            de.Click += delegate { if (I18n.Lang != 0) SetLanguage(0); };
+            lang.Controls.Add(de);
+            HackButton en = new HackButton("ENGLISH", I18n.Lang == 1);
+            en.SetBounds(16 + half + 12, 96, half, 40);
+            en.Click += delegate { if (I18n.Lang != 1) SetLanguage(1); };
+            lang.Controls.Add(en);
+
+            // Design
+            Card des = new Card();
+            des.Title = L("design");
+            des.SetBounds(24 + cw + 16, 86, cw, 236);
+            p.Controls.Add(des);
+            LblBox(des, L("design_desc"), 16, 50, cw - 32, 20, Theme.F(8.5f), Theme.Muted);
+            int sw = (cw - 32 - 12) / 2;
+            for (int i = 0; i < Theme.Accents.Length; i++)
+            {
+                int idx = i;
+                Swatch s = new Swatch(Theme.Accents[i], L("th" + i), i == Theme.Current);
+                s.SetBounds(16 + (i % 2) * (sw + 12), 76 + (i / 2) * 50, sw, 42);
+                s.Click += delegate { if (idx != Theme.Current) SetTheme(idx); };
+                des.Controls.Add(s);
+            }
+
+            // Statistik
+            Card st = new Card();
+            st.Title = L("st_title");
+            st.SetBounds(24 + cw + 16, 332, cw, 90);
+            p.Controls.Add(st);
+            bool on = Telemetry.Enabled;
+            string desc = !Telemetry.Configured ? L("st_nocfg") : (on ? L("st_on_desc") : L("st_off_desc"));
+            LblBox(st, desc, 16, 50, Telemetry.Configured ? cw - 32 - 96 : cw - 32, 34, Theme.F(8.5f), Theme.Muted);
+            if (Telemetry.Configured)
+            {
+                HackButton tg = new HackButton(on ? "● " + L("st_on") : "○ " + L("st_off"), on);
+                tg.SetBounds(cw - 16 - 84, 50, 84, 30);
+                tg.Click += delegate { SetStats(!Telemetry.Enabled); };
+                st.Controls.Add(tg);
+            }
+            return p;
+        }
+
+        // =================================================================
+        //  PowerShell-Skripte (Texte in der gewählten Sprache)
+        // =================================================================
+        string Head(string text) { return "Write-Host '>>> " + Q(text) + "' -ForegroundColor " + Theme.PsColors[Theme.Current] + "\n"; }
+        const string MPCMD = "& \"$env:ProgramFiles\\Windows Defender\\MpCmdRun.exe\"";
+
+        string PsWinget() { return Head(L("t_winget")) + "winget upgrade --all --accept-source-agreements --accept-package-agreements\n"; }
+
+        string PsScan(int type)
+        {
+            return Head(L("ps_sig")) + MPCMD + " -SignatureUpdate\nWrite-Host ''\n" +
+                   Head(L(type == 1 ? "t_quick" : "t_full") + (type == 2 ? " - " + L("ps_long") : "")) +
+                   MPCMD + " -Scan -ScanType " + type + "\n";
+        }
+
+        string PsSfc() { return Head(L("t_sfc")) + "sfc /scannow\n"; }
+        string PsDism() { return Head(L("t_dism") + " - " + L("ps_long")) + "DISM /Online /Cleanup-Image /RestoreHealth\n"; }
+
+        string PsDefender()
+        {
+            return Head(L("t_defender")) +
+                "Get-MpComputerStatus | Format-List AntivirusEnabled,RealTimeProtectionEnabled,BehaviorMonitorEnabled,AntivirusSignatureVersion,AntivirusSignatureLastUpdated,QuickScanEndTime,FullScanEndTime\n" +
+                Head(L("ps_threats")) +
+                "$t = Get-MpThreatDetection -ErrorAction SilentlyContinue\n" +
+                "if ($t) { $t | Format-Table InitialDetectionTime,ThreatID,ActionSuccess,Resources -AutoSize -Wrap }\n" +
+                "else { Write-Host '" + Q(L("ps_no_threats")) + "' -ForegroundColor Green }\n";
+        }
+
+        string PsFirewall() { return Head(L("t_firewall")) + "Get-NetFirewallProfile | Format-Table Name,Enabled,DefaultInboundAction,DefaultOutboundAction -AutoSize\n"; }
+
+        string PsTemp()
+        {
+            return Head(L("t_temp")) +
+                "foreach ($p in @($env:TEMP, \"$env:SystemRoot\\Temp\")) {\n" +
+                "    Write-Host ('" + Q(L("ps_cleaning")) + " ' + $p + ' ...') -ForegroundColor Yellow\n" +
+                "    $ok = 0; $skip = 0\n" +
+                "    Get-ChildItem -LiteralPath $p -Force -ErrorAction SilentlyContinue | ForEach-Object {\n" +
+                "        try { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction Stop; $ok++ } catch { $skip++ }\n" +
+                "    }\n" +
+                "    Write-Host ('  " + Q(L("ps_deleted")) + ": ' + $ok + '   " + Q(L("ps_skipped")) + ": ' + $skip)\n" +
+                "}\n";
+        }
+
+        string PsIpconfig() { return Head(L("t_ipconfig")) + "ipconfig /all\n"; }
+
+        string PsPubIp()
+        {
+            return Head(L("t_pubip")) +
+                "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12\n" +
+                "try { $ip = Invoke-RestMethod -Uri 'https://api.ipify.org' -TimeoutSec 10; Write-Host ('" + Q(L("t_pubip")) + ": ' + $ip) -ForegroundColor Green }\n" +
+                "catch { Write-Host '" + Q(L("ps_pubip_fail")) + "' -ForegroundColor Red }\n";
+        }
+
+        string PsPing()
+        {
+            return Head("Ping 8.8.8.8  (Google DNS)") + "ping 8.8.8.8 -n 4\nWrite-Host ''\n" +
+                   Head("Ping google.com  (" + L("ps_ping_dns") + ")") + "ping google.com -n 4\n";
+        }
+
+        string PsTracert() { return Head(L("t_tracert")) + "tracert -d -h 20 8.8.8.8\n"; }
+
+        string PsConnections()
+        {
+            string col = Q(L("ps_process"));
+            return Head(L("t_conn")) +
+                "Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue |\n" +
+                "    Select-Object @{n='" + col + "';e={(Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName}}, @{n='PID';e={$_.OwningProcess}}, LocalAddress, LocalPort, RemoteAddress, RemotePort |\n" +
+                "    Sort-Object '" + col + "' | Format-Table -AutoSize\n";
+        }
+
+        string PsWlan() { return Head(L("t_wlan")) + "netsh wlan show profiles\nWrite-Host ''\n" + Head(L("ps_wlan_cur")) + "netsh wlan show interfaces\n"; }
+        string PsDns() { return Head(L("t_dns")) + "ipconfig /flushdns\n"; }
+
+        string PsNetReset()
+        {
+            return Head(L("t_netreset")) +
+                "netsh winsock reset\nnetsh int ip reset\nipconfig /release\nipconfig /renew\nipconfig /flushdns\n" +
+                "Write-Host ''\nWrite-Host '" + Q(L("ps_reboot")) + "' -ForegroundColor Yellow\n";
+        }
+
+        string PsSysinfo() { return Head(L("t_sysinfo")) + "systeminfo\n"; }
+
+        string PsPrograms()
+        {
+            return Head(L("t_programs")) +
+@"$keys = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+$list = Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName } | Sort-Object DisplayName -Unique
+$list | Format-Table DisplayName, DisplayVersion, Publisher -AutoSize
+" + "Write-Host ('" + Q(L("ps_count")) + ": ' + $list.Count) -ForegroundColor Green\n";
+        }
+
+        string PsAutostart() { return Head(L("t_autostart")) + "Get-CimInstance Win32_StartupCommand | Select-Object Name, Command, Location | Format-Table -AutoSize -Wrap\n"; }
+
+        string PsBattery()
+        {
+            return Head(L("t_battery")) +
+                "$out = Join-Path ([Environment]::GetFolderPath('Desktop')) '" + Q(L("ps_battery_file")) + "'\n" +
+                "powercfg /batteryreport /output \"$out\"\n" +
+                "if (Test-Path $out) { Write-Host ('" + Q(L("ps_saved")) + ": ' + $out) -ForegroundColor Green; Start-Process $out }\n" +
+                "else { Write-Host '" + Q(L("ps_nobattery")) + "' -ForegroundColor Yellow }\n";
+        }
+
+        string PsRecycle()
+        {
+            return Head(L("t_recycle")) + "Clear-RecycleBin -Force -ErrorAction SilentlyContinue\n" +
+                   "Write-Host '" + Q(L("ps_recycled")) + "' -ForegroundColor Green\n";
+        }
+
+        // =================================================================
+        //  Ausführen
+        // =================================================================
+        bool Confirm(string title, string text)
+        {
+            DialogResult r = MessageBox.Show(this, text, title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (r != DialogResult.Yes) Log(LF("log_cancel", title.ToLowerInvariant()), K_MUTED);
+            return r == DialogResult.Yes;
+        }
+
+        bool ConfirmTempDelete()
+        {
+            string t1 = Environment.GetEnvironmentVariable("TEMP");
+            string t2 = Environment.GetEnvironmentVariable("SystemRoot") + "\\Temp";
+            return Confirm(L("t_temp"), LF("c_temp", t1, t2));
+        }
+
+        void Launch(string title, string file)
+        {
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo(file);
+                psi.UseShellExecute = true;
+                Process.Start(psi);
+                Log(LF("log_opened", title.ToLowerInvariant()), K_ACC);
+            }
+            catch (Exception ex)
+            {
+                Log(LF("log_error", title, ex.Message), K_ACC);
+            }
+        }
+
+        void RunInWindow(string title, string script)
+        {
+            string col = Theme.PsColors[Theme.Current];
+            string full =
+                "$Host.UI.RawUI.WindowTitle = 'TOOLBOX // " + Q(title) + "'\n" +
+                "$Host.UI.RawUI.BackgroundColor = 'Black'; $Host.UI.RawUI.ForegroundColor = 'Gray'; Clear-Host\n" +
+                "Write-Host '  > TOOLBOX  ::  by " + Q(CREATOR) + "' -ForegroundColor " + col + "\n" +
+                "Write-Host '  ------------------------------------------------------' -ForegroundColor DarkGray\n" +
+                "Write-Host ''\n" +
+                script +
+                "Write-Host ''\nWrite-Host '  " + Q(L("ps_done")) + "' -ForegroundColor Green\n";
+            string enc = Convert.ToBase64String(Encoding.Unicode.GetBytes(full));
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo("powershell.exe",
+                    "-NoExit -NoProfile -ExecutionPolicy Bypass -EncodedCommand " + enc);
+                psi.UseShellExecute = true;
+                Process.Start(psi);
+                Log(LF("log_started", title.ToLowerInvariant()), K_ACC);
+            }
+            catch (Exception ex)
+            {
+                Log(LF("log_error", title, ex.Message), K_ACC);
+            }
+        }
+    }
+}

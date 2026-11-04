@@ -1,0 +1,36 @@
+# Datenschutzhinweis – ToolBox
+
+**Stand:** November 2026 · **Verantwortlich:** notnixxus (Ersteller der ToolBox)
+
+## 1. Was bleibt auf deinem PC?
+
+- **Benutzerkonto** (E-Mail-Adresse, Passwort-Hash, Sprache, Design): nur lokal in `%APPDATA%\ToolBox\`.
+  Diese Daten werden **niemals** übertragen.
+- Die Tools selbst (Virenscan, sfc, Netzwerk-Tools usw.) laufen ausschließlich lokal.
+  Ausnahme: **„Öffentliche IP“** fragt den Dienst `api.ipify.org` ab, um deine öffentliche IP anzuzeigen.
+
+## 2. Anonyme Nutzungsstatistik (nur mit deiner Zustimmung)
+
+Beim ersten Start fragt die ToolBox, ob sie eine anonyme Statistik senden darf.
+Nur wenn du **„Ja“** wählst, werden folgende Daten übertragen:
+
+| Daten | Zweck |
+|---|---|
+| zufällige Installations-ID (keine Verbindung zu deiner Person oder deinem Konto) | verschiedene Installationen zählen |
+| Programmversion, Windows-Version | sehen, welche Versionen genutzt werden |
+| gewählte Sprache und Designfarbe | Statistik zu Einstellungen |
+| welche Tools angeklickt werden (nur der Name des Tools) | beliebte Funktionen erkennen |
+| Zeitpunkt des letzten Lebenszeichens (etwa jede Minute, solange die ToolBox läuft) | „gerade online“ anzeigen |
+
+**Nicht** übertragen werden: E-Mail-Adresse, Passwort, Benutzername, PC-Name, Dateien und Ergebnisse der Tools.
+
+**Empfänger:** Die Daten werden bei [Supabase](https://supabase.com) gespeichert (Datenbank-Anbieter, Server in der EU).
+Beim Senden sieht der Server technisch bedingt deine IP-Adresse. Die ToolBox speichert sie nicht in der Statistik.
+
+**Widerruf:** jederzeit unter **Einstellungen → Statistik → AUS**. Danach wird nichts mehr gesendet.
+Die zufällige ID liegt in `%APPDATA%\ToolBox\install.id`. Löschst du die Datei, bekommst du eine neue ID.
+
+## 3. Kontakt
+
+Fragen zum Datenschutz oder Wunsch auf Löschung der Statistikdaten deiner Installations-ID:
+bitte über ein [Issue in diesem Repository](../../issues) melden. Dabei die ID aus `install.id` angeben.

@@ -1,0 +1,3 @@
+# Build-Ergebnisse (die EXE kommt als Release-Download, nicht ins Repo)
+*.exe
+src/app.ico

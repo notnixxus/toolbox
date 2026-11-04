@@ -1,0 +1,106 @@
+<div align="center">
+
+# `> TOOLBOX_`
+
+**System-Werkzeugkasten für Windows im Hacker-Look**
+Auto-Clicker · Mausbeweger · Virenscan · Systemreparatur · Netzwerk-Tools · Live-Monitor
+
+[![Download](https://img.shields.io/badge/DOWNLOAD-ToolBox.exe-e6162d?style=for-the-badge&logo=windows&logoColor=white)](../../releases/latest/download/ToolBox.exe)
+&nbsp;
+![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011-1a1a1f?style=for-the-badge&logo=windows)
+![Version](https://img.shields.io/github/v/release/notanom4ly/toolbox?style=for-the-badge&color=1a1a1f&label=Version)
+
+*by **notnixxus***
+
+</div>
+
+---
+
+## ⬇️ Download
+
+1. **[ToolBox.exe herunterladen](../../releases/latest/download/ToolBox.exe)** (oder unter [Releases](../../releases))
+2. Doppelklick, keine Installation nötig
+3. Windows fragt nach **Administratorrechten**, denn die brauchen `sfc`, `DISM` und das Löschen von `C:\Windows\Temp`
+
+> **Windows SmartScreen-Warnung?** Die EXE ist nicht digital signiert. Klicke auf
+> **„Weitere Informationen“ → „Trotzdem ausführen“**. Der komplette Quellcode liegt in diesem Repo in [`src/`](src).
+
+**Voraussetzungen:** Windows 10 oder 11. Das benötigte .NET Framework 4.8 ist dort bereits vorinstalliert.
+
+---
+
+## 🧰 Funktionen
+
+### `[01]` Externe Tools
+| Tool | Beschreibung |
+|---|---|
+| **Mausbeweger** | Bewegt den Mauszeiger in festen Abständen (Standard: 15 s), z. B. damit der PC nicht in den Ruhemodus geht. Zufällige Position oder kleine Bewegung. **Hotkey F8** |
+| **Auto-Clicker** | Klickt automatisch an der aktuellen Mausposition, ab 10 ms Intervall, mit linker, rechter oder mittlerer Taste, Einfach- oder Doppelklick. **Hotkey F9** |
+
+### `[02]` Sicherheit
+| Tool | Was es macht |
+|---|---|
+| Programme aktualisieren | `winget upgrade --all`: aktualisiert alle installierten Programme |
+| Virenscan schnell / vollständig | Microsoft Defender, aktualisiert vorher die Virendefinitionen |
+| Defender-Status | Ist der Schutz aktiv? Welche Bedrohungen wurden gefunden? |
+| Systemdateien prüfen | `sfc /scannow`: repariert beschädigte Windows-Dateien |
+| Windows-Abbild reparieren | `DISM /RestoreHealth` |
+| Firewall-Status | Firewall für alle Netzwerktypen an? |
+| Temporäre Dateien löschen | leert `%temp%` und `C:\Windows\Temp`, mit Rückfrage |
+| **Komplett-Check** | Update → Scan → DISM → sfc → Temp, nacheinander in einem Fenster |
+
+### `[03]` Netzwerk
+IP-Konfiguration · Öffentliche IP · Ping-Test · Traceroute · Aktive Verbindungen (welches Programm mit wem) · WLAN-Profile · DNS-Cache leeren · Netzwerk zurücksetzen
+
+### `[04]` System
+**Live-Monitor** für CPU, RAM, Laufwerk C: und Uptime · Systeminfo · Installierte Programme · Autostart · Akkubericht · Datenträgerbereinigung · Papierkorb leeren · Task-Manager · Geräte-Manager · Dienste
+
+### `[05]` Einstellungen
+- **Lokales Konto** mit E-Mail und Passwort
+- **Sprache:** Deutsch / English
+- **6 Designfarben:** Blutrot, Matrix, Cyber-Blau, Neon-Lila, Amber, Eis
+- **Anonyme Statistik** an- und ausschalten
+
+Jede Aktion zeigt in der Kachel, **was sie bewirkt**. Fährst du mit der Maus darüber, siehst du den genauen Befehl. Befehle laufen sichtbar in einem eigenen Terminal-Fenster. Alles, was etwas löscht oder zurücksetzt, fragt vorher nach.
+
+---
+
+## 🔐 Konto & Datenschutz
+
+- Das **Konto ist rein lokal**. Es liegt in `%APPDATA%\ToolBox\accounts.dat` auf deinem PC, das Passwort nur als sicherer Hash (PBKDF2-SHA256 mit Salt).
+- **Passwort vergessen?** Lösche `accounts.dat` und lege ein neues Konto an.
+- **Anonyme Nutzungsstatistik:** Beim ersten Start fragt die ToolBox, ob sie senden darf. Gesendet werden nur eine zufällige Installations-ID, Programm- und Windows-Version, Sprache und Design sowie welche Tools benutzt werden. **Keine E-Mail, kein Passwort, keine Dateien.** Jederzeit abschaltbar unter Einstellungen.
+  Details: **[DATENSCHUTZ.md](DATENSCHUTZ.md)**
+
+---
+
+## ⚠️ Hinweis
+
+Benutze den Auto-Clicker und den Mausbeweger verantwortungsvoll. In vielen Online-Spielen und auf manchen Plattformen sind solche Tools laut Nutzungsbedingungen verboten. Die Nutzung der ToolBox erfolgt auf eigene Verantwortung.
+
+---
+
+## 🛠️ Selbst bauen
+
+Es wird nur der C#-Compiler gebraucht, der in Windows schon enthalten ist. Visual Studio ist nicht nötig.
+
+```bash
+powershell -ExecutionPolicy Bypass -File src\build.ps1
+```
+
+Danach liegt `ToolBox.exe` im Hauptordner.
+
+| Pfad | Inhalt |
+|---|---|
+| [`src/ToolBox.cs`](src/ToolBox.cs) | kompletter Quellcode (WinForms, C#) |
+| [`src/build.ps1`](src/build.ps1) | Build-Skript inkl. Icon-Erzeugung |
+| [`src/app.manifest`](src/app.manifest) | Admin-Rechte & DPI-Einstellungen |
+| [`online/`](online) | Supabase-Setup und Live-Dashboard für die Statistik |
+
+---
+
+<div align="center">
+
+**ersteller :: notnixxus**
+
+</div>

@@ -1,0 +1,84 @@
+# ToolBox online schalten – Anleitung
+
+Damit siehst du **wie viele Leute die ToolBox heruntergeladen haben**, **wie viele gerade online sind**,
+aktive Nutzer pro Tag, beliebteste Tools, Versionen usw.
+
+Es werden **nur anonyme Daten** gesendet: eine zufällige Installations-ID, Programm- und Windows-Version,
+Sprache, Design und welche Tools benutzt werden. **Keine E-Mail, kein Passwort, keine Dateien.**
+Beim ersten Start fragt die ToolBox jeden Nutzer, ob er das erlaubt (abschaltbar unter Einstellungen).
+
+---
+
+## 1. Supabase-Projekt anlegen (kostenlos)
+
+1. Auf **https://supabase.com** ein Konto erstellen und **New project** klicken.
+2. Namen eingeben (z. B. `toolbox`), ein Datenbank-Passwort festlegen, Region **Frankfurt (eu-central-1)** wählen.
+3. Warten, bis das Projekt bereit ist (ca. 1–2 Minuten).
+
+## 2. Datenbank einrichten
+
+1. Datei **`supabase-setup.sql`** (in diesem Ordner) mit einem Editor öffnen.
+2. Die Zeile mit `HIER-EIGENES-GEHEIMES-PASSWORT` suchen und dort ein **eigenes geheimes Passwort** eintragen.
+   Das ist das Passwort für dein Dashboard – nicht weitergeben.
+3. In Supabase links auf **SQL Editor** → **New query**, den kompletten Inhalt einfügen und **Run** klicken.
+   Es sollte „Success. No rows returned“ erscheinen.
+
+## 3. Zugangsdaten in die ToolBox eintragen
+
+In Supabase: **Project Settings → API** (bzw. **API Keys**). Dort brauchst du:
+
+- **Project URL** – z. B. `https://abcdefghijkl.supabase.co`
+- **anon / publishable key** – der *öffentliche* Schlüssel (beginnt mit `eyJ...` oder `sb_publishable_...`)
+
+> ⚠️ Niemals den **service_role** / **secret** Key verwenden – der hat volle Rechte!
+
+Dann in `src/ToolBox.cs` ganz oben in der Klasse `Telemetry` eintragen:
+
+```csharp
+public const string SUPABASE_URL = "https://abcdefghijkl.supabase.co";
+public const string SUPABASE_KEY = "eyJhbGciOi...";
+```
+
+…und die EXE neu bauen:
+
+```bash
+powershell -ExecutionPolicy Bypass -File src\build.ps1
+```
+
+(Oder schick Claude einfach URL + anon key, dann wird das für dich erledigt.)
+
+## 4. Downloads zählen (GitHub Releases)
+
+1. Auf **https://github.com** ein Repository anlegen, z. B. `toolbox`.
+2. Rechts auf **Releases → Create a new release**, Version z. B. `v4.1`, und die **ToolBox.exe** als Datei anhängen.
+3. Den Link zum Release teilen – GitHub zählt jeden Download automatisch.
+
+## 5. Dashboard öffnen
+
+1. **`dashboard.html`** im Browser öffnen (Doppelklick).
+2. Project URL, anon key, dein Dashboard-Passwort und (optional) das GitHub-Repo eintragen, z. B. `deinname/toolbox`.
+3. **Verbinden** – die Zahlen aktualisieren sich alle 15 Sekunden.
+
+Mit **Demo ansehen** kannst du dir das Dashboard schon vorher mit Beispieldaten anschauen.
+
+---
+
+### Was zählt als was?
+
+| Anzeige | Bedeutung |
+|---|---|
+| Gerade online | ToolBox-Fenster, die sich in den letzten 2 Minuten gemeldet haben (jede laufende ToolBox meldet sich jede Minute) |
+| Downloads | Summe aller Downloads deiner GitHub-Releases |
+| Installationen | verschiedene PCs, auf denen die ToolBox mit erlaubter Statistik gestartet wurde |
+| Aktiv heute / 7 Tage | verschiedene PCs, die an dem Tag / in den 7 Tagen benutzt wurden |
+| Programmstarts | wie oft die ToolBox insgesamt gestartet wurde |
+| Beliebteste Tools | welche Kacheln / Tools in den letzten 30 Tagen angeklickt wurden |
+
+### Hinweise
+
+- Nutzer, die der Statistik **nicht zustimmen**, werden nicht gezählt – „Installationen“ ist deshalb meist kleiner als „Downloads“.
+- Der öffentliche Schlüssel steckt in der EXE und kann ausgelesen werden. Damit kann man aber **nur** die drei
+  Funktionen aufrufen (Lebenszeichen, Tool-Nutzung, Statistik mit Passwort) – die Tabellen selbst sind gesperrt.
+  Theoretisch könnte jemand gefälschte „Lebenszeichen“ schicken und die Zahlen aufblähen.
+- Wenn du die ToolBox öffentlich verteilst, solltest du eine kurze **Datenschutzerklärung** beilegen
+  (welche anonymen Daten gesendet werden und an wen: Supabase, Server in Frankfurt).
