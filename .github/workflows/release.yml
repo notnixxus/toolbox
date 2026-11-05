@@ -1,0 +1,37 @@
+# Baut ToolBox.exe auf Windows und hängt sie an das GitHub-Release.
+# Start: neuen Tag pushen (z. B. v4.6) oder unter "Actions" -> "Release" -> "Run workflow".
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release-Tag (z. B. v4.5)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ToolBox.exe bauen
+        shell: powershell
+        run: .\src\build.ps1
+
+      - name: Release erstellen / EXE hochladen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ToolBox.exe --clobber
+          else
+            gh release create "$TAG" ToolBox.exe --target "$GITHUB_SHA" --title "ToolBox $TAG" --notes-file .github/release-notes.md
+          fi
