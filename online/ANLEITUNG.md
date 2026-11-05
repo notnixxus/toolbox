@@ -59,6 +59,12 @@ Führe zusätzlich **`supabase-security-v4.6.sql`** im SQL-Editor aus. Das begre
 Eingaben, bremst Spam und erschwert das Erraten des Dashboard-Passworts. Ältere
 ToolBox-Versionen laufen weiter. Details: **SICHERHEIT.md**.
 
+## 4c. Admin-Freischaltung pro Nutzer (ab v4.7)
+
+Führe **`supabase-admin-access-v4.7.sql`** im SQL-Editor aus. Danach kannst du im
+Programm (Reiter **ADMIN** → **Zugriff verwalten**) pro Nutzer festlegen, wer den
+Admin-Reiter sehen darf. Neue Nutzer stehen auf AUS.
+
 ## 5. Dashboard öffnen
 
 1. **`dashboard.html`** im Browser öffnen (Doppelklick).

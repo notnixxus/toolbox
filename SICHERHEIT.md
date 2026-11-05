@@ -21,7 +21,8 @@ eigenen PC betrifft.**
 ## Was geschützt IST
 
 ### Admin-Bereich (im Programm)
-- Reiter **[07] ADMIN** ist sichtbar, aber mit einem Schloss gesperrt. Öffnen per Klick (oder **Strg+Umschalt+A**) und dem **Dashboard-Passwort**.
+- Reiter **[07] ADMIN** ist **standardmäßig für niemanden sichtbar**. Der Betreiber öffnet ihn mit **Strg+Umschalt+A** + **Dashboard-Passwort** und schaltet unter „Zugriff verwalten" pro Nutzer frei, wer ihn sehen darf (neue Nutzer: AUS).
+- Freigeschaltete Nutzer sehen nur **anonyme** Zahlen (keine E-Mails, keine Namen). Die Freigabe hängt an der zufälligen Installations-ID; das **Verwalten** der Freigaben (an/aus) verlangt immer das Dashboard-Passwort.
 - Das Passwort steht **nicht** im Code. Es wird auf dem Supabase-Server geprüft.
 - Nach dem Freischalten wird es mit **Windows-DPAPI** verschlüsselt gespeichert
   (`%APPDATA%\ToolBox\admin.key`). Lesbar **nur** mit demselben Windows-Konto auf
@@ -37,7 +38,10 @@ eigenen PC betrifft.**
   der Admin-Zahlen. Zusätzlich bremst der Server falsche Versuche um 0,4 s aus
   (`supabase-security-v4.6.sql`), was automatisiertes Durchprobieren unattraktiv macht.
 
-### Server-Härtung `supabase-security-v4.6.sql` (einmal im SQL-Editor ausführen)
+### Server-SQL einmal im SQL-Editor ausführen
+`supabase-security-v4.6.sql` (Härtung) **und** `supabase-admin-access-v4.7.sql` (Freischaltung pro Nutzer).
+
+Härtung (`supabase-security-v4.6.sql`):
 - **Eingaben werden begrenzt:** Sprache/Design auf gültige Werte, Version/OS in
   Länge und Zeichensatz (keine Steuerzeichen) – gegen Müll- und Trick-Daten.
 - **Spam-Schutz:** höchstens 30 Tool-Einträge und 10 neue Sitzungen je
