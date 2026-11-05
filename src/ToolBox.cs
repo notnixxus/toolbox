@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("4.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("4.6.0.0")]
 
 namespace ToolBox
 {
@@ -117,6 +117,42 @@ namespace ToolBox
             A("nav_sys", "SYSTEM", "SYSTEM");
             A("nav_opt", "OPTIMIERUNG", "OPTIMIZE");
             A("nav_set", "EINSTELLUNGEN", "SETTINGS");
+            A("nav_admin", "ADMIN", "ADMIN");
+            A("pg_ad_h", "admin", "admin");
+            A("pg_ad_hint", "nur für dich  ::  live aus supabase", "only for you  ::  live from supabase");
+            A("ad_unlock_t", "ADMIN FREISCHALTEN", "UNLOCK ADMIN");
+            A("ad_unlock_intro", "Dashboard-Passwort eingeben. Es wird auf dem Server geprüft und verschlüsselt auf diesem PC gespeichert.", "Enter the dashboard password. It is checked on the server and stored encrypted on this PC.");
+            A("ad_pw", "DASHBOARD-PASSWORT", "DASHBOARD PASSWORD");
+            A("ad_unlock_ok", "FREISCHALTEN", "UNLOCK");
+            A("ad_e_wrong", "Passwort falsch.", "Wrong password.");
+            A("ad_e_net", "keine verbindung zum server", "no connection to the server");
+            A("ad_lock", "SPERREN", "LOCK");
+            A("ad_dash", "DASHBOARD", "DASHBOARD");
+            A("ad_dash_tip", "öffnet dashboard.html im browser\n(beim ersten mal datei auswählen)", "opens dashboard.html in the browser\n(choose the file the first time)");
+            A("ad_dash_pick", "dashboard.html auswählen", "Select dashboard.html");
+            A("ad_refresh", "\u27F3 AKTUALISIEREN", "\u27F3 REFRESH");
+            A("ad_loading", "lade ...", "loading ...");
+            A("ad_k_online", "ONLINE", "ONLINE");
+            A("ad_k_inst", "INSTALLATIONEN", "INSTALLS");
+            A("ad_k_active", "AKTIV HEUTE", "ACTIVE TODAY");
+            A("ad_k_dl", "DOWNLOADS", "DOWNLOADS");
+            A("ad_s_online", "eingeloggt: {0}", "logged in: {0}");
+            A("ad_s_online0", "user mit lebenszeichen", "users with heartbeat");
+            A("ad_s_inst", "+{0} heute  ::  {1} starts", "+{0} today  ::  {1} launches");
+            A("ad_s_active", "7 t: {0}  ::  30 t: {1}", "7 d: {0}  ::  30 d: {1}");
+            A("ad_s_dl", "tool-aufrufe 30 t: {0}", "tool uses 30 d: {0}");
+            A("ad_sess", "SITZUNGEN  ::  7 TAGE", "SESSIONS  ::  7 DAYS");
+            A("ad_sess_head", "install   login          dauer  version tools", "install   login          time   version tools");
+            A("ad_no_sess", "noch keine sitzungen", "no sessions yet");
+            A("ad_no_sess_fn", "sitzungs-funktion fehlt (supabase-update-v4.3.sql)", "session function missing (supabase-update-v4.3.sql)");
+            A("ad_tools", "TOP TOOLS  ::  30 TAGE", "TOP TOOLS  ::  30 DAYS");
+            A("ad_no_tools", "noch keine daten", "no data yet");
+            A("ad_today", "heute", "today");
+            A("ad_yesterday", "gestern", "yest.");
+            A("log_ad_on", "[ OK ] admin-bereich freigeschaltet", "[ OK ] admin area unlocked");
+            A("log_ad_off", "[ OK ] admin-bereich gesperrt", "[ OK ] admin area locked");
+            A("log_ad_wrong", "[ !! ] admin-passwort ungültig  ::  bereich gesperrt", "[ !! ] admin password invalid  ::  area locked");
+            A("log_ad_dash", "[ OK ] dashboard geöffnet", "[ OK ] dashboard opened");
             A("side_sys", "// SYSTEM", "// SYSTEM");
             A("yes", "JA", "YES");
             A("no", "NEIN", "NO");
@@ -158,7 +194,7 @@ namespace ToolBox
             A("ck_per_s", " klicks/sek", " clicks/sec");
 
             // ---- Log ----
-            A("log_init", "[ OK ] toolbox v4.5 initialisiert  ::  6 kategorien geladen", "[ OK ] toolbox v4.5 initialized  ::  6 categories loaded");
+            A("log_init", "[ OK ] toolbox v4.6 initialisiert  ::  6 kategorien geladen", "[ OK ] toolbox v4.6 initialized  ::  6 categories loaded");
             A("log_st_on", "[ OK ] anonyme statistik: an", "[ OK ] anonymous statistics: on");
             A("log_st_off", "[ OK ] anonyme statistik: aus", "[ OK ] anonymous statistics: off");
             A("st_title", "STATISTIK", "STATISTICS");
@@ -1194,7 +1230,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "4.5";
+        public const string VERSION = "4.6";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -1472,6 +1508,235 @@ namespace ToolBox
     }
 
     // =====================================================================
+    //  Admin-Bereich (v4.6) – versteckt, nur mit Dashboard-Passwort
+    //  Das Passwort steht NICHT im Code: Es wird beim Freischalten auf dem
+    //  Supabase-Server geprüft und danach mit Windows-DPAPI verschlüsselt
+    //  gespeichert (nur für dieses Windows-Konto + ToolBox-Konto lesbar).
+    // =====================================================================
+    static class AdminApi
+    {
+        static string KeyFile { get { return Path.Combine(Store.Dir, "admin.key"); } }
+        static string DashFile { get { return Path.Combine(Store.Dir, "admin.dash"); } }
+        static readonly byte[] Entropy = Encoding.UTF8.GetBytes("ToolBox.Admin");
+
+        public static string Key = "";
+        public static bool Unlocked { get { return Key != ""; } }
+
+        // Letzte Daten (bleiben beim Neuaufbau der Oberfläche erhalten)
+        public static Dictionary<string, object> Stats, Sessions;
+        public static long Downloads = -1;
+        public static DateTime LastUpdate = DateTime.MinValue;
+        public static string LastError = "";
+        public static volatile bool Loading;
+
+        public static void LoadFor(string email)
+        {
+            Key = "";
+            try
+            {
+                if (!File.Exists(KeyFile)) return;
+                string[] p = Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(KeyFile), Entropy,
+                    DataProtectionScope.CurrentUser)).Split('\n');
+                if (p.Length == 2 && string.Equals(p[0], email, StringComparison.OrdinalIgnoreCase)) Key = p[1];
+            }
+            catch { }
+        }
+
+        public static void Save(string email, string key)
+        {
+            Key = key;
+            try
+            {
+                Directory.CreateDirectory(Store.Dir);
+                File.WriteAllBytes(KeyFile, ProtectedData.Protect(Encoding.UTF8.GetBytes(email + "\n" + key), Entropy,
+                    DataProtectionScope.CurrentUser));
+            }
+            catch { }
+        }
+
+        public static void Lock()
+        {
+            Key = ""; Stats = null; Sessions = null; Downloads = -1; LastUpdate = DateTime.MinValue;
+            try { if (File.Exists(KeyFile)) File.Delete(KeyFile); } catch { }
+        }
+
+        public static string DashboardPath
+        {
+            get { try { return File.Exists(DashFile) ? File.ReadAllText(DashFile, Encoding.UTF8).Trim() : ""; } catch { return ""; } }
+            set { try { Directory.CreateDirectory(Store.Dir); File.WriteAllText(DashFile, value ?? "", Encoding.UTF8); } catch { } }
+        }
+
+        static string J(string s) { return (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\""); }
+
+        // Liefert die Antwort; wrongKey = Server hat das Passwort abgelehnt
+        static string Rpc(string fn, string body, int timeoutMs, out bool wrongKey)
+        {
+            wrongKey = false;
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(Telemetry.SUPABASE_URL.TrimEnd('/') + "/rest/v1/rpc/" + fn);
+            req.Method = "POST";
+            req.ContentType = "application/json";
+            req.Timeout = timeoutMs;
+            req.Headers["apikey"] = Telemetry.SUPABASE_KEY;
+            if (!Telemetry.SUPABASE_KEY.StartsWith("sb_")) req.Headers[HttpRequestHeader.Authorization] = "Bearer " + Telemetry.SUPABASE_KEY;
+            byte[] data = Encoding.UTF8.GetBytes(body);
+            try
+            {
+                using (Stream s = req.GetRequestStream()) s.Write(data, 0, data.Length);
+                using (WebResponse r = req.GetResponse())
+                using (StreamReader sr = new StreamReader(r.GetResponseStream(), Encoding.UTF8)) return sr.ReadToEnd();
+            }
+            catch (WebException ex)
+            {
+                if (ex.Response != null)
+                    using (StreamReader sr = new StreamReader(ex.Response.GetResponseStream(), Encoding.UTF8))
+                        if (sr.ReadToEnd().IndexOf("invalid dashboard key", StringComparison.OrdinalIgnoreCase) >= 0) wrongKey = true;
+                throw;
+            }
+        }
+
+        // Lädt Statistik, Sitzungen und Downloads im Hintergrund
+        public static void Refresh(Action done)
+        {
+            if (!Unlocked || Loading) return;
+            Loading = true;
+            string key = Key;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                bool wrong = false;
+                try
+                {
+                    Stats = MiniJson.Parse(Rpc("get_stats", "{\"p_key\":\"" + J(key) + "\"}", 10000, out wrong)) as Dictionary<string, object>;
+                    try { Sessions = MiniJson.Parse(Rpc("get_sessions", "{\"p_key\":\"" + J(key) + "\",\"p_days\":7}", 10000, out wrong)) as Dictionary<string, object>; }
+                    catch { Sessions = null; }
+                    try
+                    {
+                        using (WebClient wc = new WebClient())
+                        {
+                            wc.Encoding = Encoding.UTF8;
+                            wc.Headers[HttpRequestHeader.UserAgent] = "ToolBox-Admin/" + Telemetry.VERSION;
+                            List<object> rel = MiniJson.Parse(wc.DownloadString("https://api.github.com/repos/" + Updater.REPO + "/releases?per_page=100")) as List<object>;
+                            long total = 0;
+                            if (rel != null)
+                                foreach (object r in rel)
+                                {
+                                    List<object> assets = MiniJson.Get(r, "assets") as List<object>;
+                                    if (assets != null) foreach (object a in assets) total += MiniJson.Num(MiniJson.Get(a, "download_count"));
+                                }
+                            Downloads = total;
+                        }
+                    }
+                    catch { }
+                    LastUpdate = DateTime.Now;
+                    LastError = "";
+                }
+                catch (Exception ex) { LastError = wrong ? "wrongkey" : ex.Message; }
+                Loading = false;
+                if (done != null) try { done(); } catch { }
+            });
+        }
+
+        // Synchrone Prüfung beim Freischalten (im Dialog, max. 8 s)
+        // 0 = ok, 1 = falsches Passwort, 2 = keine Verbindung
+        public static int VerifySync(string key)
+        {
+            bool wrong = false;
+            try
+            {
+                Dictionary<string, object> d = MiniJson.Parse(Rpc("get_stats", "{\"p_key\":\"" + J(key) + "\"}", 8000, out wrong)) as Dictionary<string, object>;
+                if (d == null) return 2;
+                Stats = d; LastUpdate = DateTime.Now;
+                return 0;
+            }
+            catch { return wrong ? 1 : 2; }
+        }
+    }
+
+    // ---------- Kleiner JSON-Leser (ohne zusätzliche DLL) ----------
+    static class MiniJson
+    {
+        public static object Parse(string s) { int i = 0; object v = Val(s, ref i); return v; }
+
+        public static object Get(object o, string key)
+        {
+            Dictionary<string, object> d = o as Dictionary<string, object>;
+            object v;
+            return d != null && d.TryGetValue(key, out v) ? v : null;
+        }
+        public static long Num(object o) { return o is double ? (long)(double)o : 0; }
+        public static string Str(object o) { return o == null ? "" : (o is double ? ((double)o).ToString(System.Globalization.CultureInfo.InvariantCulture) : o.ToString()); }
+
+        static void Ws(string s, ref int i) { while (i < s.Length && char.IsWhiteSpace(s[i])) i++; }
+
+        static object Val(string s, ref int i)
+        {
+            Ws(s, ref i);
+            if (i >= s.Length) throw new FormatException("json");
+            char c = s[i];
+            if (c == '{')
+            {
+                Dictionary<string, object> d = new Dictionary<string, object>();
+                i++; Ws(s, ref i);
+                if (s[i] == '}') { i++; return d; }
+                while (true)
+                {
+                    Ws(s, ref i); string k = StrVal(s, ref i); Ws(s, ref i);
+                    if (s[i] != ':') throw new FormatException("json"); i++;
+                    d[k] = Val(s, ref i); Ws(s, ref i);
+                    if (s[i] == ',') { i++; continue; }
+                    if (s[i] == '}') { i++; return d; }
+                    throw new FormatException("json");
+                }
+            }
+            if (c == '[')
+            {
+                List<object> l = new List<object>();
+                i++; Ws(s, ref i);
+                if (s[i] == ']') { i++; return l; }
+                while (true)
+                {
+                    l.Add(Val(s, ref i)); Ws(s, ref i);
+                    if (s[i] == ',') { i++; continue; }
+                    if (s[i] == ']') { i++; return l; }
+                    throw new FormatException("json");
+                }
+            }
+            if (c == '"') return StrVal(s, ref i);
+            if (s.Substring(i).StartsWith("true")) { i += 4; return true; }
+            if (s.Substring(i).StartsWith("false")) { i += 5; return false; }
+            if (s.Substring(i).StartsWith("null")) { i += 4; return null; }
+            int st = i;
+            while (i < s.Length && "+-0123456789.eE".IndexOf(s[i]) >= 0) i++;
+            if (st == i) throw new FormatException("json");
+            return double.Parse(s.Substring(st, i - st), System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        static string StrVal(string s, ref int i)
+        {
+            if (s[i] != '"') throw new FormatException("json");
+            i++;
+            StringBuilder b = new StringBuilder();
+            while (s[i] != '"')
+            {
+                char c = s[i++];
+                if (c != '\\') { b.Append(c); continue; }
+                char e = s[i++];
+                switch (e)
+                {
+                    case 'n': b.Append('\n'); break;
+                    case 't': b.Append('\t'); break;
+                    case 'r': b.Append('\r'); break;
+                    case 'b': b.Append('\b'); break;
+                    case 'f': b.Append('\f'); break;
+                    case 'u': b.Append((char)Convert.ToInt32(s.Substring(i, 4), 16)); i += 4; break;
+                    default: b.Append(e); break;
+                }
+            }
+            i++;
+            return b.ToString();
+        }
+    }
+
+    // =====================================================================
     //  Hauptfenster
     // =====================================================================
     class MainForm : Form
@@ -1657,6 +1922,247 @@ namespace ToolBox
         }
 
         // =================================================================
+        //  Admin-Reiter (v4.6) – versteckt, freischalten mit Strg+Umschalt+A
+        // =================================================================
+        const int ADMIN_PAGE = 6;
+        Label adStatus;
+        Label[] adBig = new Label[4], adSub = new Label[4];
+        Label[] adSessDot = new Label[9], adSessTxt = new Label[9];
+        Label[] adToolName = new Label[8], adToolCnt = new Label[8];
+        Panel[] adToolBar = new Panel[8];
+        const int AD_BAR_W = 206;
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == (Keys.Control | Keys.Shift | Keys.A) && user != null)
+            {
+                if (AdminApi.Unlocked) { if (pages != null && pages.Length > ADMIN_PAGE) ShowPage(ADMIN_PAGE); }
+                else UnlockAdmin();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        void UnlockAdmin()
+        {
+            string[] v = Prompt(L("ad_unlock_t"), L("ad_unlock_intro"), new string[] { L("ad_pw") }, L("ad_unlock_ok"),
+                delegate (string[] x)
+                {
+                    if (x[0].Trim() == "") return L("ad_e_wrong");
+                    Cursor = Cursors.WaitCursor;
+                    int r = AdminApi.VerifySync(x[0]);
+                    Cursor = Cursors.Default;
+                    return r == 0 ? null : (r == 1 ? L("ad_e_wrong") : L("ad_e_net"));
+                });
+            if (v == null) return;
+            AdminApi.Save(user.Email, v[0]);
+            Log(L("log_ad_on"), K_OK);
+            currentPage = ADMIN_PAGE;
+            BuildUi();
+            RefreshAdmin();
+        }
+
+        void LockAdmin()
+        {
+            AdminApi.Lock();
+            Log(L("log_ad_off"), K_MUTED);
+            currentPage = 0;
+            BuildUi();
+        }
+
+        void OpenDashboard()
+        {
+            string path = AdminApi.DashboardPath;
+            if (path == "" || !File.Exists(path))
+            {
+                using (OpenFileDialog od = new OpenFileDialog())
+                {
+                    od.Title = L("ad_dash_pick");
+                    od.Filter = "dashboard.html|*.html;*.htm";
+                    od.FileName = "dashboard.html";
+                    if (od.ShowDialog(this) != DialogResult.OK) return;
+                    path = od.FileName;
+                    AdminApi.DashboardPath = path;
+                }
+            }
+            try { Process.Start(path); Log(L("log_ad_dash"), K_MUTED); } catch { }
+        }
+
+        void RefreshAdmin()
+        {
+            if (!AdminApi.Unlocked) return;
+            if (adStatus != null && !adStatus.IsDisposed) adStatus.Text = L("ad_loading");
+            AdminApi.Refresh(delegate
+            {
+                if (IsDisposed || !IsHandleCreated) return;
+                BeginInvoke((MethodInvoker)delegate
+                {
+                    if (AdminApi.LastError == "wrongkey")
+                    {
+                        AdminApi.Lock();
+                        Log(L("log_ad_wrong"), K_ACC);
+                        currentPage = 0;
+                        BuildUi();
+                        return;
+                    }
+                    RenderAdmin();
+                });
+            });
+        }
+
+        Panel BuildAdminPage()
+        {
+            Panel p = NewPage(L("pg_ad_h"), L("pg_ad_hint"));
+
+            HackButton lockB = new HackButton(L("ad_lock"), false);
+            lockB.Font = Theme.FB(8.5f);
+            lockB.SetBounds(746 - 96, 18, 96, 30);
+            lockB.Click += delegate { LockAdmin(); };
+            p.Controls.Add(lockB);
+            HackButton dash = new HackButton(L("ad_dash"), false);
+            dash.Font = Theme.FB(8.5f);
+            dash.SetBounds(746 - 96 - 8 - 112, 18, 112, 30);
+            dash.Click += delegate { OpenDashboard(); };
+            p.Controls.Add(dash);
+            tip.SetToolTip(dash, L("ad_dash_tip"));
+            HackButton rf = new HackButton(L("ad_refresh"), true);
+            rf.Font = Theme.FB(8.5f);
+            rf.SetBounds(746 - 96 - 8 - 112 - 8 - 120, 18, 120, 30);
+            rf.Click += delegate { RefreshAdmin(); };
+            p.Controls.Add(rf);
+            adStatus = LblBox(p, "", 400, 56, 346, 18, Theme.F(8.5f), Theme.Muted);
+            adStatus.TextAlign = ContentAlignment.TopRight;
+
+            // Kennzahlen
+            string[] titles = { L("ad_k_online"), L("ad_k_inst"), L("ad_k_active"), L("ad_k_dl") };
+            int kw = (722 - 3 * 10) / 4;
+            for (int i = 0; i < 4; i++)
+            {
+                Card c = new Card();
+                c.Title = titles[i];
+                c.SetBounds(24 + i * (kw + 10), 86, kw, 96);
+                p.Controls.Add(c);
+                adBig[i] = Lbl(c, "–", 14, 44, Theme.FB(18f), i == 0 ? Theme.Ok : Theme.Text);
+                adSub[i] = LblBox(c, "", 16, 74, kw - 24, 16, Theme.F(8f), Theme.Muted);
+                adSub[i].AutoEllipsis = true;
+            }
+
+            // Sitzungen
+            Card ss = new Card();
+            ss.Title = L("ad_sess");
+            ss.SetBounds(24, 192, 466, 274);
+            p.Controls.Add(ss);
+            Lbl(ss, L("ad_sess_head"), 30, 46, Theme.FB(8f), Theme.Faint);
+            for (int i = 0; i < 9; i++)
+            {
+                adSessDot[i] = Lbl(ss, "", 14, 66 + i * 22, Theme.F(9f), Theme.Faint);
+                adSessTxt[i] = LblBox(ss, "", 30, 66 + i * 22, 466 - 44, 20, Theme.F(8.5f), Theme.Text);
+                adSessTxt[i].AutoEllipsis = true;
+            }
+
+            // Tool-Ranking
+            Card tr = new Card();
+            tr.Title = L("ad_tools");
+            tr.SetBounds(24 + 466 + 10, 192, 246, 274);
+            p.Controls.Add(tr);
+            for (int i = 0; i < 8; i++)
+            {
+                int y = 50 + i * 27;
+                adToolName[i] = LblBox(tr, "", 16, y, 170, 16, Theme.F(8.5f), Theme.Text);
+                adToolName[i].AutoEllipsis = true;
+                adToolCnt[i] = LblBox(tr, "", 186, y, 44, 16, Theme.FB(8.5f), Theme.Muted);
+                adToolCnt[i].TextAlign = ContentAlignment.TopRight;
+                Panel bg = new Panel(); bg.SetBounds(16, y + 18, AD_BAR_W + 8, 4); bg.BackColor = Theme.Surface2; tr.Controls.Add(bg);
+                adToolBar[i] = new Panel(); adToolBar[i].SetBounds(0, 0, 0, 4); adToolBar[i].BackColor = Theme.Accent; bg.Controls.Add(adToolBar[i]);
+            }
+
+            RenderAdmin();
+            if (AdminApi.LastUpdate < DateTime.Now.AddSeconds(-30)) RefreshAdmin();
+            return p;
+        }
+
+        static string Fmt(long n) { return n.ToString("#,0", System.Globalization.CultureInfo.GetCultureInfo("de-DE")); }
+
+        static string ToolTitle(string key)
+        {
+            string t = I18n.L("t_" + key);
+            return t == "t_" + key ? key : t;
+        }
+
+        static DateTime Ts(object o)
+        {
+            DateTime d;
+            return DateTime.TryParse(MiniJson.Str(o), System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out d)
+                ? DateTime.SpecifyKind(d, DateTimeKind.Utc).ToLocalTime() : DateTime.MinValue;
+        }
+
+        void RenderAdmin()
+        {
+            if (adStatus == null || adStatus.IsDisposed) return;
+            Dictionary<string, object> st = AdminApi.Stats, se = AdminApi.Sessions;
+            if (AdminApi.LastError != "" && AdminApi.LastError != "wrongkey") adStatus.Text = L("ad_e_net");
+            else if (AdminApi.LastUpdate > DateTime.MinValue) adStatus.Text = "● live  ::  update " + AdminApi.LastUpdate.ToString("HH:mm:ss");
+            else adStatus.Text = L("ad_loading");
+            adStatus.ForeColor = AdminApi.LastError != "" ? Theme.AccentHi : Theme.Ok;
+            if (st == null) return;
+
+            Func<string, long> N = delegate (string k) { return MiniJson.Num(MiniJson.Get(st, k)); };
+            adBig[0].Text = Fmt(N("online"));
+            adSub[0].Text = se != null ? LF("ad_s_online", Fmt(MiniJson.Num(MiniJson.Get(se, "online")))) : L("ad_s_online0");
+            adBig[1].Text = Fmt(N("installs"));
+            adSub[1].Text = LF("ad_s_inst", Fmt(N("new_today")), Fmt(N("launches")));
+            adBig[2].Text = Fmt(N("active_today"));
+            adSub[2].Text = LF("ad_s_active", Fmt(N("active_7d")), Fmt(N("active_30d")));
+            adBig[3].Text = AdminApi.Downloads >= 0 ? Fmt(AdminApi.Downloads) : "–";
+            adSub[3].Text = LF("ad_s_dl", Fmt(N("tool_uses_30d")));
+
+            // Sitzungen
+            List<object> rows = se != null ? MiniJson.Get(se, "sessions") as List<object> : null;
+            for (int i = 0; i < 9; i++)
+            {
+                object s = rows != null && i < rows.Count ? rows[i] : null;
+                if (s == null)
+                {
+                    adSessDot[i].Text = "";
+                    adSessTxt[i].Text = i == 0 ? (se == null ? L("ad_no_sess_fn") : L("ad_no_sess")) : "";
+                    adSessTxt[i].ForeColor = Theme.Muted;
+                    continue;
+                }
+                string status = MiniJson.Str(MiniJson.Get(s, "status"));
+                DateTime start = Ts(MiniJson.Get(s, "started_at"));
+                DateTime end = Ts(MiniJson.Get(s, "ended_at"));
+                if (end == DateTime.MinValue) end = Ts(MiniJson.Get(s, "last_seen"));
+                TimeSpan dur = end - start;
+                string durTxt = dur.TotalMinutes < 1 ? "<1m" : (dur.TotalHours < 1 ? (int)dur.TotalMinutes + "m" : (int)dur.TotalHours + "h" + dur.Minutes.ToString("00"));
+                string day = start.Date == DateTime.Today ? L("ad_today") : (start.Date == DateTime.Today.AddDays(-1) ? L("ad_yesterday") : start.ToString("dd.MM."));
+                List<object> tools = MiniJson.Get(s, "tools") as List<object>;
+                string tl = "";
+                if (tools != null) foreach (object t in tools) tl += (tl == "" ? "" : ", ") + ToolTitle(MiniJson.Str(MiniJson.Get(t, "name")));
+                adSessDot[i].Text = status == "online" ? "●" : (status == "lost" ? "○" : "●");
+                adSessDot[i].ForeColor = status == "online" ? Theme.Ok : (status == "lost" ? Theme.Warn : Theme.Faint);
+                adSessTxt[i].Text = MiniJson.Str(MiniJson.Get(s, "install")) + "  " + (day + "  " + start.ToString("HH:mm")).PadRight(15) +
+                    durTxt.PadLeft(5) + "  v" + MiniJson.Str(MiniJson.Get(s, "version")).PadRight(5) + (tl == "" ? "–" : tl);
+                adSessTxt[i].ForeColor = status == "online" ? Theme.Text : Theme.Muted;
+            }
+
+            // Tool-Ranking (30 Tage)
+            List<object> tr = MiniJson.Get(st, "tools") as List<object>;
+            long max = 1;
+            if (tr != null) foreach (object t in tr) max = Math.Max(max, MiniJson.Num(MiniJson.Get(t, "count")));
+            for (int i = 0; i < 8; i++)
+            {
+                object t = tr != null && i < tr.Count ? tr[i] : null;
+                long c = t != null ? MiniJson.Num(MiniJson.Get(t, "count")) : 0;
+                adToolName[i].Text = t != null ? (i + 1) + ". " + ToolTitle(MiniJson.Str(MiniJson.Get(t, "name"))) : (i == 0 ? L("ad_no_tools") : "");
+                adToolName[i].ForeColor = t != null ? Theme.Text : Theme.Muted;
+                adToolCnt[i].Text = t != null ? Fmt(c) : "";
+                adToolBar[i].Width = t != null ? Math.Max(S(2), (int)(S(AD_BAR_W + 8) * c / max)) : 0;
+                adToolBar[i].BackColor = i == 0 ? Theme.AccentHi : Theme.Accent;
+            }
+        }
+
+        // =================================================================
         //  Updates (v4.5)
         // =================================================================
         Label upStatus;
@@ -1772,6 +2278,7 @@ namespace ToolBox
             }
             if (animTick % 12 == 0) UpdateMonitor();
             if (animTick % 750 == 0) SendHeartbeat();   // 750 x 80 ms = 60 s
+            if (animTick % 375 == 0 && AdminApi.Unlocked && currentPage == ADMIN_PAGE) RefreshAdmin();   // 30 s
         }
 
         void SendHeartbeat()
@@ -2169,6 +2676,7 @@ namespace ToolBox
         {
             Telemetry.SessionEnd(false);      // evtl. alte Sitzung beenden
             user = a;
+            AdminApi.LoadFor(a.Email);
             Telemetry.NewSession();
             sessionAuto = remember == null;
             lastEmail = a.Email;
@@ -2200,6 +2708,8 @@ namespace ToolBox
             Store.ClearRemember(user);
             SaveAccountsQuiet();
             user = null;
+            AdminApi.Key = "";
+            AdminApi.Stats = null; AdminApi.Sessions = null; AdminApi.LastUpdate = DateTime.MinValue;
             authMode = 0;
             logLines.Clear();
             BuildUi();
@@ -2341,7 +2851,11 @@ namespace ToolBox
             footer.User = user.Email.Split('@')[0];
             footer.Status = logLines.Count > 0 ? logLines[logLines.Count - 1].Key.Substring(10).ToLowerInvariant() : L("ready");
 
-            pages = new Panel[] { BuildToolsPage(), BuildSecurityPage(), BuildNetworkPage(), BuildSystemPage(), BuildOptimizePage(), BuildSettingsPage() };
+            List<Panel> pl = new List<Panel> { BuildToolsPage(), BuildSecurityPage(), BuildNetworkPage(), BuildSystemPage(), BuildOptimizePage(), BuildSettingsPage() };
+            adStatus = null;
+            if (AdminApi.Unlocked) pl.Add(BuildAdminPage());
+            pages = pl.ToArray();
+            if (currentPage >= pages.Length) currentPage = 0;
             foreach (Panel p in pages) r.Controls.Add(p);
             BuildSidebar(r);
             BuildTerminal(r);
@@ -2356,7 +2870,9 @@ namespace ToolBox
 
             Lbl(side, L("nav"), 20, 22, Theme.FB(8.5f), Theme.Faint);
 
-            string[] names = { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_set") };
+            string[] names = AdminApi.Unlocked
+                ? new string[] { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_set"), L("nav_admin") }
+                : new string[] { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_set") };
             navs = new NavItem[names.Length];
             for (int i = 0; i < names.Length; i++)
             {
