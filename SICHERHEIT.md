@@ -21,7 +21,7 @@ eigenen PC betrifft.**
 ## Was geschützt IST
 
 ### Admin-Bereich (im Programm)
-- Versteckter Reiter, nur mit **Strg+Umschalt+A** und dem **Dashboard-Passwort**.
+- Reiter **[07] ADMIN** ist sichtbar, aber mit einem Schloss gesperrt. Öffnen per Klick (oder **Strg+Umschalt+A**) und dem **Dashboard-Passwort**.
 - Das Passwort steht **nicht** im Code. Es wird auf dem Supabase-Server geprüft.
 - Nach dem Freischalten wird es mit **Windows-DPAPI** verschlüsselt gespeichert
   (`%APPDATA%\ToolBox\admin.key`). Lesbar **nur** mit demselben Windows-Konto auf
