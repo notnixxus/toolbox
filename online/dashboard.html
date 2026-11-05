@@ -2,7 +2,13 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08080a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ToolBox">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="app/icon-180.png">
 <title>ToolBox Live-Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
@@ -145,6 +151,20 @@
   .tools-cell b { color: var(--text); font-weight: 600; margin-right: 6px; }
   .legend-line { color: var(--faint); font-size: 11px; margin-top: 12px; display: flex; gap: 18px; flex-wrap: wrap; }
   footer b { color: var(--accent); }
+
+  /* Freischaltung (mobil) */
+  .acc-intro { color: var(--muted); font-size: 12px; margin: 4px 0 2px; line-height: 1.5; }
+  .acc-intro b { color: var(--text); }
+  .acc-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .acc-row { display: flex; align-items: center; gap: 12px; background: var(--surface2); border: 1px solid var(--border); padding: 11px 13px; }
+  .acc-info { flex: 1; min-width: 0; }
+  .acc-id { color: var(--text); font-weight: 600; font-size: 13px; letter-spacing: .3px; }
+  .acc-sub { color: var(--muted); font-size: 11px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acc-tg { flex: none; min-width: 112px; text-align: center; padding: 11px 12px; font-family: inherit; font-size: 11px; font-weight: 700; letter-spacing: .5px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; }
+  .acc-tg.on { background: var(--ok); border-color: var(--ok); color: #06240f; }
+  .acc-tg.off:hover { border-color: var(--accent); color: var(--text); }
+  .acc-tg:disabled { opacity: .5; cursor: default; }
+  .acc-list .empty { text-align: center; padding: 22px 12px; }
 </style>
 </head>
 <body>
@@ -185,6 +205,7 @@
     <nav class="tabs" role="tablist">
       <button class="tab active" id="tabStats" role="tab"><span class="idx">[01]</span>ÜBERSICHT</button>
       <button class="tab" id="tabAdmin" role="tab"><span class="idx">[02]</span>ADMIN // SITZUNGEN</button>
+      <button class="tab" id="tabAccess" role="tab"><span class="idx">[03]</span>FREISCHALTUNG</button>
     </nav>
 
     <!-- ===== Reiter: Admin-Sitzungen ===== -->
@@ -227,6 +248,22 @@
           <span><span class="st lost"><i></i>getrennt</span> = kein lebenszeichen mehr (absturz / pc aus / offline)</span>
           <span>klick auf eine installations-id = nur diese anzeigen</span>
         </div>
+      </div>
+    </div>
+
+    <!-- ===== Reiter: Freischaltung ===== -->
+    <div id="viewAccess" hidden>
+      <div class="card">
+        <h2>// ADMIN-FREISCHALTUNG <span class="hint" id="acCount"></span></h2>
+        <p class="acc-intro">Schalte pro Nutzer frei, wer den <b>Admin-Reiter im Programm</b> sehen darf. Neue Nutzer stehen auf <b>GESPERRT</b>. Oben stehen die, die gerade online sind.</p>
+        <div class="filters">
+          <button class="chip on" data-acc="all">ALLE</button>
+          <button class="chip" data-acc="online">● ONLINE</button>
+          <button class="chip" data-acc="allowed">● FREIGESCHALTET</button>
+          <span class="spacer"></span>
+          <input id="acSearch" placeholder="id filtern" autocomplete="off">
+        </div>
+        <div class="acc-list" id="accRows"></div>
       </div>
     </div>
 
@@ -439,11 +476,78 @@
     return { online: 3, today: 14, in_range: list.length, avg_minutes: 47.5, sessions: list };
   }
 
-  function showTab(admin) {
-    $("viewAdmin").hidden = !admin; $("viewStats").hidden = admin;
-    $("tabAdmin").classList.toggle("active", admin); $("tabStats").classList.toggle("active", !admin);
-    try { localStorage.setItem("toolbox_dashboard_tab", admin ? "admin" : "stats"); } catch (e) {}
-    if (admin) loadSessions().catch(function (e) { setStatus("err", e.message); });
+  // ---------- Admin: Freischaltung pro Nutzer ----------
+  var accList = null, acFilter = "all", acSearch = "", accMissing = false;
+
+  function loadAccess() {
+    var p = demo ? Promise.resolve(demoAccess()) : rpc("get_access", { p_key: cfg.pw });
+    return p.then(function (d) { accMissing = false; accList = d || []; renderAccess(); })
+      .catch(function (e) {
+        if (/get_access|PGRST202|404|Could not find/.test(e.message || "")) { accMissing = true; accList = null; renderAccess(); return; }
+        accList = null; $("accRows").innerHTML = '<div class="empty">' + esc(e.message || "fehler") + '</div>'; throw e;
+      });
+  }
+
+  function renderAccess() {
+    var el = $("accRows"); el.innerHTML = "";
+    if (accMissing) {
+      el.innerHTML = '<div class="empty">Die Freischalt-Funktion fehlt noch in Supabase \u2013 bitte <b>supabase-admin-access-v4.7.sql</b> im SQL-Editor ausf\u00fchren.</div>';
+      $("acCount").textContent = ""; return;
+    }
+    var all = accList || [];
+    var rows = all.filter(function (s) {
+      if (acFilter === "online" && !s.online) return false;
+      if (acFilter === "allowed" && !s.allowed) return false;
+      if (acSearch && (s.short || "").toLowerCase().indexOf(acSearch) < 0) return false;
+      return true;
+    });
+    $("acCount").textContent = rows.length + " / " + all.length;
+    if (!rows.length) { el.innerHTML = '<div class="empty">keine nutzer f\u00fcr diesen filter</div>'; return; }
+    rows.forEach(function (s) {
+      var row = document.createElement("div"); row.className = "acc-row";
+      var stt = s.online ? "online" : "ended";
+      var last = s.last_seen ? new Date(s.last_seen) : null;
+      var sub = s.online ? "online" : (last ? "zuletzt " + last.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "\u2013");
+      var os = (s.os || "").replace(/^Microsoft /, "");
+      row.innerHTML = '<span class="st ' + stt + '"><i></i></span>' +
+        '<div class="acc-info"><div class="acc-id">' + esc(s.short || "?") + '  \u00b7  v' + esc(s.version || "?") + '</div>' +
+        '<div class="acc-sub">' + esc(sub) + (os ? '  \u00b7  ' + esc(os) : '') + '</div></div>';
+      var btn = document.createElement("button");
+      applyTg(btn, s.allowed);
+      btn.addEventListener("click", function () { toggleAccess(s, btn); });
+      row.appendChild(btn);
+      el.appendChild(row);
+    });
+  }
+
+  function applyTg(btn, on) { btn.className = "acc-tg " + (on ? "on" : "off"); btn.textContent = on ? "\u25CF FREI" : "\u25CB GESPERRT"; }
+
+  function toggleAccess(s, btn) {
+    var next = !s.allowed;
+    if (demo) { s.allowed = next; applyTg(btn, next); return; }
+    btn.disabled = true; btn.textContent = "\u2026";
+    rpc("set_admin_allowed", { p_key: cfg.pw, p_install: s.id, p_allowed: next })
+      .then(function () { s.allowed = next; })
+      .catch(function (e) { setStatus("err", e.message); })
+      .then(function () { btn.disabled = false; applyTg(btn, s.allowed); });
+  }
+
+  function demoAccess() {
+    var out = [];
+    for (var i = 0; i < 8; i++) out.push({ id: "demo-" + i, short: ("7f3a" + i + "b21c").slice(0, 8), version: "4." + (4 + i % 3), os: "Windows 11 Pro", last_seen: new Date(Date.now() - i * 5400000).toISOString(), online: i < 2, allowed: i % 3 === 0 });
+    return out;
+  }
+
+  function showTab(name) {
+    $("viewStats").hidden = name !== "stats";
+    $("viewAdmin").hidden = name !== "admin";
+    $("viewAccess").hidden = name !== "access";
+    $("tabStats").classList.toggle("active", name === "stats");
+    $("tabAdmin").classList.toggle("active", name === "admin");
+    $("tabAccess").classList.toggle("active", name === "access");
+    try { localStorage.setItem("toolbox_dashboard_tab", name); } catch (e) {}
+    if (name === "admin") loadSessions().catch(function (e) { setStatus("err", e.message); });
+    else if (name === "access") loadAccess().catch(function (e) { setStatus("err", e.message); });
     else if (lastData) renderDaily(lastData.daily || []);
   }
 
@@ -604,7 +708,7 @@
     document.body.classList.remove("is-demo");
     $("dash").hidden = true; $("setup").hidden = false;
     var c = loadCfg() || {};
-    $("inUrl").value = c.url || ""; $("inKey").value = c.key || ""; $("inPw").value = c.pw || ""; $("inRepo").value = c.repo !== undefined ? c.repo : "notanom4ly/toolbox";
+    $("inUrl").value = c.url || "https://qtgmkakljnbcywpbqylp.supabase.co"; $("inKey").value = c.key || "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd"; $("inPw").value = c.pw || ""; $("inRepo").value = c.repo !== undefined ? c.repo : "notanom4ly/toolbox";
     $("setupErr").textContent = msg || "";
     setStatus("", "nicht verbunden");
   }
@@ -630,8 +734,17 @@
   $("btnDemo").addEventListener("click", function () { start(true); });
   $("btnRefresh").addEventListener("click", function () { refresh().catch(function () {}); loadDownloads(); });
   $("btnSettings").addEventListener("click", function () { showSetup(); });
-  $("tabStats").addEventListener("click", function () { showTab(false); });
-  $("tabAdmin").addEventListener("click", function () { showTab(true); });
+  $("tabStats").addEventListener("click", function () { showTab("stats"); });
+  $("tabAdmin").addEventListener("click", function () { showTab("admin"); });
+  $("tabAccess").addEventListener("click", function () { showTab("access"); });
+  Array.prototype.forEach.call(document.querySelectorAll(".chip[data-acc]"), function (b) {
+    b.addEventListener("click", function () {
+      acFilter = b.getAttribute("data-acc");
+      Array.prototype.forEach.call(document.querySelectorAll(".chip[data-acc]"), function (x) { x.classList.toggle("on", x === b); });
+      renderAccess();
+    });
+  });
+  $("acSearch").addEventListener("input", function () { acSearch = this.value.trim().toLowerCase(); renderAccess(); });
   Array.prototype.forEach.call(document.querySelectorAll(".chip[data-days]"), function (b) {
     b.addEventListener("click", function () {
       aDays = +b.getAttribute("data-days");
@@ -647,9 +760,10 @@
     });
   });
   $("aSearch").addEventListener("input", function () { aSearch = this.value.trim().toLowerCase(); renderSessions(); });
-  try { if (localStorage.getItem("toolbox_dashboard_tab") === "admin") setTimeout(function () { if (!$("dash").hidden) showTab(true); }, 0); } catch (e) {}
+  try { var _t = localStorage.getItem("toolbox_dashboard_tab"); if (_t === "admin" || _t === "access") setTimeout(function () { if (!$("dash").hidden) showTab(_t); }, 0); } catch (e) {}
   window.addEventListener("resize", function () { if (lastData && !$("dash").hidden) renderDaily(lastData.daily || []); });
 
+  if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch (e) {} }
   cfg = loadCfg();
   if (/[?&]demo\b/.test(location.search)) start(true);
   else if (cfg && cfg.url && cfg.key && cfg.pw) start(false);
