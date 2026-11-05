@@ -53,6 +53,12 @@ powershell -ExecutionPolicy Bypass -File src\build.ps1
 2. Rechts auf **Releases → Create a new release**, Version z. B. `v4.1`, und die **ToolBox.exe** als Datei anhängen.
 3. Den Link zum Release teilen – GitHub zählt jeden Download automatisch.
 
+## 4b. Sicherheits-Update (empfohlen)
+
+Führe zusätzlich **`supabase-security-v4.6.sql`** im SQL-Editor aus. Das begrenzt
+Eingaben, bremst Spam und erschwert das Erraten des Dashboard-Passworts. Ältere
+ToolBox-Versionen laufen weiter. Details: **SICHERHEIT.md**.
+
 ## 5. Dashboard öffnen
 
 1. **`dashboard.html`** im Browser öffnen (Doppelklick).
