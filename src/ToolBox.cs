@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("4.6.0.0")]
+[assembly: System.Reflection.AssemblyVersion("4.7.0.0")]
 
 namespace ToolBox
 {
@@ -118,7 +118,19 @@ namespace ToolBox
             A("nav_opt", "OPTIMIERUNG", "OPTIMIZE");
             A("nav_set", "EINSTELLUNGEN", "SETTINGS");
             A("nav_admin", "ADMIN", "ADMIN");
-            A("ad_nav_tip", "nur für den betreiber \u00b7 mit dashboard-passwort öffnen", "operator only \u00b7 open with the dashboard password");
+            A("ad_nav_tip", "live-statistik \u00b7 für freigeschaltete nutzer", "live stats \u00b7 for enabled users");
+            A("ad_manage", "ZUGRIFF VERWALTEN", "MANAGE ACCESS");
+            A("ad_manage_tip", "festlegen, wer den admin-reiter sehen darf", "choose who may see the admin tab");
+            A("acc_title", "ADMIN-ZUGRIFF", "ADMIN ACCESS");
+            A("acc_intro", "Schalte pro Nutzer frei, wer den Admin-Reiter sehen darf. Neue Nutzer stehen auf AUS. Oben stehen die, die gerade online sind.", "Enable per user who may see the admin tab. New users start OFF. Online users are listed first.");
+            A("acc_none", "noch keine nutzer vorhanden", "no users yet");
+            A("acc_online", "online", "online");
+            A("acc_offline", "offline", "offline");
+            A("close", "SCHLIESSEN", "CLOSE");
+            A("log_ad_grant", "[ OK ] admin-reiter freigeschaltet: {0}", "[ OK ] admin tab enabled: {0}");
+            A("log_ad_revoke", "[ OK ] admin-reiter entzogen: {0}", "[ OK ] admin tab disabled: {0}");
+            A("log_ad_granted", "[ OK ] du wurdest für den admin-reiter freigeschaltet", "[ OK ] you were enabled for the admin tab");
+            A("log_ad_revoked", "[ !! ] dein admin-zugriff wurde entzogen", "[ !! ] your admin access was removed");
             A("pg_ad_h", "admin", "admin");
             A("pg_ad_hint", "nur für dich  ::  live aus supabase", "only for you  ::  live from supabase");
             A("ad_unlock_t", "ADMIN FREISCHALTEN", "UNLOCK ADMIN");
@@ -195,7 +207,7 @@ namespace ToolBox
             A("ck_per_s", " klicks/sek", " clicks/sec");
 
             // ---- Log ----
-            A("log_init", "[ OK ] toolbox v4.6 initialisiert  ::  6 kategorien geladen", "[ OK ] toolbox v4.6 initialized  ::  6 categories loaded");
+            A("log_init", "[ OK ] toolbox v4.7 initialisiert  ::  6 kategorien geladen", "[ OK ] toolbox v4.7 initialized  ::  6 categories loaded");
             A("log_st_on", "[ OK ] anonyme statistik: an", "[ OK ] anonymous statistics: on");
             A("log_st_off", "[ OK ] anonyme statistik: aus", "[ OK ] anonymous statistics: off");
             A("st_title", "STATISTIK", "STATISTICS");
@@ -1243,7 +1255,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "4.6";
+        public const string VERSION = "4.7";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -1534,6 +1546,8 @@ namespace ToolBox
 
         public static string Key = "";
         public static bool Unlocked { get { return Key != ""; } }
+        public static volatile bool Allowed;   // vom Server pro Nutzer freigeschaltet
+        public static List<object> Access;     // zuletzt geladene Verwaltungs-Liste (Betreiber)
 
         // Letzte Daten (bleiben beim Neuaufbau der Oberfläche erhalten)
         public static Dictionary<string, object> Stats, Sessions;
@@ -1569,7 +1583,7 @@ namespace ToolBox
 
         public static void Lock()
         {
-            Key = ""; Stats = null; Sessions = null; Downloads = -1; LastUpdate = DateTime.MinValue;
+            Key = ""; Access = null; Stats = null; Sessions = null; Downloads = -1; LastUpdate = DateTime.MinValue;
             try { if (File.Exists(KeyFile)) File.Delete(KeyFile); } catch { }
         }
 
@@ -1602,7 +1616,11 @@ namespace ToolBox
             {
                 if (ex.Response != null)
                     using (StreamReader sr = new StreamReader(ex.Response.GetResponseStream(), Encoding.UTF8))
-                        if (sr.ReadToEnd().IndexOf("invalid dashboard key", StringComparison.OrdinalIgnoreCase) >= 0) wrongKey = true;
+                    {
+                        string errBody = sr.ReadToEnd();
+                        if (errBody.IndexOf("invalid dashboard key", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            errBody.IndexOf("admin not allowed", StringComparison.OrdinalIgnoreCase) >= 0) wrongKey = true;
+                    }
                 throw;
             }
         }
@@ -1648,6 +1666,82 @@ namespace ToolBox
             });
         }
 
+        // Fragt den Server, ob DIESE Installation den Admin-Reiter sehen darf.
+        // done(changed): true, wenn sich der Wert geändert hat.
+        public static void CheckAllowed(Action<bool> done)
+        {
+            if (!Telemetry.Enabled || Telemetry.InstallId == "") { if (done != null) done(false); return; }
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                bool before = Allowed;
+                try { bool w; string r = Rpc("admin_status", "{\"p_install\":\"" + Telemetry.InstallId + "\"}", 7000, out w); Allowed = r.Trim().StartsWith("t"); }
+                catch { }
+                bool changed = before != Allowed;
+                if (done != null) try { done(changed); } catch { }
+            });
+        }
+
+        static void LoadDownloads()
+        {
+            try
+            {
+                using (WebClient wc = new WebClient())
+                {
+                    wc.Encoding = Encoding.UTF8;
+                    wc.Headers[HttpRequestHeader.UserAgent] = "ToolBox-Admin/" + Telemetry.VERSION;
+                    List<object> rel = MiniJson.Parse(wc.DownloadString("https://api.github.com/repos/" + Updater.REPO + "/releases?per_page=100")) as List<object>;
+                    long total = 0;
+                    if (rel != null)
+                        foreach (object r in rel)
+                        {
+                            List<object> assets = MiniJson.Get(r, "assets") as List<object>;
+                            if (assets != null) foreach (object a in assets) total += MiniJson.Num(MiniJson.Get(a, "download_count"));
+                        }
+                    Downloads = total;
+                }
+            }
+            catch { }
+        }
+
+        // Freigeschalteter Nutzer holt die Zahlen ohne Passwort (nur über seine Installations-ID).
+        public static void RefreshGranted(Action done)
+        {
+            if (Loading) return;
+            Loading = true;
+            string id = Telemetry.InstallId;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                bool w = false;
+                try
+                {
+                    Dictionary<string, object> d = MiniJson.Parse(Rpc("get_admin", "{\"p_install\":\"" + id + "\"}", 10000, out w)) as Dictionary<string, object>;
+                    Stats = MiniJson.Get(d, "stats") as Dictionary<string, object>;
+                    Sessions = MiniJson.Get(d, "sessions") as Dictionary<string, object>;
+                    LoadDownloads();
+                    LastUpdate = DateTime.Now; LastError = "";
+                }
+                catch (Exception ex) { if (w) { Allowed = false; LastError = "notallowed"; } else LastError = ex.Message; }
+                Loading = false;
+                if (done != null) try { done(); } catch { }
+            });
+        }
+
+        // Betreiber: Liste zum Verwalten laden (0 = ok, 1 = falsches Passwort, 2 = keine Verbindung)
+        public static int LoadAccessSync()
+        {
+            bool w = false;
+            try { Access = MiniJson.Parse(Rpc("get_access", "{\"p_key\":\"" + J(Key) + "\"}", 9000, out w)) as List<object>; return 0; }
+            catch { return w ? 1 : 2; }
+        }
+
+        // Betreiber: Schalter setzen (0 = ok, 1 = falsches Passwort, 2 = keine Verbindung)
+        public static int SetAllowedSync(string installId, bool allowed)
+        {
+            bool w = false;
+            try { Rpc("set_admin_allowed", "{\"p_key\":\"" + J(Key) + "\",\"p_install\":\"" + J(installId) + "\",\"p_allowed\":" + (allowed ? "true" : "false") + "}", 9000, out w); return 0; }
+            catch { return w ? 1 : 2; }
+        }
+
         // Synchrone Prüfung beim Freischalten (im Dialog, max. 8 s)
         // 0 = ok, 1 = falsches Passwort, 2 = keine Verbindung
         public static int VerifySync(string key)
@@ -1676,6 +1770,7 @@ namespace ToolBox
             return d != null && d.TryGetValue(key, out v) ? v : null;
         }
         public static long Num(object o) { return o is double ? (long)(double)o : 0; }
+        public static bool Bool(object o) { return o is bool && (bool)o; }
         public static string Str(object o) { return o == null ? "" : (o is double ? ((double)o).ToString(System.Globalization.CultureInfo.InvariantCulture) : o.ToString()); }
 
         static void Ws(string s, ref int i) { while (i < s.Length && char.IsWhiteSpace(s[i])) i++; }
@@ -1938,6 +2033,7 @@ namespace ToolBox
         //  Admin-Reiter (v4.6) – versteckt, freischalten mit Strg+Umschalt+A
         // =================================================================
         const int ADMIN_PAGE = 6;
+        bool AdminVisible { get { return AdminApi.Allowed || AdminApi.Unlocked; } }
         Label adStatus;
         Label[] adBig = new Label[4], adSub = new Label[4];
         Label[] adSessDot = new Label[9], adSessTxt = new Label[9];
@@ -1949,7 +2045,7 @@ namespace ToolBox
         {
             if (keyData == (Keys.Control | Keys.Shift | Keys.A) && user != null)
             {
-                if (AdminApi.Unlocked) { if (pages != null && pages.Length > ADMIN_PAGE) ShowPage(ADMIN_PAGE); }
+                if (AdminVisible) { if (pages != null && pages.Length > ADMIN_PAGE) ShowPage(ADMIN_PAGE); }
                 else UnlockAdmin();
                 return true;
             }
@@ -2003,46 +2099,135 @@ namespace ToolBox
 
         void RefreshAdmin()
         {
-            if (!AdminApi.Unlocked) return;
+            if (!AdminVisible) return;
             if (adStatus != null && !adStatus.IsDisposed) adStatus.Text = L("ad_loading");
-            AdminApi.Refresh(delegate
+            Action done = delegate
             {
                 if (IsDisposed || !IsHandleCreated) return;
                 BeginInvoke((MethodInvoker)delegate
                 {
                     if (AdminApi.LastError == "wrongkey")
                     {
-                        AdminApi.Lock();
-                        Log(L("log_ad_wrong"), K_ACC);
-                        currentPage = 0;
-                        BuildUi();
-                        return;
+                        AdminApi.Lock(); Log(L("log_ad_wrong"), K_ACC); currentPage = 0; BuildUi(); return;
+                    }
+                    if (AdminApi.LastError == "notallowed" && !AdminApi.Unlocked)
+                    {
+                        Log(L("log_ad_revoked"), K_ACC);
+                        if (currentPage == ADMIN_PAGE) currentPage = 0;
+                        BuildUi(); return;
                     }
                     RenderAdmin();
                 });
-            });
+            };
+            if (AdminApi.Unlocked) AdminApi.Refresh(done);
+            else AdminApi.RefreshGranted(done);
+        }
+
+        // Betreiber: pro Nutzer den Admin-Reiter an/aus schalten (an Hand der Online-Liste)
+        void ManageAccess()
+        {
+            if (AdminApi.Key == "") return;
+            Cursor = Cursors.WaitCursor;
+            int r = AdminApi.LoadAccessSync();
+            Cursor = Cursors.Default;
+            if (r != 0)
+            {
+                if (r == 1) { AdminApi.Lock(); Log(L("log_ad_wrong"), K_ACC); currentPage = 0; BuildUi(); }
+                else Log(L("ad_e_net"), K_ACC);
+                return;
+            }
+            DarkDialog d = new DarkDialog(L("acc_title"), 520, 470, k);
+            LblBox(d.Root, L("acc_intro"), 16, 50, 488, 34, Theme.F(9f), Theme.Muted);
+            Panel list = new Panel();
+            list.SetBounds(16, 92, 488, 326);
+            list.BackColor = Theme.Bg;
+            list.AutoScroll = true;
+            d.Root.Controls.Add(list);
+            List<object> rows = AdminApi.Access ?? new List<object>();
+            if (rows.Count == 0) LblBox(list, L("acc_none"), 12, 12, 440, 20, Theme.F(9f), Theme.Muted);
+            int yy = 0;
+            foreach (object o in rows)
+            {
+                Dictionary<string, object> it = o as Dictionary<string, object>;
+                if (it == null) continue;
+                string id = MiniJson.Str(MiniJson.Get(it, "id"));
+                string shortId = MiniJson.Str(MiniJson.Get(it, "short"));
+                string ver = MiniJson.Str(MiniJson.Get(it, "version"));
+                bool online = MiniJson.Bool(MiniJson.Get(it, "online"));
+                bool[] allow = { MiniJson.Bool(MiniJson.Get(it, "allowed")) };
+
+                Panel row = new Panel();
+                row.SetBounds(0, yy, 466, 34);
+                row.BackColor = Theme.Surface;
+                list.Controls.Add(row);
+                Lbl(row, online ? "\u25CF" : "\u25CB", 10, 9, Theme.FB(9f), online ? Theme.Ok : Theme.Faint);
+                Lbl(row, shortId + "   v" + ver, 30, 9, Theme.F(9f), Theme.Text);
+                Lbl(row, online ? L("acc_online") : L("acc_offline"), 240, 9, Theme.F(8.5f), online ? Theme.Ok : Theme.Muted);
+
+                HackButton tg = new HackButton(allow[0] ? L("on") : L("off"), allow[0]);
+                tg.Font = Theme.FB(9f);
+                tg.SetBounds(466 - 84, 3, 76, 28);
+                string theId = id;
+                HackButton btn = tg;
+                tg.Click += delegate
+                {
+                    btn.Enabled = false; Cursor = Cursors.WaitCursor;
+                    int rr = AdminApi.SetAllowedSync(theId, !allow[0]);
+                    Cursor = Cursors.Default; btn.Enabled = true;
+                    if (rr == 0)
+                    {
+                        allow[0] = !allow[0];
+                        btn.Text = allow[0] ? L("on") : L("off");
+                        if (allow[0]) btn.SetPrimary(); else btn.SetSecondary();
+                        Log(LF(allow[0] ? "log_ad_grant" : "log_ad_revoke", theId.Substring(0, 8)), K_OK);
+                    }
+                    else if (rr == 1) { AdminApi.Lock(); Log(L("log_ad_wrong"), K_ACC); Form f = btn.FindForm(); if (f != null) f.DialogResult = DialogResult.Cancel; currentPage = 0; BuildUi(); }
+                    else Log(L("ad_e_net"), K_ACC);
+                };
+                row.Controls.Add(tg);
+                yy += 38;
+            }
+            HackButton close = new HackButton(L("close"), true);
+            close.SetBounds(16, 428, 488, 34);
+            close.Click += delegate { d.DialogResult = DialogResult.OK; };
+            d.Root.Controls.Add(close);
+            d.AcceptButton = close;
+            d.Finish();
+            d.ShowDialog(this);
+            d.Dispose();
+            if (currentPage == ADMIN_PAGE) RefreshAdmin();
         }
 
         Panel BuildAdminPage()
         {
             Panel p = NewPage(L("pg_ad_h"), L("pg_ad_hint"));
 
-            HackButton lockB = new HackButton(L("ad_lock"), false);
-            lockB.Font = Theme.FB(8.5f);
-            lockB.SetBounds(746 - 96, 18, 96, 30);
-            lockB.Click += delegate { LockAdmin(); };
-            p.Controls.Add(lockB);
-            HackButton dash = new HackButton(L("ad_dash"), false);
-            dash.Font = Theme.FB(8.5f);
-            dash.SetBounds(746 - 96 - 8 - 112, 18, 112, 30);
-            dash.Click += delegate { OpenDashboard(); };
-            p.Controls.Add(dash);
-            tip.SetToolTip(dash, L("ad_dash_tip"));
+            bool op = AdminApi.Key != "";   // Betreiber (mit Dashboard-Passwort)
             HackButton rf = new HackButton(L("ad_refresh"), true);
             rf.Font = Theme.FB(8.5f);
-            rf.SetBounds(746 - 96 - 8 - 112 - 8 - 120, 18, 120, 30);
+            rf.SetBounds(746 - 120, 18, 120, 30);
             rf.Click += delegate { RefreshAdmin(); };
             p.Controls.Add(rf);
+            if (op)
+            {
+                HackButton lockB = new HackButton(L("ad_lock"), false);
+                lockB.Font = Theme.FB(8.5f);
+                lockB.SetBounds(746 - 120 - 8 - 96, 18, 96, 30);
+                lockB.Click += delegate { LockAdmin(); };
+                p.Controls.Add(lockB);
+                HackButton dash = new HackButton(L("ad_dash"), false);
+                dash.Font = Theme.FB(8.5f);
+                dash.SetBounds(746 - 120 - 8 - 96 - 8 - 112, 18, 112, 30);
+                dash.Click += delegate { OpenDashboard(); };
+                p.Controls.Add(dash);
+                tip.SetToolTip(dash, L("ad_dash_tip"));
+                HackButton mg = new HackButton(L("ad_manage"), false);
+                mg.Font = Theme.FB(8.5f);
+                mg.SetBounds(746 - 120 - 8 - 96 - 8 - 112 - 8 - 150, 18, 150, 30);
+                mg.Click += delegate { ManageAccess(); };
+                p.Controls.Add(mg);
+                tip.SetToolTip(mg, L("ad_manage_tip"));
+            }
             adStatus = LblBox(p, "", 400, 56, 346, 18, Theme.F(8.5f), Theme.Muted);
             adStatus.TextAlign = ContentAlignment.TopRight;
 
@@ -2291,7 +2476,7 @@ namespace ToolBox
             }
             if (animTick % 12 == 0) UpdateMonitor();
             if (animTick % 750 == 0) SendHeartbeat();   // 750 x 80 ms = 60 s
-            if (animTick % 375 == 0 && AdminApi.Unlocked && currentPage == ADMIN_PAGE) RefreshAdmin();   // 30 s
+            if (animTick % 375 == 0 && AdminVisible && currentPage == ADMIN_PAGE) RefreshAdmin();   // 30 s
         }
 
         void SendHeartbeat()
@@ -2301,6 +2486,17 @@ namespace ToolBox
             {
                 EnsureSession();
                 Telemetry.SessionPing(I18n.Lang, Theme.Current);
+                AdminApi.CheckAllowed(delegate (bool changed)
+                {
+                    if (!changed || IsDisposed || !IsHandleCreated || AdminApi.Unlocked) return;
+                    BeginInvoke((MethodInvoker)delegate
+                    {
+                        if (AdminApi.Unlocked) return;
+                        if (!AdminApi.Allowed && currentPage == ADMIN_PAGE) currentPage = 0;
+                        BuildUi();
+                        if (AdminApi.Allowed) Log(L("log_ad_granted"), K_OK);
+                    });
+                });
             }
         }
 
@@ -2689,7 +2885,7 @@ namespace ToolBox
         {
             Telemetry.SessionEnd(false);      // evtl. alte Sitzung beenden
             user = a;
-            AdminApi.LoadFor(a.Email);
+            AdminApi.LoadFor(a.Email); AdminApi.Allowed = false;
             Telemetry.NewSession();
             sessionAuto = remember == null;
             lastEmail = a.Email;
@@ -2721,7 +2917,7 @@ namespace ToolBox
             Store.ClearRemember(user);
             SaveAccountsQuiet();
             user = null;
-            AdminApi.Key = "";
+            AdminApi.Key = ""; AdminApi.Allowed = false; AdminApi.Access = null;
             AdminApi.Stats = null; AdminApi.Sessions = null; AdminApi.LastUpdate = DateTime.MinValue;
             authMode = 0;
             logLines.Clear();
@@ -2866,7 +3062,7 @@ namespace ToolBox
 
             List<Panel> pl = new List<Panel> { BuildToolsPage(), BuildSecurityPage(), BuildNetworkPage(), BuildSystemPage(), BuildOptimizePage(), BuildSettingsPage() };
             adStatus = null;
-            if (AdminApi.Unlocked) pl.Add(BuildAdminPage());
+            if (AdminVisible) pl.Add(BuildAdminPage());
             pages = pl.ToArray();
             if (currentPage >= pages.Length) currentPage = 0;
             foreach (Panel p in pages) r.Controls.Add(p);
@@ -2883,7 +3079,9 @@ namespace ToolBox
 
             Lbl(side, L("nav"), 20, 22, Theme.FB(8.5f), Theme.Faint);
 
-            string[] names = { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_set"), L("nav_admin") };
+            List<string> nm = new List<string> { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_set") };
+            if (AdminVisible) nm.Add(L("nav_admin"));
+            string[] names = nm.ToArray();
             navs = new NavItem[names.Length];
             for (int i = 0; i < names.Length; i++)
             {
@@ -2892,8 +3090,7 @@ namespace ToolBox
                 n.SetBounds(0, 48 + i * 48, 229, 46);
                 if (idx == ADMIN_PAGE)
                 {
-                    n.Locked = !AdminApi.Unlocked;
-                    n.Click += delegate { if (AdminApi.Unlocked) ShowPage(ADMIN_PAGE); else UnlockAdmin(); };
+                    n.Click += delegate { ShowPage(ADMIN_PAGE); };
                     tip.SetToolTip(n, L("ad_nav_tip"));
                 }
                 else n.Click += delegate { ShowPage(idx); };
