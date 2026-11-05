@@ -1,0 +1,29 @@
+# Baut ToolBox.exe auf Windows und legt sie NUR als privates Artefakt ab.
+# Kein Release, nichts Öffentliches. Nur Leute mit Zugriff aufs (private)
+# Repo können das Artefakt herunterladen.
+# Start: unter "Actions" -> "Build (privat)" -> "Run workflow".
+name: Build (privat)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ToolBox.exe bauen
+        shell: powershell
+        run: .\src\build.ps1
+
+      - name: EXE als privates Artefakt hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: ToolBox-v4.7
+          path: ToolBox.exe
+          retention-days: 90
+          if-no-files-found: error
