@@ -1,6 +1,6 @@
 # Datenschutzhinweis – ToolBox
 
-**Stand:** November 2026 (v4.3) · **Verantwortlich:** notnixxus (Ersteller der ToolBox)
+**Stand:** November 2026 (v4.5) · **Verantwortlich:** notnixxus (Ersteller der ToolBox)
 
 ## 1. Was bleibt auf deinem PC?
 
@@ -8,6 +8,9 @@
   Diese Daten werden **niemals** übertragen.
 - Die Tools selbst (Virenscan, sfc, Netzwerk-Tools usw.) laufen ausschließlich lokal.
   Ausnahme: **„Öffentliche IP“** fragt den Dienst `api.ipify.org` ab, um deine öffentliche IP anzuzeigen.
+- **Update-Prüfung (ab v4.5):** Beim Start und unter *Einstellungen → Updates* fragt die ToolBox bei
+  `api.github.com` die neueste Version ab. Wenn du ein Update installierst, wird die `ToolBox.exe` von `github.com` geladen.
+  Dabei werden keine Daten über dich oder dein Konto gesendet. GitHub sieht technisch bedingt deine IP-Adresse.
 
 ## 2. Anonyme Nutzungsstatistik (nur mit deiner Zustimmung)
 
