@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("4.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("4.4.0.0")]
 
 namespace ToolBox
 {
@@ -115,6 +115,7 @@ namespace ToolBox
             A("nav_sec", "SICHERHEIT", "SECURITY");
             A("nav_net", "NETZWERK", "NETWORK");
             A("nav_sys", "SYSTEM", "SYSTEM");
+            A("nav_opt", "OPTIMIERUNG", "OPTIMIZE");
             A("nav_set", "EINSTELLUNGEN", "SETTINGS");
             A("side_sys", "// SYSTEM", "// SYSTEM");
             A("yes", "JA", "YES");
@@ -157,7 +158,7 @@ namespace ToolBox
             A("ck_per_s", " klicks/sek", " clicks/sec");
 
             // ---- Log ----
-            A("log_init", "[ OK ] toolbox v4.3 initialisiert  ::  5 kategorien geladen", "[ OK ] toolbox v4.3 initialized  ::  5 categories loaded");
+            A("log_init", "[ OK ] toolbox v4.4 initialisiert  ::  6 kategorien geladen", "[ OK ] toolbox v4.4 initialized  ::  6 categories loaded");
             A("log_st_on", "[ OK ] anonyme statistik: an", "[ OK ] anonymous statistics: on");
             A("log_st_off", "[ OK ] anonyme statistik: aus", "[ OK ] anonymous statistics: off");
             A("st_title", "STATISTIK", "STATISTICS");
@@ -252,6 +253,40 @@ namespace ToolBox
             A("d_devmgr", "Hardware und Treiber verwalten.", "Manage hardware and drivers.");
             A("t_services", "DIENSTE", "SERVICES");
             A("d_services", "Windows-Dienste starten und stoppen.", "Start and stop Windows services.");
+
+            // ---- Optimierung ----
+            A("pg_opt_h", "optimierung", "optimize");
+            A("pg_opt_hint", "windows aufräumen und beschleunigen  ::  vorher einen wiederherstellungspunkt erstellen", "clean up and speed up windows  ::  create a restore point first");
+            A("t_winutil", "CHRIS TITUS WINUTIL", "CHRIS TITUS WINUTIL");
+            A("d_winutil", "Großes Windows-Tool: Programme installieren, Bloatware & Telemetrie entfernen, Tweaks, Updates.", "Big Windows tool: install apps, remove bloat & telemetry, tweaks, updates.");
+            A("t_restore", "WIEDERHERSTELLUNGSPUNKT", "CREATE RESTORE POINT");
+            A("d_restore", "Sichert den aktuellen Systemzustand – damit kannst du Änderungen rückgängig machen.", "Saves the current system state so you can undo changes later.");
+            A("t_rstrui", "SYSTEMWIEDERHERSTELLUNG", "SYSTEM RESTORE");
+            A("d_rstrui", "Öffnet die Windows-Systemwiederherstellung, um zu einem Punkt zurückzukehren.", "Opens Windows System Restore to go back to a restore point.");
+            A("t_ultimate", "ULTIMATIVE LEISTUNG", "ULTIMATE PERFORMANCE");
+            A("d_ultimate", "Aktiviert den versteckten Energieplan für maximale Leistung (mehr Stromverbrauch).", "Enables the hidden power plan for maximum performance (uses more power).");
+            A("t_powercfg", "ENERGIEOPTIONEN", "POWER OPTIONS");
+            A("d_powercfg", "Öffnet die Energieoptionen, um den Energieplan zu wechseln.", "Opens Power Options to switch the power plan.");
+            A("t_optimize", "LAUFWERK OPTIMIEREN", "OPTIMIZE DRIVE");
+            A("d_optimize", "TRIM für SSDs bzw. Defragmentierung für HDDs auf dem Systemlaufwerk.", "TRIM for SSDs or defragmentation for HDDs on the system drive.");
+            A("t_wucache", "UPDATE-CACHE LEEREN", "CLEAR UPDATE CACHE");
+            A("d_wucache", "Löscht heruntergeladene Update-Dateien – hilft bei hängenden Windows-Updates.", "Deletes downloaded update files – helps with stuck Windows updates.");
+            A("t_visualfx", "VISUELLE EFFEKTE", "VISUAL EFFECTS");
+            A("d_visualfx", "Animationen & Effekte abschalten – macht ältere PCs spürbar flüssiger.", "Turn off animations & effects – makes older PCs noticeably smoother.");
+            A("opt_info_t", "HINWEIS ZU WINUTIL", "ABOUT WINUTIL");
+            A("opt_info", "Open-Source-Tool von Chris Titus Tech (github.com/ChrisTitusTech/winutil) – wird bei jedem Start frisch geladen und mit Admin-Rechten ausgeführt. Vorher Kachel 02 nutzen!",
+                          "Open-source tool by Chris Titus Tech (github.com/ChrisTitusTech/winutil) – downloaded fresh on every start and run with admin rights. Use tile 02 first!");
+            A("c_winutil", "Chris Titus WinUtil wird jetzt aus dem Internet geladen (christitus.com/win) und mit Administratorrechten ausgeführt.\n\nEs ist ein Open-Source-Tool eines Drittanbieters. Es kann Programme installieren oder entfernen und viele Windows-Einstellungen ändern.\n\nTipp: Vorher einen Wiederherstellungspunkt erstellen (Kachel 02).\n\nFortfahren?",
+                             "Chris Titus WinUtil will now be downloaded (christitus.com/win) and run with administrator rights.\n\nIt is a third-party open-source tool. It can install or remove programs and change many Windows settings.\n\nTip: create a restore point first (tile 02).\n\nContinue?");
+            A("c_wucache", "Die Windows-Update-Dienste werden kurz gestoppt und alle heruntergeladenen Update-Dateien gelöscht.\nWindows lädt benötigte Updates danach neu herunter.\n\nFortfahren?",
+                           "The Windows Update services will be stopped briefly and all downloaded update files deleted.\nWindows will download required updates again afterwards.\n\nContinue?");
+            A("ps_rp_ok", "Wiederherstellungspunkt erstellt.", "Restore point created.");
+            A("ps_rp_fail", "Wiederherstellungspunkt fehlgeschlagen", "Restore point failed");
+            A("ps_rp_list", "Letzte Wiederherstellungspunkte", "Latest restore points");
+            A("ps_ult_ok", "Energieplan 'Ultimative Leistung' ist jetzt aktiv.", "Power plan 'Ultimate Performance' is now active.");
+            A("ps_ult_fail", "Energieplan konnte nicht aktiviert werden.", "Power plan could not be activated.");
+            A("ps_freed", "Freigegeben", "Freed");
+            A("ps_winutil_load", "Lade WinUtil von christitus.com/win ... (das Fenster öffnet sich gleich)", "Loading WinUtil from christitus.com/win ... (the window opens shortly)");
 
             // ---- Bestätigungen ----
             A("c_temp", "Alle Dateien in\n{0}\nund\n{1}\nwerden endgültig gelöscht (nicht im Papierkorb).\n\nFortfahren?", "All files in\n{0}\nand\n{1}\nwill be permanently deleted (not moved to the recycle bin).\n\nContinue?");
@@ -802,8 +837,8 @@ namespace ToolBox
             using (Pen p = new Pen(hover ? Theme.Accent : Theme.Border)) g.DrawRectangle(p, 0, 0, W - 1, H - 1);
             if (hover) using (SolidBrush b = new SolidBrush(Theme.Accent)) g.FillRectangle(b, 0, 0, (int)(3 * s), H);
 
-            TextFormatFlags one = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
-            TextFormatFlags wrap = TextFormatFlags.NoPadding | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.TextBoxControl;
+            TextFormatFlags one = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+            TextFormatFlags wrap = TextFormatFlags.NoPadding | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix;
             int ix = (int)(14 * s), tx = (int)(50 * s), arrowW = (int)(30 * s);
             using (Font fi = Theme.FB(11f))
             using (Font ft = Theme.FB(9.5f))
@@ -1136,7 +1171,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "4.3";
+        public const string VERSION = "4.4";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -2063,7 +2098,7 @@ namespace ToolBox
             footer.User = user.Email.Split('@')[0];
             footer.Status = logLines.Count > 0 ? logLines[logLines.Count - 1].Key.Substring(10).ToLowerInvariant() : L("ready");
 
-            pages = new Panel[] { BuildToolsPage(), BuildSecurityPage(), BuildNetworkPage(), BuildSystemPage(), BuildSettingsPage() };
+            pages = new Panel[] { BuildToolsPage(), BuildSecurityPage(), BuildNetworkPage(), BuildSystemPage(), BuildOptimizePage(), BuildSettingsPage() };
             foreach (Panel p in pages) r.Controls.Add(p);
             BuildSidebar(r);
             BuildTerminal(r);
@@ -2078,7 +2113,7 @@ namespace ToolBox
 
             Lbl(side, L("nav"), 20, 22, Theme.FB(8.5f), Theme.Faint);
 
-            string[] names = { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_set") };
+            string[] names = { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_set") };
             navs = new NavItem[names.Length];
             for (int i = 0; i < names.Length; i++)
             {
@@ -2488,7 +2523,95 @@ namespace ToolBox
         }
 
         // =================================================================
-        //  05  Einstellungen
+        //  05  Optimierung (inkl. Chris Titus WinUtil)
+        // =================================================================
+        Panel BuildOptimizePage()
+        {
+            Panel p = NewPage(L("pg_opt_h"), L("pg_opt_hint"));
+
+            Tool[] tools = {
+                new Tool("winutil",  "$ irm https://christitus.com/win | iex", true, delegate
+                {
+                    if (Confirm(L("t_winutil"), L("c_winutil"))) RunInWindow(L("t_winutil"), PsWinUtil());
+                }),
+                new Tool("restore",  "$ Checkpoint-Computer -RestorePointType MODIFY_SETTINGS", false, delegate { RunInWindow(L("t_restore"), PsRestorePoint()); }),
+                new Tool("rstrui",   "$ rstrui.exe", false,                       delegate { Launch(L("t_rstrui"), "rstrui.exe"); }),
+                new Tool("ultimate", "$ powercfg -duplicatescheme e9a42b02-...\n$ powercfg /setactive", false, delegate { RunInWindow(L("t_ultimate"), PsUltimate()); }),
+                new Tool("powercfg", "$ powercfg.cpl", false,                     delegate { Launch(L("t_powercfg"), "powercfg.cpl"); }),
+                new Tool("optimize", "$ Optimize-Volume -DriveLetter C -Verbose", false, delegate { RunInWindow(L("t_optimize"), PsOptimize()); }),
+                new Tool("wucache",  "$ Stop-Service wuauserv, bits\n$ del C:\\Windows\\SoftwareDistribution\\Download\\*", true, delegate
+                {
+                    if (Confirm(L("t_wucache"), L("c_wucache"))) RunInWindow(L("t_wucache"), PsWuCache());
+                }),
+                new Tool("visualfx", "$ SystemPropertiesPerformance.exe", false, delegate { Launch(L("t_visualfx"), "SystemPropertiesPerformance.exe"); }),
+            };
+            int y = AddTiles(p, tools, 2, 86, 64);
+
+            Card info = new Card();
+            info.Title = L("opt_info_t");
+            info.Corners = false;
+            info.SetBounds(24, y + 2, 722, 82);
+            p.Controls.Add(info);
+            LblBox(info, L("opt_info"), 16, 44, 690, 34, Theme.F(8.5f), Theme.Muted);
+            return p;
+        }
+
+        string PsWinUtil()
+        {
+            return Head(L("t_winutil")) +
+                "Write-Host '" + Q(L("ps_winutil_load")) + "' -ForegroundColor Yellow\n" +
+                "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12\n" +
+                "irm 'https://christitus.com/win' | iex\n";
+        }
+
+        string PsRestorePoint()
+        {
+            return Head(L("t_restore")) +
+                "try { Enable-ComputerRestore -Drive \"$env:SystemDrive\\\" -ErrorAction Stop } catch { }\n" +
+                "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\SystemRestore'\n" +
+                "$old = (Get-ItemProperty $k -Name SystemRestorePointCreationFrequency -ErrorAction SilentlyContinue).SystemRestorePointCreationFrequency\n" +
+                "Set-ItemProperty $k -Name SystemRestorePointCreationFrequency -Value 0 -Type DWord   # Windows-Sperre (1x pro 24 h) kurz aufheben\n" +
+                "try { Checkpoint-Computer -Description 'ToolBox' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop; Write-Host '" + Q(L("ps_rp_ok")) + "' -ForegroundColor Green }\n" +
+                "catch { Write-Host ('" + Q(L("ps_rp_fail")) + ": ' + $_.Exception.Message) -ForegroundColor Red }\n" +
+                "if ($null -eq $old) { Remove-ItemProperty $k -Name SystemRestorePointCreationFrequency -ErrorAction SilentlyContinue }\n" +
+                "else { Set-ItemProperty $k -Name SystemRestorePointCreationFrequency -Value $old -Type DWord }\n" +
+                "Write-Host ''\n" + Head(L("ps_rp_list")) +
+                "Get-ComputerRestorePoint | Select-Object -Last 5 | Select-Object @{n='Zeit';e={$_.ConvertToDateTime($_.CreationTime)}}, Description | Format-Table -AutoSize\n";
+        }
+
+        string PsUltimate()
+        {
+            return Head(L("t_ultimate")) +
+                "$list = (powercfg /list) -join \"`n\"\n" +
+                "$m = [regex]::Match($list, '([0-9a-f-]{36})\\s+\\((Ultimative Leistung|Ultimate Performance)\\)')\n" +
+                "if ($m.Success) { $id = $m.Groups[1].Value }\n" +
+                "else { $out = (powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61) -join ' '; $id = [regex]::Match($out, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}').Value }\n" +
+                "if ($id) { powercfg /setactive $id; Write-Host '" + Q(L("ps_ult_ok")) + "' -ForegroundColor Green }\n" +
+                "else { Write-Host '" + Q(L("ps_ult_fail")) + "' -ForegroundColor Red }\n" +
+                "powercfg /getactivescheme\n";
+        }
+
+        string PsOptimize()
+        {
+            return Head(L("t_optimize")) +
+                "Get-PhysicalDisk | Format-Table FriendlyName, MediaType, @{n='GB';e={[math]::Round($_.Size/1GB)}} -AutoSize\n" +
+                "Optimize-Volume -DriveLetter ($env:SystemDrive.TrimEnd(':')) -Verbose\n";
+        }
+
+        string PsWuCache()
+        {
+            return Head(L("t_wucache")) +
+                "$svc = 'wuauserv', 'bits', 'cryptsvc'\n" +
+                "Stop-Service $svc -Force -ErrorAction SilentlyContinue\n" +
+                "$p = \"$env:SystemRoot\\SoftwareDistribution\\Download\"\n" +
+                "$size = (Get-ChildItem $p -Recurse -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum\n" +
+                "Remove-Item \"$p\\*\" -Recurse -Force -ErrorAction SilentlyContinue\n" +
+                "Start-Service $svc -ErrorAction SilentlyContinue\n" +
+                "Write-Host ('" + Q(L("ps_freed")) + ": ' + [math]::Round($size / 1MB, 1) + ' MB') -ForegroundColor Green\n";
+        }
+
+        // =================================================================
+        //  06  Einstellungen
         // =================================================================
         Panel BuildSettingsPage()
         {

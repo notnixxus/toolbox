@@ -55,7 +55,20 @@ IP-Konfiguration · Öffentliche IP · Ping-Test · Traceroute · Aktive Verbind
 ### `[04]` System
 **Live-Monitor** für CPU, RAM, Laufwerk C: und Uptime · Systeminfo · Installierte Programme · Autostart · Akkubericht · Datenträgerbereinigung · Papierkorb leeren · Task-Manager · Geräte-Manager · Dienste
 
-### `[05]` Einstellungen
+### `[05]` Optimierung
+| Tool | Was es macht |
+|---|---|
+| **Chris Titus WinUtil** | startet [WinUtil](https://github.com/ChrisTitusTech/winutil) (`irm https://christitus.com/win \| iex`): Programme installieren, Bloatware & Telemetrie entfernen, Tweaks, Updates. Mit Sicherheitsabfrage. |
+| Wiederherstellungspunkt | sichert den Systemzustand, **vor Optimierungen empfohlen** |
+| Systemwiederherstellung | zu einem Wiederherstellungspunkt zurückkehren |
+| Ultimative Leistung | aktiviert den versteckten Energieplan für maximale Leistung |
+| Energieoptionen · Visuelle Effekte | Windows-Einstellungen für Energie und Animationen |
+| Laufwerk optimieren | TRIM (SSD) bzw. Defragmentierung (HDD) |
+| Update-Cache leeren | hilft bei hängenden Windows-Updates |
+
+> WinUtil ist ein Tool eines Drittanbieters (Chris Titus Tech). Es wird bei jedem Start aus dem Internet geladen und kann Windows tiefgreifend verändern.
+
+### `[06]` Einstellungen
 - **Lokales Konto** mit E-Mail und Passwort, *Anmeldung merken*, Passwort ändern und zurücksetzen per Wiederherstellungscode
 - **Sprache:** Deutsch / English
 - **6 Designfarben:** Blutrot, Matrix, Cyber-Blau, Neon-Lila, Amber, Eis
