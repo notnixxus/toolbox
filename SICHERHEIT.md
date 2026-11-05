@@ -1,0 +1,60 @@
+# Sicherheit – ToolBox
+
+Ehrliche Einordnung, was bei dieser App geschützt werden kann und was nicht.
+Kurzfassung: **Dein Server, deine Daten und dein Admin-Passwort sind geschützt.
+Die EXE auf fremden PCs kann niemand vor Veränderung („Modden") bewahren – das
+geht bei keiner Client-App und ist auch nicht nötig, weil ein Modder nur seinen
+eigenen PC betrifft.**
+
+## Was NICHT möglich ist (technische Grenze, keine Faulheit)
+
+- **EXE un-moddbar machen.** Die `ToolBox.exe` läuft auf fremden Rechnern. Jeder
+  kann sie mit Standard-Werkzeugen (dnSpy, ILSpy) öffnen, lesen und verändern.
+  Obfuskation erschwert das nur, verhindert es nicht. Der Quellcode ist ohnehin
+  öffentlich auf GitHub. **Ein Modder schadet nur seiner eigenen Installation.**
+- **Den öffentlichen Supabase-Key geheim halten.** Er muss in der App stehen,
+  damit sie Statistik senden kann. Es ist bewusst ein *publishable* Key. Die
+  Sicherheit kommt aus den Server-Regeln (unten), nicht aus dem Verstecken.
+- **Verhindern, dass überhaupt jemand mit dem Key Daten schickt.** Möglich ist
+  nur, **Menge und Wirkung** zu begrenzen (siehe Server-Härtung).
+
+## Was geschützt IST
+
+### Admin-Bereich (im Programm)
+- Versteckter Reiter, nur mit **Strg+Umschalt+A** und dem **Dashboard-Passwort**.
+- Das Passwort steht **nicht** im Code. Es wird auf dem Supabase-Server geprüft.
+- Nach dem Freischalten wird es mit **Windows-DPAPI** verschlüsselt gespeichert
+  (`%APPDATA%\ToolBox\admin.key`). Lesbar **nur** mit demselben Windows-Konto auf
+  **demselben** PC. Kopiert jemand die Datei, ist sie auf einem anderen PC wertlos.
+- Falsches/abgelaufenes Passwort → der Reiter sperrt sich automatisch wieder.
+
+### Statistik-Daten (Supabase)
+- **Row Level Security** auf allen Tabellen, **kein** direkter Lese-/Schreibzugriff
+  mit dem öffentlichen Key. Erlaubt sind nur die geprüften Funktionen.
+- Funktionen laufen als `security definer` mit **festem `search_path`**
+  (verhindert das Unterschieben eigener Funktionen).
+- **Dashboard-Passwort** ist 20 Zeichen zufällig. Das ist der eigentliche Schutz
+  der Admin-Zahlen. Zusätzlich bremst der Server falsche Versuche um 0,4 s aus
+  (`supabase-security-v4.6.sql`), was automatisiertes Durchprobieren unattraktiv macht.
+
+### Server-Härtung `supabase-security-v4.6.sql` (einmal im SQL-Editor ausführen)
+- **Eingaben werden begrenzt:** Sprache/Design auf gültige Werte, Version/OS in
+  Länge und Zeichensatz (keine Steuerzeichen) – gegen Müll- und Trick-Daten.
+- **Spam-Schutz:** höchstens 30 Tool-Einträge und 10 neue Sitzungen je
+  Installation und Minute; „launches" lassen sich nicht hochzählen.
+- **Brute-Force-Bremse** auf das Dashboard-Passwort (0,4 s pro Fehlversuch).
+- Die Web-Oberfläche (`dashboard.html`) maskiert alle vom Server kommenden Texte
+  (`esc()`), damit manipulierte Einträge kein HTML einschleusen können.
+
+## Was du noch tun solltest
+- **Pro-IP-Ratenbegrenzung** gehört auf die Server-/Netzwerkebene. In Supabase:
+  *Project Settings → API* bzw. eine Edge Function / WAF davor. SQL allein kann
+  das nicht, weil die IP in der Datenbank-Funktion nicht zuverlässig vorliegt.
+- **Dashboard-Passwort geheim halten** und bei Verdacht in
+  `dashboard_config` neu setzen (alle Admin-Freischaltungen werden damit ungültig).
+- Bei Datenmüll: das auskommentierte Aufräum-Statement am Ende der Security-SQL.
+
+## Was bewusst offen bleibt (und harmlos ist)
+- Jemand kann mit dem öffentlichen Key **anonyme** Fake-Statistik senden. Folge:
+  evtl. zu hohe Zahlen – **kein** Zugriff auf echte Daten, **kein** fremder PC
+  betroffen. Die Mengen-Limits oben halten das klein.

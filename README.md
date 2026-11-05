@@ -87,6 +87,17 @@ Jede Aktion zeigt in der Kachel, **was sie bewirkt**. Fährst du mit der Maus da
 - **Anonyme Nutzungsstatistik:** Beim ersten Start fragt die ToolBox, ob sie senden darf. Gesendet werden nur eine zufällige Installations-ID, Programm- und Windows-Version, Sprache und Design sowie welche Tools benutzt werden. **Keine E-Mail, kein Passwort, keine Dateien.** Jederzeit abschaltbar unter Einstellungen.
 - **Update-Prüfung:** Beim Start fragt die ToolBox bei GitHub nach der neuesten Version. Dabei wird nichts über dich gesendet.
   Details: **[DATENSCHUTZ.md](DATENSCHUTZ.md)**
+- **Versteckter Admin-Reiter** *(ab v4.6, nur für den Betreiber)*: mit **Strg+Umschalt+A** und dem Dashboard-Passwort erscheint ein Reiter mit Live-Zahlen, Sitzungen und Top-Tools direkt im Programm. Das Passwort steht nicht im Code, es wird auf dem Server geprüft und per Windows-DPAPI verschlüsselt gespeichert.
+
+---
+
+## 🛡️ Sicherheit
+
+Ehrliche Einordnung in **[SICHERHEIT.md](SICHERHEIT.md)**. Kurz:
+
+- **Geschützt:** dein Server, deine Daten und dein Admin-Passwort (Row Level Security, feste `search_path`, 20-stelliges Zufallspasswort, Brute-Force-Bremse, Eingabe- und Spam-Limits).
+- **Nicht möglich (bei jeder Client-App so):** die EXE auf fremden PCs vor „Modden" schützen oder den öffentlichen Supabase-Key verstecken. Ein Modder betrifft nur seinen eigenen PC, nicht deinen Server.
+- **Server härten:** einmal **[`online/supabase-security-v4.6.sql`](online/supabase-security-v4.6.sql)** im Supabase SQL-Editor ausführen.
 
 ---
 
