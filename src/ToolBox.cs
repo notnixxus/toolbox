@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("4.4.0.0")]
+[assembly: System.Reflection.AssemblyVersion("4.5.0.0")]
 
 namespace ToolBox
 {
@@ -158,10 +158,29 @@ namespace ToolBox
             A("ck_per_s", " klicks/sek", " clicks/sec");
 
             // ---- Log ----
-            A("log_init", "[ OK ] toolbox v4.4 initialisiert  ::  6 kategorien geladen", "[ OK ] toolbox v4.4 initialized  ::  6 categories loaded");
+            A("log_init", "[ OK ] toolbox v4.5 initialisiert  ::  6 kategorien geladen", "[ OK ] toolbox v4.5 initialized  ::  6 categories loaded");
             A("log_st_on", "[ OK ] anonyme statistik: an", "[ OK ] anonymous statistics: on");
             A("log_st_off", "[ OK ] anonyme statistik: aus", "[ OK ] anonymous statistics: off");
             A("st_title", "STATISTIK", "STATISTICS");
+            A("up_title", "UPDATES", "UPDATES");
+            A("up_idle", "nicht geprüft", "not checked");
+            A("up_checking", "prüfe ...", "checking ...");
+            A("up_ok", "\u2713 aktuell", "\u2713 up to date");
+            A("up_new", "\u25B2 v{0} verfügbar", "\u25B2 v{0} available");
+            A("up_err", "github nicht erreichbar", "github unreachable");
+            A("up_dl", "download {0}%", "download {0}%");
+            A("up_btn_check", "PRÜFEN", "CHECK");
+            A("up_btn_install", "INSTALLIEREN", "INSTALL");
+            A("up_btn_open", "DOWNLOAD", "DOWNLOAD");
+            A("up_notice", "\u25B2 UPDATE v{0} VERFÜGBAR", "\u25B2 UPDATE v{0} AVAILABLE");
+            A("up_ask_title", "Update verfügbar", "Update available");
+            A("up_ask", "ToolBox v{0} ist verfügbar (du hast v{1}).\n\nJetzt herunterladen und installieren?\nDie ToolBox startet danach automatisch neu.", "ToolBox v{0} is available (you have v{1}).\n\nDownload and install now?\nToolBox will restart automatically afterwards.");
+            A("log_up_new", "[ !! ] update verfügbar: v{0}  ::  einstellungen -> updates", "[ !! ] update available: v{0}  ::  settings -> updates");
+            A("log_up_ok", "[ OK ] toolbox ist aktuell (v{0})", "[ OK ] toolbox is up to date (v{0})");
+            A("log_up_err", "[ -- ] update-prüfung fehlgeschlagen (keine verbindung)", "[ -- ] update check failed (no connection)");
+            A("log_up_dl", "[ .. ] lade v{0} herunter ...", "[ .. ] downloading v{0} ...");
+            A("log_up_fail", "[ !! ] update fehlgeschlagen: {0}", "[ !! ] update failed: {0}");
+            A("log_up_restart", "[ OK ] update geladen  ::  toolbox startet neu ...", "[ OK ] update downloaded  ::  toolbox restarting ...");
             A("st_on_desc", "Anonyme Nutzungsdaten werden gesendet (Online-Zähler).", "Anonymous usage data is sent (online counter).");
             A("st_off_desc", "Es werden keine Nutzungsdaten gesendet.", "No usage data is sent.");
             A("st_nocfg", "Kein Statistik-Server eingerichtet – es wird nichts gesendet.", "No statistics server set up – nothing is sent.");
@@ -295,7 +314,7 @@ namespace ToolBox
 
             // ---- Einstellungen ----
             A("pg_set_h", "einstellungen", "settings");
-            A("pg_set_hint", "konto, sprache und design  ::  wird für dein konto gespeichert", "account, language and theme  ::  saved to your account");
+            A("pg_set_hint", "konto, sprache, design und updates  ::  wird für dein konto gespeichert", "account, language, theme and updates  ::  saved to your account");
             A("acc", "KONTO", "ACCOUNT");
             A("acc_email", "e-mail   : ", "email    : ");
             A("acc_created", "erstellt : ", "created  : ");
@@ -996,6 +1015,7 @@ namespace ToolBox
     class HeaderPanel : Control
     {
         public string Creator = "";
+        public string Notice = "";
         public bool CursorOn = true;
         readonly Random rnd = new Random();
         readonly char[] glyphs = "0123456789ABCDEF<>/\\|=+*#$%&{}[]".ToCharArray();
@@ -1094,6 +1114,9 @@ namespace ToolBox
                 int on = Telemetry.Online;
                 string status = on >= 0 ? "\u25CF " + on + " USER ONLINE" : "\u25CF SYSTEM ONLINE";
                 g.DrawString(DateTime.Now.ToString("dd.MM.yyyy") + "   ::   " + status, infoFont, ab, ri, far);
+                if (!string.IsNullOrEmpty(Notice))
+                    using (SolidBrush wb = new SolidBrush(Theme.Warn))
+                        g.DrawString(Notice, infoFont, wb, new RectangleF(W - 600 * s, 22 * s, 420 * s, 20 * s), far);
             }
 
             int gh = (int)(10 * s);
@@ -1171,7 +1194,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "4.4";
+        public const string VERSION = "4.5";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -1311,6 +1334,140 @@ namespace ToolBox
                 catch { }
                 finally { if (onDone != null) onDone(); }
             });
+        }
+    }
+
+
+    // =====================================================================
+    //  Update-Prüfung (GitHub Releases) – v4.5
+    // =====================================================================
+    static class Updater
+    {
+        public const string REPO = "notanom4ly/toolbox";
+        public const string ASSET = "ToolBox.exe";
+
+        // 0 = noch nicht geprüft, 1 = prüft, 2 = aktuell, 3 = Update verfügbar, 4 = Fehler, 5 = lädt herunter
+        public static volatile int State;
+        public static string Latest = "", DownloadUrl = "", PageUrl = "";
+
+        static Version Parse(string tag)
+        {
+            Match m = Regex.Match(tag ?? "", @"(\d+)(?:\.(\d+))?(?:\.(\d+))?");
+            if (!m.Success) return new Version(0, 0);
+            return new Version(int.Parse(m.Groups[1].Value),
+                               m.Groups[2].Success ? int.Parse(m.Groups[2].Value) : 0,
+                               m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0);
+        }
+
+        public static bool IsNewer(string tag) { return Parse(tag) > Parse(Telemetry.VERSION); }
+
+        static string JStr(string json, string key)
+        {
+            Match m = Regex.Match(json, "\"" + Regex.Escape(key) + "\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+            return m.Success ? m.Groups[1].Value.Replace("\\/", "/") : "";
+        }
+
+        static WebClient Client()
+        {
+            WebClient wc = new WebClient();
+            wc.Headers[HttpRequestHeader.UserAgent] = "ToolBox-Updater/" + Telemetry.VERSION;
+            return wc;
+        }
+
+        // Prüft im Hintergrund; done wird im Hintergrund-Thread aufgerufen
+        public static void Check(Action done)
+        {
+            if (State == 1 || State == 5) return;
+            State = 1;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    string json;
+                    using (WebClient wc = Client())
+                    {
+                        wc.Encoding = Encoding.UTF8;
+                        wc.Headers[HttpRequestHeader.Accept] = "application/vnd.github+json";
+                        json = wc.DownloadString("https://api.github.com/repos/" + REPO + "/releases/latest");
+                    }
+                    string tag = JStr(json, "tag_name");
+                    string page = JStr(json, "html_url");
+                    string dl = "";
+                    foreach (Match m in Regex.Matches(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\""))
+                    {
+                        string u = m.Groups[1].Value.Replace("\\/", "/");
+                        if (u.EndsWith("/" + ASSET, StringComparison.OrdinalIgnoreCase)) { dl = u; break; }
+                    }
+                    if (tag == "") throw new Exception("no tag");
+                    Latest = tag.TrimStart('v', 'V');
+                    PageUrl = page != "" ? page : "https://github.com/" + REPO + "/releases/latest";
+                    DownloadUrl = dl;
+                    State = IsNewer(tag) ? 3 : 2;
+                }
+                catch { State = 4; }
+                if (done != null) try { done(); } catch { }
+            });
+        }
+
+        // Lädt die neue Version herunter; ok(pfad) oder fail(fehler) im Hintergrund-Thread
+        public static void Download(Action<int> progress, Action<string> ok, Action<string> fail)
+        {
+            if (State != 3 || DownloadUrl == "") { if (fail != null) fail("no download"); return; }
+            State = 5;
+            string target = Path.Combine(Path.GetTempPath(), "ToolBox_update_" + Latest + ".exe");
+            WebClient wc = Client();
+            wc.DownloadProgressChanged += delegate (object s, DownloadProgressChangedEventArgs e) { if (progress != null) progress(e.ProgressPercentage); };
+            wc.DownloadFileCompleted += delegate (object s, System.ComponentModel.AsyncCompletedEventArgs e)
+            {
+                wc.Dispose();
+                string err = null;
+                if (e.Error != null) err = e.Error.Message;
+                else if (e.Cancelled) err = "cancelled";
+                else
+                {
+                    try
+                    {
+                        FileInfo fi = new FileInfo(target);
+                        byte[] head = new byte[2];
+                        using (FileStream fs = fi.OpenRead()) fs.Read(head, 0, 2);
+                        if (fi.Length < 50000 || head[0] != 'M' || head[1] != 'Z') err = "invalid file";
+                    }
+                    catch (Exception ex) { err = ex.Message; }
+                }
+                if (err != null) { State = 3; try { File.Delete(target); } catch { } if (fail != null) fail(err); }
+                else if (ok != null) ok(target);
+            };
+            try { wc.DownloadFileAsync(new Uri(DownloadUrl), target); }
+            catch (Exception ex) { State = 3; wc.Dispose(); if (fail != null) fail(ex.Message); }
+        }
+
+        // Ersetzt die laufende EXE nach dem Beenden und startet die neue Version
+        public static bool Install(string newExe)
+        {
+            try
+            {
+                string cur = Application.ExecutablePath;
+                int pid = Process.GetCurrentProcess().Id;
+                string bat = Path.Combine(Path.GetTempPath(), "ToolBox_update.cmd");
+                string script =
+                    "@echo off\r\n" +
+                    ":wait\r\n" +
+                    "tasklist /FI \"PID eq " + pid + "\" 2>nul | find \"" + pid + "\" >nul && (timeout /t 1 /nobreak >nul & goto wait)\r\n" +
+                    "set n=0\r\n" +
+                    ":copy\r\n" +
+                    "copy /y \"" + newExe + "\" \"" + cur + "\" >nul 2>&1 || (set /a n+=1 & timeout /t 1 /nobreak >nul & if %n% lss 10 goto copy)\r\n" +
+                    "del \"" + newExe + "\" >nul 2>&1\r\n" +
+                    "start \"\" \"" + cur + "\"\r\n" +
+                    "del \"%~f0\"\r\n";
+                File.WriteAllText(bat, script, Encoding.Default);
+                ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", "/c \"" + bat + "\"");
+                psi.WindowStyle = ProcessWindowStyle.Hidden;
+                psi.CreateNoWindow = true;
+                psi.UseShellExecute = false;
+                Process.Start(psi);
+                return true;
+            }
+            catch { return false; }
         }
     }
 
@@ -1496,6 +1653,91 @@ namespace ToolBox
                 Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
             }
             SendHeartbeat();
+            CheckUpdates(false);
+        }
+
+        // =================================================================
+        //  Updates (v4.5)
+        // =================================================================
+        Label upStatus;
+        HackButton upButton;
+
+        void CheckUpdates(bool manual)
+        {
+            if (manual) RefreshUpdateCard();
+            Updater.Check(delegate
+            {
+                if (IsDisposed || !IsHandleCreated) return;
+                BeginInvoke((MethodInvoker)delegate
+                {
+                    if (Updater.State == 3)
+                    {
+                        Log(LF("log_up_new", Updater.Latest), K_ACC);
+                        if (header != null) { header.Notice = LF("up_notice", Updater.Latest); header.Invalidate(); }
+                    }
+                    else if (manual && Updater.State == 2) Log(LF("log_up_ok", Telemetry.VERSION), K_OK);
+                    else if (manual && Updater.State == 4) Log(L("log_up_err"), K_MUTED);
+                    RefreshUpdateCard();
+                });
+            });
+            if (manual) RefreshUpdateCard();
+        }
+
+        void RefreshUpdateCard()
+        {
+            if (upStatus == null || upStatus.IsDisposed) return;
+            int st = Updater.State;
+            upStatus.Text = "v" + Telemetry.VERSION + "  ::  " + (st == 1 ? L("up_checking") : st == 2 ? L("up_ok") : st == 3 ? LF("up_new", Updater.Latest)
+                          : st == 4 ? L("up_err") : st == 5 ? LF("up_dl", 0) : L("up_idle"));
+            upStatus.ForeColor = st == 2 ? Theme.Ok : (st == 3 || st == 5) ? Theme.Warn : Theme.Muted;
+            upButton.Text = st == 3 ? (Updater.DownloadUrl != "" ? L("up_btn_install") : L("up_btn_open")) : L("up_btn_check");
+            if (st == 3) upButton.SetPrimary(); else upButton.SetSecondary();
+            upButton.Enabled = st != 1 && st != 5;
+        }
+
+        void UpdateButtonClick()
+        {
+            if (Updater.State != 3) { CheckUpdates(true); return; }
+            if (Updater.DownloadUrl == "")
+            {
+                try { Process.Start(Updater.PageUrl); } catch { }
+                return;
+            }
+            DialogResult r = MessageBox.Show(this, LF("up_ask", Updater.Latest, Telemetry.VERSION), L("up_ask_title"),
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (r != DialogResult.Yes) return;
+            Log(LF("log_up_dl", Updater.Latest), K_MUTED);
+            int lastPct = -1;
+            Updater.Download(
+                delegate (int pct)
+                {
+                    if (pct == lastPct || IsDisposed) return;
+                    lastPct = pct;
+                    BeginInvoke((MethodInvoker)delegate { if (upStatus != null && !upStatus.IsDisposed) upStatus.Text = "v" + Telemetry.VERSION + "  ::  " + LF("up_dl", pct); });
+                },
+                delegate (string file)
+                {
+                    BeginInvoke((MethodInvoker)delegate
+                    {
+                        if (Updater.Install(file))
+                        {
+                            Log(L("log_up_restart"), K_OK);
+                            Application.DoEvents();
+                            Close();
+                        }
+                        else
+                        {
+                            Updater.State = 3;
+                            Log(LF("log_up_fail", "install"), K_ACC);
+                            RefreshUpdateCard();
+                        }
+                    });
+                },
+                delegate (string err)
+                {
+                    BeginInvoke((MethodInvoker)delegate { Log(LF("log_up_fail", err.ToLowerInvariant()), K_ACC); RefreshUpdateCard(); });
+                });
+            RefreshUpdateCard();
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -1598,6 +1840,7 @@ namespace ToolBox
 
             header = new HeaderPanel();
             header.Creator = CREATOR;
+            header.Notice = Updater.State == 3 || Updater.State == 5 ? LF("up_notice", Updater.Latest) : "";
             header.SetBounds(0, 0, 1000, 88);
             r.Controls.Add(header);
 
@@ -2665,15 +2908,15 @@ namespace ToolBox
             // Design
             Card des = new Card();
             des.Title = L("design");
-            des.SetBounds(24 + cw + 16, 86, cw, 236);
+            des.SetBounds(24 + cw + 16, 86, cw, 180);
             p.Controls.Add(des);
-            LblBox(des, L("design_desc"), 16, 50, cw - 32, 20, Theme.F(8.5f), Theme.Muted);
+            tip.SetToolTip(des, L("design_desc"));
             int sw = (cw - 32 - 12) / 2;
             for (int i = 0; i < Theme.Accents.Length; i++)
             {
                 int idx = i;
                 Swatch s = new Swatch(Theme.Accents[i], L("th" + i), i == Theme.Current);
-                s.SetBounds(16 + (i % 2) * (sw + 12), 76 + (i / 2) * 50, sw, 42);
+                s.SetBounds(16 + (i % 2) * (sw + 12), 52 + (i / 2) * 42, sw, 36);
                 s.Click += delegate { if (idx != Theme.Current) SetTheme(idx); };
                 des.Controls.Add(s);
             }
@@ -2681,7 +2924,7 @@ namespace ToolBox
             // Statistik
             Card st = new Card();
             st.Title = L("st_title");
-            st.SetBounds(24 + cw + 16, 332, cw, 134);
+            st.SetBounds(24 + cw + 16, 276, cw, 96);
             p.Controls.Add(st);
             bool on = Telemetry.Enabled;
             string desc = !Telemetry.Configured ? L("st_nocfg") : (on ? L("st_on_desc") : L("st_off_desc"));
@@ -2693,6 +2936,21 @@ namespace ToolBox
                 tg.Click += delegate { SetStats(!Telemetry.Enabled); };
                 st.Controls.Add(tg);
             }
+
+            // Updates
+            Card up = new Card();
+            up.Title = L("up_title");
+            up.SetBounds(24 + cw + 16, 382, cw, 84);
+            p.Controls.Add(up);
+            upStatus = LblBox(up, "", 16, 52, cw - 32 - 120, 20, Theme.FB(8.5f), Theme.Muted);
+            upStatus.AutoEllipsis = true;
+            upButton = new HackButton(L("up_btn_check"), false);
+            upButton.Font = Theme.FB(8.5f);
+            upButton.SetBounds(cw - 16 - 108, 46, 108, 28);
+            upButton.Click += delegate { UpdateButtonClick(); };
+            up.Controls.Add(upButton);
+            tip.SetToolTip(upButton, "$ GET api.github.com/repos/" + Updater.REPO + "/releases/latest");
+            RefreshUpdateCard();
             return p;
         }
 

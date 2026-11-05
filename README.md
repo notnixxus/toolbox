@@ -73,6 +73,7 @@ IP-Konfiguration · Öffentliche IP · Ping-Test · Traceroute · Aktive Verbind
 - **Sprache:** Deutsch / English
 - **6 Designfarben:** Blutrot, Matrix, Cyber-Blau, Neon-Lila, Amber, Eis
 - **Anonyme Statistik** an- und ausschalten
+- **Updates** *(neu in v4.5)*: Die ToolBox prüft beim Start, ob auf GitHub eine neue Version liegt, und zeigt oben **▲ UPDATE VERFÜGBAR**. Unter *Einstellungen → Updates* lädt **INSTALLIEREN** die neue `ToolBox.exe`, ersetzt die alte und startet neu. Ein Klick reicht.
 
 Jede Aktion zeigt in der Kachel, **was sie bewirkt**. Fährst du mit der Maus darüber, siehst du den genauen Befehl. Befehle laufen sichtbar in einem eigenen Terminal-Fenster. Alles, was etwas löscht oder zurücksetzt, fragt vorher nach.
 
@@ -84,6 +85,7 @@ Jede Aktion zeigt in der Kachel, **was sie bewirkt**. Fährst du mit der Maus da
 - **☑ Anmeldung merken:** Beim nächsten Start wirst du automatisch angemeldet. Das Anmelde-Token ist mit Windows-DPAPI verschlüsselt und funktioniert nur mit deinem Windows-Benutzer. „Abmelden“ löscht es wieder.
 - **Passwort vergessen?** Bei der Registrierung bekommst du einen **Wiederherstellungscode** (z. B. `K7QM-3XPA-9RTW-HD2C`). Damit setzt du auf dem Login-Bildschirm unter *„Passwort vergessen?“* ein neues Passwort. Unter *Einstellungen → Konto* kannst du dein Passwort ändern oder einen neuen Code erstellen.
 - **Anonyme Nutzungsstatistik:** Beim ersten Start fragt die ToolBox, ob sie senden darf. Gesendet werden nur eine zufällige Installations-ID, Programm- und Windows-Version, Sprache und Design sowie welche Tools benutzt werden. **Keine E-Mail, kein Passwort, keine Dateien.** Jederzeit abschaltbar unter Einstellungen.
+- **Update-Prüfung:** Beim Start fragt die ToolBox bei GitHub nach der neuesten Version. Dabei wird nichts über dich gesendet.
   Details: **[DATENSCHUTZ.md](DATENSCHUTZ.md)**
 
 ---
