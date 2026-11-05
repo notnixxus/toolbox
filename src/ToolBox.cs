@@ -118,6 +118,7 @@ namespace ToolBox
             A("nav_opt", "OPTIMIERUNG", "OPTIMIZE");
             A("nav_set", "EINSTELLUNGEN", "SETTINGS");
             A("nav_admin", "ADMIN", "ADMIN");
+            A("ad_nav_tip", "nur für den betreiber \u00b7 mit dashboard-passwort öffnen", "operator only \u00b7 open with the dashboard password");
             A("pg_ad_h", "admin", "admin");
             A("pg_ad_hint", "nur für dich  ::  live aus supabase", "only for you  ::  live from supabase");
             A("ad_unlock_t", "ADMIN FREISCHALTEN", "UNLOCK ADMIN");
@@ -1007,6 +1008,7 @@ namespace ToolBox
     class NavItem : Control
     {
         public string Index, Caption;
+        public bool Locked;
         bool active, hover;
 
         public NavItem(string index, string caption)
@@ -1041,6 +1043,17 @@ namespace ToolBox
                 if (active)
                     TextRenderer.DrawText(g, ">", f2, new Rectangle(0, 0, Width - (int)(16 * s), Height), Theme.Accent,
                         TextFormatFlags.VerticalCenter | TextFormatFlags.Right);
+                if (Locked)
+                {
+                    SmoothingMode sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
+                    float ps = 12 * s, px = Width - 22 * s - ps, py = (Height - ps) / 2f;
+                    Color lc = hover ? Theme.Text : Theme.Faint;
+                    using (Pen lp = new Pen(lc, Math.Max(1f, 1.4f * s)))
+                        g.DrawArc(lp, px + ps * 0.28f, py, ps * 0.44f, ps * 0.52f, 180, 180);
+                    using (SolidBrush lb = new SolidBrush(lc))
+                        g.FillRectangle(lb, px + ps * 0.1f, py + ps * 0.42f, ps * 0.8f, ps * 0.5f);
+                    g.SmoothingMode = sm;
+                }
             }
         }
     }
@@ -2870,16 +2883,20 @@ namespace ToolBox
 
             Lbl(side, L("nav"), 20, 22, Theme.FB(8.5f), Theme.Faint);
 
-            string[] names = AdminApi.Unlocked
-                ? new string[] { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_set"), L("nav_admin") }
-                : new string[] { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_set") };
+            string[] names = { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_set"), L("nav_admin") };
             navs = new NavItem[names.Length];
             for (int i = 0; i < names.Length; i++)
             {
                 int idx = i;
                 NavItem n = new NavItem((i + 1).ToString("00"), names[i]);
                 n.SetBounds(0, 48 + i * 48, 229, 46);
-                n.Click += delegate { ShowPage(idx); };
+                if (idx == ADMIN_PAGE)
+                {
+                    n.Locked = !AdminApi.Unlocked;
+                    n.Click += delegate { if (AdminApi.Unlocked) ShowPage(ADMIN_PAGE); else UnlockAdmin(); };
+                    tip.SetToolTip(n, L("ad_nav_tip"));
+                }
+                else n.Click += delegate { ShowPage(idx); };
                 side.Controls.Add(n);
                 navs[i] = n;
             }
@@ -2903,11 +2920,8 @@ namespace ToolBox
         void ShowPage(int index)
         {
             currentPage = index;
-            for (int i = 0; i < pages.Length; i++)
-            {
-                pages[i].Visible = i == index;
-                navs[i].Active = i == index;
-            }
+            for (int i = 0; i < navs.Length; i++) navs[i].Active = i == index;
+            for (int i = 0; i < pages.Length; i++) pages[i].Visible = i == index;
         }
 
         void BuildTerminal(Panel r)
