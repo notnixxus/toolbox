@@ -2985,7 +2985,7 @@ namespace ToolBox
         }
 
         // Fragt Passwortfelder ab; validate gibt null (ok) oder eine Fehlermeldung zurück
-        string[] Prompt(string title, string intro, string[] labels, string okText, Func<string[], string> validate)
+        string[] Prompt(string title, string intro, string[] labels, string okText, Func<string[], string> validate, bool mask = true)
         {
             int n = labels.Length;
             int h = 96 + n * 60 + 84;
@@ -2996,7 +2996,7 @@ namespace ToolBox
             for (int i = 0; i < n; i++)
             {
                 FieldLabel(d.Root, labels[i], 16, y);
-                tbs[i] = Input(d.Root, 16, y + 20, 388, true);
+                tbs[i] = Input(d.Root, 16, y + 20, 388, mask);
                 y += 60;
             }
             Label err = LblBox(d.Root, "", 16, y, 388, 20, Theme.F(9f), Theme.AccentHi);
@@ -3049,7 +3049,7 @@ namespace ToolBox
         void ChangeName()
         {
             string[] v = Prompt(L("chname"), L("chname_intro"), new string[] { L("f_name") }, L("chname_ok"),
-                delegate (string[] x) { string n = x[0].Trim(); return (n.Length < 2 || n.Length > 24) ? L("e_name") : null; });
+                delegate (string[] x) { string n = x[0].Trim(); return (n.Length < 2 || n.Length > 24) ? L("e_name") : null; }, false);
             if (v == null) return;
             user.Name = v[0].Trim();
             Telemetry.UserName = user.Name;
