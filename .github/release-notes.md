@@ -1,10 +1,9 @@
 ## ⬇️ ToolBox.exe herunterladen — siehe **Assets** unten.
 
-### Neu in v4.7
-- **Admin-Reiter pro Nutzer freischaltbar:** Der Reiter **[07] ADMIN** ist standardmäßig für niemanden sichtbar. Als Betreiber öffnest du ihn mit **Strg+Umschalt+A** + Dashboard-Passwort und schaltest unter **„Zugriff verwalten"** gezielt einzelne Nutzer frei (auch gerade online).
-- **Live-Admin im Programm:** Nutzer online, Installationen, aktiv heute, Downloads, Sitzungen (7 Tage), Top-Tools (30 Tage).
-- **Automatische Update-Prüfung** (seit v4.5) und **Server-Härtung** (Eingabe-Limits, Spam-Schutz, Brute-Force-Bremse).
+### Neu in v4.8
+- **Benutzername:** Bei der Registrierung wählst du jetzt einen Benutzernamen (2–24 Zeichen). Er erscheint im **Admin-Reiter** und im **Dashboard** statt der kryptischen ID — bei Sitzungen und unter „Zugriff verwalten".
+- Bestehende Konten können den Namen unter **Einstellungen → Konto → ÄNDERN** nachtragen.
 
-> **Vorher einmal in Supabase ausführen:** `online/supabase-security-v4.6.sql` und `online/supabase-admin-access-v4.7.sql` (SQL-Editor).
+> **WICHTIG – Reihenfolge:** Zuerst **`online/supabase-username-v4.8.sql`** im Supabase SQL-Editor ausführen, **dann** diese EXE verwenden. (Die App nutzt eine neue Server-Funktion; ohne das SQL werden keine Sitzungen gespeichert.)
 >
-> **SmartScreen-Warnung?** „Weitere Informationen" → „Trotzdem ausführen". Die EXE ist nicht signiert, der Quellcode liegt in `src/`.
+> **SmartScreen?** „Weitere Informationen" → „Trotzdem ausführen". Nicht signiert, Quellcode in `src/`.
