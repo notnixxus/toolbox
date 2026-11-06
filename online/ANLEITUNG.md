@@ -65,6 +65,11 @@ Führe **`supabase-admin-access-v4.7.sql`** im SQL-Editor aus. Danach kannst du 
 Programm (Reiter **ADMIN** → **Zugriff verwalten**) pro Nutzer festlegen, wer den
 Admin-Reiter sehen darf. Neue Nutzer stehen auf AUS.
 
+## 4d. Benutzername im Admin-Raster (ab v4.8)
+
+Führe **`supabase-username-v4.8.sql`** aus. Danach wählt man bei der Registrierung
+einen Benutzernamen, der im Admin-Reiter und im Dashboard statt der ID erscheint.
+
 ## 5. Dashboard öffnen
 
 1. **`dashboard.html`** im Browser öffnen (Doppelklick).

@@ -97,7 +97,7 @@ Ehrliche Einordnung in **[SICHERHEIT.md](SICHERHEIT.md)**. Kurz:
 
 - **Geschützt:** dein Server, deine Daten und dein Admin-Passwort (Row Level Security, feste `search_path`, 20-stelliges Zufallspasswort, Brute-Force-Bremse, Eingabe- und Spam-Limits).
 - **Nicht möglich (bei jeder Client-App so):** die EXE auf fremden PCs vor „Modden" schützen oder den öffentlichen Supabase-Key verstecken. Ein Modder betrifft nur seinen eigenen PC, nicht deinen Server.
-- **Server härten:** einmal **[`online/supabase-security-v4.6.sql`](online/supabase-security-v4.6.sql)** und **[`online/supabase-admin-access-v4.7.sql`](online/supabase-admin-access-v4.7.sql)** im Supabase SQL-Editor ausführen.
+- **Server härten:** einmal **[`online/supabase-security-v4.6.sql`](online/supabase-security-v4.6.sql)** und **[`online/supabase-admin-access-v4.7.sql`](online/supabase-admin-access-v4.7.sql)** und **[`online/supabase-username-v4.8.sql`](online/supabase-username-v4.8.sql)** im Supabase SQL-Editor ausführen.
 
 ---
 
