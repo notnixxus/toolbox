@@ -3102,7 +3102,7 @@ namespace ToolBox
         void BuildMain(Panel r)
         {
             AcceptButton = null;
-            footer.User = user.Email.Split('@')[0];
+            footer.User = string.IsNullOrEmpty(user.Name) ? user.Email.Split('@')[0] : user.Name;
             footer.Status = logLines.Count > 0 ? logLines[logLines.Count - 1].Key.Substring(10).ToLowerInvariant() : L("ready");
 
             List<Panel> pl = new List<Panel> { BuildToolsPage(), BuildSecurityPage(), BuildNetworkPage(), BuildSystemPage(), BuildOptimizePage(), BuildSettingsPage() };
@@ -3145,7 +3145,7 @@ namespace ToolBox
 
             int y = 492;
             Lbl(side, L("side_sys"), 20, y, Theme.FB(8.5f), Theme.Faint);
-            LblBox(side, "user  : " + user.Email, 20, y + 24, 200, 18, Theme.F(9f), Theme.Muted).AutoEllipsis = true;
+            LblBox(side, "user  : " + (string.IsNullOrEmpty(user.Name) ? user.Email : user.Name), 20, y + 24, 200, 18, Theme.F(9f), Theme.Muted).AutoEllipsis = true;
             LblBox(side, "host  : " + Environment.MachineName, 20, y + 44, 200, 18, Theme.F(9f), Theme.Muted).AutoEllipsis = true;
             Lbl(side, "admin :", 20, y + 64, Theme.F(9f), Theme.Muted);
             Lbl(side, IsAdmin() ? L("yes") : L("no"), 86, y + 64, Theme.FB(9f), IsAdmin() ? Theme.Ok : Color.FromArgb(235, 70, 70));
