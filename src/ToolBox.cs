@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("4.7.0.0")]
+[assembly: System.Reflection.AssemblyVersion("4.8.0.0")]
 
 namespace ToolBox
 {
@@ -155,7 +155,7 @@ namespace ToolBox
             A("ad_s_active", "7 t: {0}  ::  30 t: {1}", "7 d: {0}  ::  30 d: {1}");
             A("ad_s_dl", "tool-aufrufe 30 t: {0}", "tool uses 30 d: {0}");
             A("ad_sess", "SITZUNGEN  ::  7 TAGE", "SESSIONS  ::  7 DAYS");
-            A("ad_sess_head", "install   login          dauer  version tools", "install   login          time   version tools");
+            A("ad_sess_head", "name          login         dauer  version tools", "name          login         time   version tools");
             A("ad_no_sess", "noch keine sitzungen", "no sessions yet");
             A("ad_no_sess_fn", "sitzungs-funktion fehlt (supabase-update-v4.3.sql)", "session function missing (supabase-update-v4.3.sql)");
             A("ad_tools", "TOP TOOLS  ::  30 TAGE", "TOP TOOLS  ::  30 DAYS");
@@ -207,7 +207,7 @@ namespace ToolBox
             A("ck_per_s", " klicks/sek", " clicks/sec");
 
             // ---- Log ----
-            A("log_init", "[ OK ] toolbox v4.7 initialisiert  ::  6 kategorien geladen", "[ OK ] toolbox v4.7 initialized  ::  6 categories loaded");
+            A("log_init", "[ OK ] toolbox v4.8 initialisiert  ::  6 kategorien geladen", "[ OK ] toolbox v4.8 initialized  ::  6 categories loaded");
             A("log_st_on", "[ OK ] anonyme statistik: an", "[ OK ] anonymous statistics: on");
             A("log_st_off", "[ OK ] anonyme statistik: aus", "[ OK ] anonymous statistics: off");
             A("st_title", "STATISTIK", "STATISTICS");
@@ -236,7 +236,7 @@ namespace ToolBox
             A("st_on", "AN", "ON");
             A("st_off", "AUS", "OFF");
             A("consent_title", "Anonyme Statistik", "Anonymous statistics");
-            A("consent_text", "Darf die ToolBox anonyme Nutzungsstatistiken senden?\n\nGesendet werden nur:\n•  eine zufällige Installations-ID\n•  Programm- und Windows-Version\n•  Sprache und Design\n•  welche Tools benutzt werden\n•  Login- und Logout-Zeitpunkte (Sitzungen)\n\nKeine E-Mail, kein Passwort, keine Dateien.\nDu kannst das jederzeit unter Einstellungen ändern.",
+            A("consent_text", "Darf die ToolBox anonyme Nutzungsstatistiken senden?\n\nGesendet werden nur:\n•  eine zufällige Installations-ID\n•  dein frei gewählter Benutzername\n•  Programm- und Windows-Version\n•  Sprache und Design\n•  welche Tools benutzt werden\n•  Login- und Logout-Zeitpunkte (Sitzungen)\n\nKeine E-Mail, kein Passwort, keine Dateien.\nDu kannst das jederzeit unter Einstellungen ändern.",
                                   "May the ToolBox send anonymous usage statistics?\n\nOnly this is sent:\n•  a random installation ID\n•  program and Windows version\n•  language and theme\n•  which tools are used\n•  sign-in and sign-out times (sessions)\n\nNo email, no password, no files.\nYou can change this anytime in Settings.");
             A("log_admin_ok", "[ OK ] administratorrechte aktiv", "[ OK ] administrator rights active");
             A("log_admin_no", "[WARN] keine administratorrechte - sfc / dism / temp eingeschränkt", "[WARN] no administrator rights - sfc / dism / temp limited");
@@ -365,7 +365,14 @@ namespace ToolBox
             A("pg_set_h", "einstellungen", "settings");
             A("pg_set_hint", "konto, sprache, design und updates  ::  wird für dein konto gespeichert", "account, language, theme and updates  ::  saved to your account");
             A("acc", "KONTO", "ACCOUNT");
+            A("acc_name", "name     : ", "name     : ");
             A("acc_email", "e-mail   : ", "email    : ");
+            A("name_none", "(keiner)", "(none)");
+            A("name_edit", "ÄNDERN", "EDIT");
+            A("chname", "BENUTZERNAME ÄNDERN", "CHANGE USERNAME");
+            A("chname_intro", "Dieser Name erscheint im Admin-Raster (2–24 Zeichen).", "This name appears in the admin grid (2–24 characters).");
+            A("chname_ok", "SPEICHERN", "SAVE");
+            A("log_name", "[ OK ] benutzername geändert", "[ OK ] username changed");
             A("acc_created", "erstellt : ", "created  : ");
             A("acc_store", "speicher : lokal (dieser pc)", "storage  : local (this pc)");
             A("logout", "\u23FB  ABMELDEN", "\u23FB  SIGN OUT");
@@ -384,9 +391,10 @@ namespace ToolBox
             A("login_title", "LOGIN", "SIGN IN");
             A("reg_title", "KONTO ERSTELLEN", "CREATE ACCOUNT");
             A("login_sub", "Melde dich an, um die ToolBox zu nutzen.", "Sign in to use the ToolBox.");
-            A("reg_sub", "Lege ein Konto mit E-Mail und Passwort an.", "Create an account with email and password.");
+            A("reg_sub", "Lege ein Konto mit Benutzername, E-Mail und Passwort an.", "Create an account with username, email and password.");
             A("f_email", "E-MAIL", "EMAIL");
             A("f_pw", "PASSWORT", "PASSWORD");
+            A("f_name", "BENUTZERNAME", "USERNAME");
             A("f_pw2", "PASSWORT WIEDERHOLEN", "REPEAT PASSWORD");
             A("btn_login", "\u25B6  ANMELDEN", "\u25B6  SIGN IN");
             A("btn_reg", "\u25B6  KONTO ERSTELLEN", "\u25B6  CREATE ACCOUNT");
@@ -394,6 +402,7 @@ namespace ToolBox
             A("to_login", "Schon ein Konto?  Zur Anmeldung  →", "Already have an account?  Sign in  →");
             A("local_note", "Konto nur lokal auf diesem PC  ::  Passwort als sicherer Hash", "Account stored locally on this PC  ::  password as secure hash");
             A("e_email", "Bitte eine gültige E-Mail-Adresse eingeben.", "Please enter a valid email address.");
+            A("e_name", "Der Benutzername muss 2 bis 24 Zeichen lang sein.", "Username must be 2 to 24 characters long.");
             A("e_pw_len", "Das Passwort muss mindestens 8 Zeichen lang sein.", "Password must be at least 8 characters long.");
             A("e_pw_match", "Die Passwörter stimmen nicht überein.", "Passwords do not match.");
             A("e_exists", "Für diese E-Mail gibt es bereits ein Konto.", "An account with this email already exists.");
@@ -474,6 +483,7 @@ namespace ToolBox
         public long Created;
         public string RememberHash = "";        // SHA-256 des "Anmeldung merken"-Tokens
         public string RecSalt = "", RecHash = ""; // Wiederherstellungscode (PBKDF2)
+        public string Name = "";                 // frei gewählter Benutzername (fürs Admin-Raster)
     }
 
     static class Store
@@ -504,6 +514,7 @@ namespace ToolBox
                     long.TryParse(p[5], out a.Created);
                     if (p.Length > 6) a.RememberHash = p[6];
                     if (p.Length > 8) { a.RecSalt = p[7]; a.RecHash = p[8]; }
+                    if (p.Length > 9) a.Name = p[9];
                     list.Add(a);
                 }
             }
@@ -517,7 +528,8 @@ namespace ToolBox
             List<string> lines = new List<string>();
             foreach (Account a in list)
                 lines.Add(a.Email + "\t" + a.Salt + "\t" + a.Hash + "\t" + a.Lang + "\t" + a.Theme + "\t" + a.Created +
-                          "\t" + (a.RememberHash ?? "") + "\t" + (a.RecSalt ?? "") + "\t" + (a.RecHash ?? ""));
+                          "\t" + (a.RememberHash ?? "") + "\t" + (a.RecSalt ?? "") + "\t" + (a.RecHash ?? "") +
+                          "\t" + ((a.Name ?? "").Replace("\t", " ").Replace("\n", " ")));
             File.WriteAllLines(AccFile, lines.ToArray(), Encoding.UTF8);
         }
 
@@ -555,12 +567,13 @@ namespace ToolBox
                 return d.GetBytes(32);
         }
 
-        public static Account Create(string email, string pw, int lang, int theme)
+        public static Account Create(string email, string pw, int lang, int theme, string name)
         {
             byte[] salt = new byte[16];
             using (RNGCryptoServiceProvider rng = new RNGCryptoServiceProvider()) rng.GetBytes(salt);
             Account a = new Account();
             a.Email = email;
+            a.Name = (name ?? "").Trim();
             a.Salt = Convert.ToBase64String(salt);
             a.Hash = Convert.ToBase64String(Derive(pw, salt));
             a.Lang = lang; a.Theme = theme;
@@ -1255,7 +1268,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "4.7";
+        public const string VERSION = "4.8";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -1312,6 +1325,7 @@ namespace ToolBox
 
         // ---------- Sitzungen (ein Login = eine Sitzung, anonym) ----------
         public static string SessionId = "";
+        public static volatile string UserName = "";
         static volatile bool sessionStarted, sessionStarting;
 
         public static void NewSession()
@@ -1328,9 +1342,17 @@ namespace ToolBox
             string sid = SessionId;
             string body = "{\"p_id\":\"" + InstallId + "\",\"p_session\":\"" + sid + "\",\"p_version\":\"" + VERSION +
                           "\",\"p_os\":\"" + J(os) + "\",\"p_lang\":" + lang + ",\"p_theme\":" + theme +
-                          ",\"p_auto\":" + (auto ? "true" : "false") + ",\"p_admin\":" + (admin ? "true" : "false") + "}";
+                          ",\"p_auto\":" + (auto ? "true" : "false") + ",\"p_admin\":" + (admin ? "true" : "false") +
+                          ",\"p_name\":\"" + J(UserName) + "\"}";
             Post("session_start", body, delegate (string r) { if (sid == SessionId) sessionStarted = true; },
                  delegate { sessionStarting = false; });
+        }
+
+        // Benutzernamen sofort aktualisieren (nach "Benutzername ändern")
+        public static void SetName()
+        {
+            if (!Enabled || SessionId == "" || !sessionStarted) return;
+            Post("set_user_name", "{\"p_install\":\"" + InstallId + "\",\"p_session\":\"" + SessionId + "\",\"p_name\":\"" + J(UserName) + "\"}", null);
         }
 
         public static void SessionPing(int lang, int theme)
@@ -2152,6 +2174,7 @@ namespace ToolBox
                 if (it == null) continue;
                 string id = MiniJson.Str(MiniJson.Get(it, "id"));
                 string shortId = MiniJson.Str(MiniJson.Get(it, "short"));
+                string inm = MiniJson.Str(MiniJson.Get(it, "name"));
                 string ver = MiniJson.Str(MiniJson.Get(it, "version"));
                 bool online = MiniJson.Bool(MiniJson.Get(it, "online"));
                 bool[] allow = { MiniJson.Bool(MiniJson.Get(it, "allowed")) };
@@ -2161,7 +2184,7 @@ namespace ToolBox
                 row.BackColor = Theme.Surface;
                 list.Controls.Add(row);
                 Lbl(row, online ? "\u25CF" : "\u25CB", 10, 9, Theme.FB(9f), online ? Theme.Ok : Theme.Faint);
-                Lbl(row, shortId + "   v" + ver, 30, 9, Theme.F(9f), Theme.Text);
+                Lbl(row, (inm == "" ? shortId : inm) + "   v" + ver, 30, 9, Theme.FB(9f), Theme.Text);
                 Lbl(row, online ? L("acc_online") : L("acc_offline"), 240, 9, Theme.F(8.5f), online ? Theme.Ok : Theme.Muted);
 
                 HackButton tg = new HackButton(allow[0] ? L("on") : L("off"), allow[0]);
@@ -2339,7 +2362,9 @@ namespace ToolBox
                 if (tools != null) foreach (object t in tools) tl += (tl == "" ? "" : ", ") + ToolTitle(MiniJson.Str(MiniJson.Get(t, "name")));
                 adSessDot[i].Text = status == "online" ? "●" : (status == "lost" ? "○" : "●");
                 adSessDot[i].ForeColor = status == "online" ? Theme.Ok : (status == "lost" ? Theme.Warn : Theme.Faint);
-                adSessTxt[i].Text = MiniJson.Str(MiniJson.Get(s, "install")) + "  " + (day + "  " + start.ToString("HH:mm")).PadRight(15) +
+                string snm = MiniJson.Str(MiniJson.Get(s, "name"));
+                string who = snm == "" ? MiniJson.Str(MiniJson.Get(s, "install")) : (snm.Length > 12 ? snm.Substring(0, 12) : snm);
+                adSessTxt[i].Text = who.PadRight(13) + (day + " " + start.ToString("HH:mm")).PadRight(14) +
                     durTxt.PadLeft(5) + "  v" + MiniJson.Str(MiniJson.Get(s, "version")).PadRight(5) + (tl == "" ? "–" : tl);
                 adSessTxt[i].ForeColor = status == "online" ? Theme.Text : Theme.Muted;
             }
@@ -2728,7 +2753,7 @@ namespace ToolBox
             footer.Status = L("not_signed_in");
 
             int cw = 440;
-            int ch = authMode == 0 ? 400 : (authMode == 1 ? 456 : 480);
+            int ch = authMode == 0 ? 400 : (authMode == 1 ? 516 : 480);
             Card c = new Card();
             c.Title = authMode == 0 ? L("login_title") : (authMode == 1 ? L("reg_title") : L("forgot_title"));
             c.SetBounds((1000 - cw) / 2, 88 + (622 - ch) / 2, cw, ch);
@@ -2753,7 +2778,7 @@ namespace ToolBox
             TextBox tbEmail = Input(c, 16, 112, fw, false);
             tbEmail.Text = lastEmail;
 
-            TextBox tbCode = null, tbPw, tbPw2 = null;
+            TextBox tbCode = null, tbPw, tbPw2 = null, tbName = null;
             int y;
             if (authMode == 2)
             {
@@ -2766,17 +2791,21 @@ namespace ToolBox
                 tbPw2 = Input(c, 16, 292, fw, true);
                 y = 332;
             }
+            else if (authMode == 1)
+            {
+                FieldLabel(c, L("f_name"), 16, 152);
+                tbName = Input(c, 16, 172, fw, false);
+                FieldLabel(c, L("f_pw"), 16, 212);
+                tbPw = Input(c, 16, 232, fw, true);
+                FieldLabel(c, L("f_pw2"), 16, 272);
+                tbPw2 = Input(c, 16, 292, fw, true);
+                y = 332;
+            }
             else
             {
                 FieldLabel(c, L("f_pw"), 16, 152);
                 tbPw = Input(c, 16, 172, fw, true);
                 y = 212;
-                if (authMode == 1)
-                {
-                    FieldLabel(c, L("f_pw2"), 16, 212);
-                    tbPw2 = Input(c, 16, 232, fw, true);
-                    y = 272;
-                }
             }
 
             HackCheck remember = null;
@@ -2827,10 +2856,12 @@ namespace ToolBox
                     if (authMode == 1)
                     {
                         // ---- Registrieren ----
+                        string name = tbName.Text.Trim();
+                        if (name.Length < 2 || name.Length > 24) { err.Text = L("e_name"); return; }
                         if (pw.Length < 8) { err.Text = L("e_pw_len"); return; }
                         if (pw != tbPw2.Text) { err.Text = L("e_pw_match"); return; }
                         if (FindAccount(email) != null) { err.Text = L("e_exists"); return; }
-                        Account a = Store.Create(email, pw, I18n.Lang, Theme.Current);
+                        Account a = Store.Create(email, pw, I18n.Lang, Theme.Current, name);
                         string code = Store.NewRecoveryCode(a);
                         accounts.Add(a);
                         try { Store.Save(accounts); }
@@ -2885,6 +2916,7 @@ namespace ToolBox
         {
             Telemetry.SessionEnd(false);      // evtl. alte Sitzung beenden
             user = a;
+            Telemetry.UserName = a.Name ?? "";
             AdminApi.LoadFor(a.Email); AdminApi.Allowed = false;
             Telemetry.NewSession();
             sessionAuto = remember == null;
@@ -3012,6 +3044,19 @@ namespace ToolBox
             if (remembered) Store.IssueRemember(user);   // dieses Gerät bleibt angemeldet
             SaveAccountsQuiet();
             Log(L("log_pw_changed"), K_OK);
+        }
+
+        void ChangeName()
+        {
+            string[] v = Prompt(L("chname"), L("chname_intro"), new string[] { L("f_name") }, L("chname_ok"),
+                delegate (string[] x) { string n = x[0].Trim(); return (n.Length < 2 || n.Length > 24) ? L("e_name") : null; });
+            if (v == null) return;
+            user.Name = v[0].Trim();
+            Telemetry.UserName = user.Name;
+            SaveAccountsQuiet();
+            Telemetry.SetName();
+            Log(L("log_name"), K_OK);
+            BuildUi();
         }
 
         void NewRecoveryCode()
@@ -3595,25 +3640,33 @@ namespace ToolBox
             p.Controls.Add(acc);
             int half = (cw - 32 - 12) / 2;
             bool rem = Store.IsRemembered(user), hasCode = !string.IsNullOrEmpty(user.RecHash);
-            LblBox(acc, L("acc_email") + user.Email, 16, 52, cw - 32, 20, Theme.F(9.5f), Theme.Text).AutoEllipsis = true;
-            Lbl(acc, L("acc_created") + new DateTime(user.Created).ToString("dd.MM.yyyy  HH:mm"), 16, 74, Theme.F(9.5f), Theme.Muted);
-            Lbl(acc, L("acc_remember"), 16, 96, Theme.F(9.5f), Theme.Muted);
-            Lbl(acc, rem ? L("on") : L("off"), 104, 96, Theme.FB(9.5f), rem ? Theme.Ok : Theme.Muted);
-            Lbl(acc, L("acc_code"), 16, 118, Theme.F(9.5f), Theme.Muted);
-            Lbl(acc, hasCode ? L("code_yes") : L("code_no"), 104, 118, Theme.FB(9.5f), hasCode ? Theme.Ok : Theme.Warn);
+            bool hasName = !string.IsNullOrEmpty(user.Name);
+            Lbl(acc, L("acc_name"), 16, 52, Theme.F(9.5f), Theme.Muted);
+            LblBox(acc, hasName ? user.Name : L("name_none"), 92, 52, cw - 32 - 92 - 62, 20, Theme.FB(9.5f), hasName ? Theme.Text : Theme.Warn).AutoEllipsis = true;
+            HackButton chn = new HackButton(L("name_edit"), !hasName);
+            chn.Font = Theme.FB(8f);
+            chn.SetBounds(cw - 16 - 56, 50, 56, 22);
+            chn.Click += delegate { ChangeName(); };
+            acc.Controls.Add(chn);
+            LblBox(acc, L("acc_email") + user.Email, 16, 76, cw - 32, 20, Theme.F(9.5f), Theme.Text).AutoEllipsis = true;
+            Lbl(acc, L("acc_created") + new DateTime(user.Created).ToString("dd.MM.yyyy  HH:mm"), 16, 98, Theme.F(9.5f), Theme.Muted);
+            Lbl(acc, L("acc_remember"), 16, 120, Theme.F(9.5f), Theme.Muted);
+            Lbl(acc, rem ? L("on") : L("off"), 92, 120, Theme.FB(9.5f), rem ? Theme.Ok : Theme.Muted);
+            Lbl(acc, L("acc_code"), 180, 120, Theme.F(9.5f), Theme.Muted);
+            Lbl(acc, hasCode ? L("code_yes") : L("code_no"), 240, 120, Theme.FB(9.5f), hasCode ? Theme.Ok : Theme.Warn);
 
             HackButton cpw = new HackButton(L("chpw"), false);
             cpw.Font = Theme.FB(9f);
-            cpw.SetBounds(16, 146, half, 34);
+            cpw.SetBounds(16, 148, half, 34);
             cpw.Click += delegate { ChangePassword(); };
             acc.Controls.Add(cpw);
             HackButton nc = new HackButton(hasCode ? L("newcode_btn") : L("newcode_btn0"), !hasCode);
             nc.Font = Theme.FB(9f);
-            nc.SetBounds(16 + half + 12, 146, half, 34);
+            nc.SetBounds(16 + half + 12, 148, half, 34);
             nc.Click += delegate { NewRecoveryCode(); };
             acc.Controls.Add(nc);
             HackButton lo = new HackButton(L("logout"), false);
-            lo.SetBounds(16, 190, cw - 32, 34);
+            lo.SetBounds(16, 192, cw - 32, 34);
             lo.Click += delegate { SignOut(); };
             acc.Controls.Add(lo);
 

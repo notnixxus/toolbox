@@ -144,6 +144,7 @@
   .st.online { color: var(--text); } .st.online i { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
   .st.ended { color: var(--muted); } .st.ended i { background: var(--faint); }
   .st.lost { color: var(--muted); } .st.lost i { background: transparent; border: 1px solid var(--warn); }
+  .nm { color: var(--text); font-weight: 600; }
   .inst { color: var(--text); cursor: pointer; text-decoration: underline dotted var(--faint); }
   .inst:hover { color: var(--accent-hi); }
   .yes { color: var(--text); } .no { color: var(--faint); }
@@ -236,7 +237,7 @@
         <div class="tbl-wrap">
           <table class="sess">
             <thead><tr>
-              <th>status</th><th>installation</th><th>tag</th><th>login</th><th>logout / zuletzt</th><th>dauer</th>
+              <th>status</th><th>name</th><th>installation</th><th>tag</th><th>login</th><th>logout / zuletzt</th><th>dauer</th>
               <th>version</th><th>windows</th><th>sprache</th><th>design</th><th>auto-login</th><th>admin</th><th>tools in der sitzung</th>
             </tr></thead>
             <tbody id="sessRows"></tbody>
@@ -411,7 +412,7 @@
     tb.innerHTML = "";
     if (sessMissing) {
       ["aOnline", "aToday", "aRange", "aAvg"].forEach(function (id) { $(id).textContent = "–"; });
-      tb.innerHTML = '<tr><td colspan="13" class="empty">Die Sitzungs-Funktion fehlt noch in Supabase – bitte <b>supabase-update-v4.3.sql</b> im SQL Editor ausführen.</td></tr>';
+      tb.innerHTML = '<tr><td colspan="14" class="empty">Die Sitzungs-Funktion fehlt noch in Supabase – bitte <b>supabase-update-v4.3.sql</b> im SQL Editor ausführen.</td></tr>';
       return;
     }
     if (!lastSessions) return;
@@ -426,7 +427,7 @@
       return (aStatus === "all" || s.status === aStatus) && (!aSearch || s.install.indexOf(aSearch) === 0);
     });
     $("aCount").textContent = rows.length + " von " + (d.sessions || []).length + " sitzungen";
-    if (!rows.length) { tb.innerHTML = '<tr><td colspan="13" class="empty">keine sitzungen für diesen filter</td></tr>'; return; }
+    if (!rows.length) { tb.innerHTML = '<tr><td colspan="14" class="empty">keine sitzungen für diesen filter</td></tr>'; return; }
 
     rows.forEach(function (s) {
       var end = s.ended_at || s.last_seen;
@@ -436,6 +437,7 @@
       var stt = { online: 1, lost: 1, ended: 1 }[s.status] ? s.status : "ended";   // nur bekannte Werte ins HTML
       tr.innerHTML =
         '<td><span class="st ' + stt + '"><i></i>' + (STATUS[stt] || "?") + '</span></td>' +
+        '<td class="nm">' + esc(s.name || "–") + '</td>' +
         '<td><span class="inst" data-inst="' + esc(s.install) + '">' + esc(s.install) + '</span></td>' +
         '<td>' + dayLabel(s.started_at) + '</td>' +
         '<td>' + tm(s.started_at) + '</td>' +
@@ -460,6 +462,7 @@
     var now = Date.now(), list = [], st = ["online", "online", "online", "ended", "ended", "lost", "ended", "ended", "ended", "ended", "lost", "ended"];
     var toolKeys = ["mover", "clicker", "temp", "winget", "quick", "sfc", "pubip", "ping", "sysinfo"];
     var ids = ["79ab2a67", "c41e09d2", "5f2b7a10", "e9d03c44", "0b7c19fe", "a3f56e21", "d81c2b07"];
+    var dn = ["Boss", "Max", "Lena", "Jonas", "Mia", "Tim", "Anna"];
     for (var i = 0; i < Math.min(12 + days * 2, 40); i++) {
       var status = st[i % st.length];
       var start = now - (i * 2.7 + Math.random()) * 3600000 * (days > 1 ? 1.8 : 0.6) - 60000 * (5 + i * 7);
@@ -467,7 +470,7 @@
       var end = status === "online" ? now - 20000 : start + (6 + (i * 17) % 140) * 60000;
       var tl = [], n = (i * 3) % 4;
       for (var j = 0; j < n; j++) tl.push({ name: toolKeys[(i + j * 2) % toolKeys.length], count: 1 + ((i + j) % 3) });
-      list.push({ id: "s" + i, install: ids[i % ids.length], started_at: new Date(start).toISOString(),
+      list.push({ id: "s" + i, install: ids[i % ids.length], name: dn[i % dn.length], started_at: new Date(start).toISOString(),
         last_seen: new Date(end).toISOString(), ended_at: status === "ended" ? new Date(end).toISOString() : null,
         version: i % 5 === 4 ? "4.2" : "4.3", os: i % 4 === 3 ? "Windows 10 Pro (19045)" : "Windows 11 Pro (26200)",
         lang: i % 4 === 2 ? 1 : 0, theme: i % 6, auto_login: i % 3 !== 1, is_admin: i % 5 !== 3, status: status,
@@ -498,7 +501,7 @@
     var rows = all.filter(function (s) {
       if (acFilter === "online" && !s.online) return false;
       if (acFilter === "allowed" && !s.allowed) return false;
-      if (acSearch && (s.short || "").toLowerCase().indexOf(acSearch) < 0) return false;
+      if (acSearch && ((s.short || "") + " " + (s.name || "")).toLowerCase().indexOf(acSearch) < 0) return false;
       return true;
     });
     $("acCount").textContent = rows.length + " / " + all.length;
@@ -509,9 +512,10 @@
       var last = s.last_seen ? new Date(s.last_seen) : null;
       var sub = s.online ? "online" : (last ? "zuletzt " + last.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "\u2013");
       var os = (s.os || "").replace(/^Microsoft /, "");
+      var who = s.name ? esc(s.name) : esc(s.short || "?");
       row.innerHTML = '<span class="st ' + stt + '"><i></i></span>' +
-        '<div class="acc-info"><div class="acc-id">' + esc(s.short || "?") + '  \u00b7  v' + esc(s.version || "?") + '</div>' +
-        '<div class="acc-sub">' + esc(sub) + (os ? '  \u00b7  ' + esc(os) : '') + '</div></div>';
+        '<div class="acc-info"><div class="acc-id">' + who + '  \u00b7  v' + esc(s.version || "?") + '</div>' +
+        '<div class="acc-sub">' + (s.name ? esc(s.short || "") + '  \u00b7  ' : '') + esc(sub) + (os ? '  \u00b7  ' + esc(os) : '') + '</div></div>';
       var btn = document.createElement("button");
       applyTg(btn, s.allowed);
       btn.addEventListener("click", function () { toggleAccess(s, btn); });
@@ -534,7 +538,8 @@
 
   function demoAccess() {
     var out = [];
-    for (var i = 0; i < 8; i++) out.push({ id: "demo-" + i, short: ("7f3a" + i + "b21c").slice(0, 8), version: "4." + (4 + i % 3), os: "Windows 11 Pro", last_seen: new Date(Date.now() - i * 5400000).toISOString(), online: i < 2, allowed: i % 3 === 0 });
+    var dnames = ["Boss", "Max", "Lena", "Jonas", "Mia", "Tim", "Anna", "Finn"];
+    for (var i = 0; i < 8; i++) out.push({ id: "demo-" + i, short: ("7f3a" + i + "b21c").slice(0, 8), name: dnames[i], version: "4." + (4 + i % 3), os: "Windows 11 Pro", last_seen: new Date(Date.now() - i * 5400000).toISOString(), online: i < 2, allowed: i % 3 === 0 });
     return out;
   }
 
