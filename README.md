@@ -68,7 +68,10 @@ IP-Konfiguration · Öffentliche IP · Ping-Test · Traceroute · Aktive Verbind
 
 > WinUtil ist ein Tool eines Drittanbieters (Chris Titus Tech). Es wird bei jedem Start aus dem Internet geladen und kann Windows tiefgreifend verändern.
 
-### `[06]` Einstellungen
+### `[06]` Tastatur
+| **Tastatur-Sperre** | sperrt alle Tasteneingaben zum Reinigen der Tastatur (Maus bleibt aktiv). Entsperren per Mausklick, automatischer Zeit oder `Strg+Alt+Entf`. |
+
+### `[07]` Einstellungen
 - **Lokales Konto** mit E-Mail und Passwort, *Anmeldung merken*, Passwort ändern und zurücksetzen per Wiederherstellungscode
 - **Sprache:** Deutsch / English
 - **6 Designfarben:** Blutrot, Matrix, Cyber-Blau, Neon-Lila, Amber, Eis

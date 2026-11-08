@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("4.8.0.0")]
+[assembly: System.Reflection.AssemblyVersion("4.9.0.0")]
 
 namespace ToolBox
 {
@@ -116,7 +116,25 @@ namespace ToolBox
             A("nav_net", "NETZWERK", "NETWORK");
             A("nav_sys", "SYSTEM", "SYSTEM");
             A("nav_opt", "OPTIMIERUNG", "OPTIMIZE");
+            A("nav_kbd", "TASTATUR", "KEYBOARD");
             A("nav_set", "EINSTELLUNGEN", "SETTINGS");
+            A("pg_kbd_h", "tastatur", "keyboard");
+            A("pg_kbd_hint", "tastatur sperren zum reinigen  ::  entsperren per maus oder strg+alt+entf", "lock the keyboard for cleaning  ::  unlock with mouse or ctrl+alt+del");
+            A("kbd_title", "TASTATUR-SPERRE", "KEYBOARD LOCK");
+            A("kbd_desc", "Sperrt alle Tasteneingaben, damit du die Tastatur abwischen kannst, ohne etwas auszulösen. Die Maus bleibt aktiv.", "Blocks all key input so you can wipe the keyboard without triggering anything. The mouse stays active.");
+            A("kbd_seconds", "automatisch entsperren nach (sekunden)", "auto-unlock after (seconds)");
+            A("kbd_lock", "TASTATUR SPERREN", "LOCK KEYBOARD");
+            A("kbd_unlock", "TASTATUR ENTSPERREN", "UNLOCK KEYBOARD");
+            A("kbd_locked", "\u25CF GESPERRT", "\u25CF LOCKED");
+            A("kbd_ready", "\u25CF BEREIT", "\u25CF READY");
+            A("kbd_remain", "automatische entsperrung in {0} s", "auto-unlock in {0} s");
+            A("kbd_safe", "Zum Entsperren den Knopf anklicken (Maus) oder Strg+Alt+Entf drücken.", "To unlock, click the button (mouse) or press Ctrl+Alt+Del.");
+            A("kbd_info_t", "SICHERHEIT", "SAFETY");
+            A("kbd_info", "So funktioniert es:\n\n\u2022  Sperren blockiert alle Tasten – die Maus bleibt aktiv.\n\u2022  Entsperren: den Knopf anklicken (Maus) oder Strg+Alt+Entf.\n\u2022  Nach Ablauf der eingestellten Zeit wird automatisch entsperrt.\n\u2022  Beim Schließen der ToolBox wird die Sperre sofort aufgehoben.\n\nStrg+Alt+Entf kann Windows nie blockieren – das ist immer dein Notausgang.", "How it works:\n\n\u2022  Locking blocks all keys – the mouse stays active.\n\u2022  Unlock: click the button (mouse) or press Ctrl+Alt+Del.\n\u2022  After the set time it unlocks automatically.\n\u2022  Closing ToolBox lifts the lock immediately.\n\nWindows can never block Ctrl+Alt+Del – that is always your way out.");
+            A("log_kbd_on", "[ !! ] tastatur gesperrt  ::  auto-entsperrung in {0}s", "[ !! ] keyboard locked  ::  auto-unlock in {0}s");
+            A("log_kbd_off", "[ OK ] tastatur entsperrt", "[ OK ] keyboard unlocked");
+            A("log_kbd_auto", "[ OK ] tastatur automatisch entsperrt", "[ OK ] keyboard auto-unlocked");
+            A("log_kbd_fail", "[ !! ] tastatur-sperre fehlgeschlagen", "[ !! ] keyboard lock failed");
             A("nav_admin", "ADMIN", "ADMIN");
             A("ad_nav_tip", "live-statistik \u00b7 für freigeschaltete nutzer", "live stats \u00b7 for enabled users");
             A("ad_manage", "ZUGRIFF VERWALTEN", "MANAGE ACCESS");
@@ -207,7 +225,7 @@ namespace ToolBox
             A("ck_per_s", " klicks/sek", " clicks/sec");
 
             // ---- Log ----
-            A("log_init", "[ OK ] toolbox v4.8 initialisiert  ::  6 kategorien geladen", "[ OK ] toolbox v4.8 initialized  ::  6 categories loaded");
+            A("log_init", "[ OK ] toolbox v4.9 initialisiert  ::  7 kategorien geladen", "[ OK ] toolbox v4.9 initialized  ::  7 categories loaded");
             A("log_st_on", "[ OK ] anonyme statistik: an", "[ OK ] anonymous statistics: on");
             A("log_st_off", "[ OK ] anonyme statistik: aus", "[ OK ] anonymous statistics: off");
             A("st_title", "STATISTIK", "STATISTICS");
@@ -1268,7 +1286,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "4.8";
+        public const string VERSION = "4.9";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -1882,6 +1900,12 @@ namespace ToolBox
         [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
         [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MEMSTAT m);
         [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
+        [DllImport("user32.dll")] static extern IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
+        [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr hhk);
+        [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto)] static extern IntPtr GetModuleHandle(string lpModuleName);
+        delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
+        const int WH_KEYBOARD_LL = 13;
 
         [StructLayout(LayoutKind.Sequential)]
         struct MEMSTAT
@@ -1925,6 +1949,16 @@ namespace ToolBox
         NumericUpDown mvInterval;
         ComboBox mvMode;
         HackButton mvButton;
+
+        // Tastatur-Sperre (zum Reinigen)
+        IntPtr kbHook = IntPtr.Zero;
+        LowLevelKeyboardProc kbProc;   // als Feld halten -> wird nicht vom GC eingesammelt
+        bool kbLocked;
+        Timer kbTimer = new Timer();
+        int kbRemain;
+        NumericUpDown kbSeconds;
+        HackButton kbButton;
+        Label kbBadge, kbCountdown;
         Label mvBadge, mvStats1, mvStats2;
         int mvCount;
         string mvLast = "--";
@@ -1972,6 +2006,7 @@ namespace ToolBox
 
             moverTimer.Tick += MoverTick;
             clickTimer.Tick += ClickTick;
+            kbTimer.Tick += KbTick;
             anim.Interval = 80;
             anim.Tick += AnimTick;
 
@@ -2054,7 +2089,7 @@ namespace ToolBox
         // =================================================================
         //  Admin-Reiter (v4.6) – versteckt, freischalten mit Strg+Umschalt+A
         // =================================================================
-        const int ADMIN_PAGE = 6;
+        const int ADMIN_PAGE = 7;
         bool AdminVisible { get { return AdminApi.Allowed || AdminApi.Unlocked; } }
         Label adStatus;
         Label[] adBig = new Label[4], adSub = new Label[4];
@@ -2472,6 +2507,8 @@ namespace ToolBox
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             anim.Stop(); moverTimer.Stop(); clickTimer.Stop();
+            kbTimer.Stop();
+            if (kbHook != IntPtr.Zero) { UnhookWindowsHookEx(kbHook); kbHook = IntPtr.Zero; }   // Tastatur nie gesperrt zurücklassen
             Telemetry.SessionEnd(true);   // Sitzung beim Schließen sauber beenden
             UnregisterHotKey(Handle, HK_MOVER);
             UnregisterHotKey(Handle, HK_CLICKER);
@@ -3105,7 +3142,7 @@ namespace ToolBox
             footer.User = string.IsNullOrEmpty(user.Name) ? user.Email.Split('@')[0] : user.Name;
             footer.Status = logLines.Count > 0 ? logLines[logLines.Count - 1].Key.Substring(10).ToLowerInvariant() : L("ready");
 
-            List<Panel> pl = new List<Panel> { BuildToolsPage(), BuildSecurityPage(), BuildNetworkPage(), BuildSystemPage(), BuildOptimizePage(), BuildSettingsPage() };
+            List<Panel> pl = new List<Panel> { BuildToolsPage(), BuildSecurityPage(), BuildNetworkPage(), BuildSystemPage(), BuildOptimizePage(), BuildKeyboardPage(), BuildSettingsPage() };
             adStatus = null;
             if (AdminVisible) pl.Add(BuildAdminPage());
             pages = pl.ToArray();
@@ -3124,7 +3161,7 @@ namespace ToolBox
 
             Lbl(side, L("nav"), 20, 22, Theme.FB(8.5f), Theme.Faint);
 
-            List<string> nm = new List<string> { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_set") };
+            List<string> nm = new List<string> { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_kbd"), L("nav_set") };
             if (AdminVisible) nm.Add(L("nav_admin"));
             string[] names = nm.ToArray();
             navs = new NavItem[names.Length];
@@ -3257,6 +3294,96 @@ namespace ToolBox
             ckStats2 = Lbl(ck, "", 16, 306, Theme.F(9f), Theme.Muted);
             UpdateClickerUi();
 
+            return p;
+        }
+
+        // =================================================================
+        //  Tastatur-Sperre (zum Reinigen) – Maus bleibt aktiv
+        // =================================================================
+        IntPtr KbHookProc(int nCode, IntPtr wParam, IntPtr lParam)
+        {
+            if (nCode >= 0 && kbLocked) return (IntPtr)1;   // alle Tasten schlucken
+            return CallNextHookEx(kbHook, nCode, wParam, lParam);
+        }
+
+        void ToggleKeyboard()
+        {
+            if (kbLocked) UnlockKeyboard(false);
+            else LockKeyboard();
+        }
+
+        void LockKeyboard()
+        {
+            if (kbLocked) return;
+            if (kbProc == null) kbProc = KbHookProc;   // einmalig, als Feld gehalten
+            kbHook = SetWindowsHookEx(WH_KEYBOARD_LL, kbProc, GetModuleHandle(null), 0);
+            if (kbHook == IntPtr.Zero) { Log(L("log_kbd_fail"), K_ACC); return; }
+            kbLocked = true;
+            kbRemain = kbSeconds != null ? (int)kbSeconds.Value : 60;
+            kbTimer.Interval = 1000;
+            kbTimer.Start();
+            Log(LF("log_kbd_on", kbRemain), K_ACC);
+            UpdateKeyboardUi();
+        }
+
+        void UnlockKeyboard(bool auto)
+        {
+            kbTimer.Stop();
+            if (kbHook != IntPtr.Zero) { UnhookWindowsHookEx(kbHook); kbHook = IntPtr.Zero; }
+            if (kbLocked) Log(L(auto ? "log_kbd_auto" : "log_kbd_off"), K_OK);
+            kbLocked = false;
+            UpdateKeyboardUi();
+        }
+
+        void KbTick(object sender, EventArgs e)
+        {
+            kbRemain--;
+            if (kbRemain <= 0) { UnlockKeyboard(true); return; }
+            UpdateKeyboardUi();
+        }
+
+        void UpdateKeyboardUi()
+        {
+            if (kbButton == null || kbButton.IsDisposed) return;
+            kbButton.Text = kbLocked ? "\u25A0  " + L("kbd_unlock") : "\u25B6  " + L("kbd_lock");
+            if (kbLocked) kbButton.SetRunning(); else kbButton.SetPrimary();
+            if (kbBadge != null && !kbBadge.IsDisposed)
+            {
+                kbBadge.Text = kbLocked ? L("kbd_locked") : L("kbd_ready");
+                kbBadge.ForeColor = kbLocked ? Theme.Accent : Theme.Ok;
+            }
+            if (kbCountdown != null && !kbCountdown.IsDisposed)
+                kbCountdown.Text = kbLocked ? LF("kbd_remain", kbRemain) : "";
+            if (kbSeconds != null && !kbSeconds.IsDisposed) kbSeconds.Enabled = !kbLocked;
+        }
+
+        Panel BuildKeyboardPage()
+        {
+            Panel p = NewPage(L("pg_kbd_h"), L("pg_kbd_hint"));
+            int cw = 353;
+
+            Card c = new Card();
+            c.Title = L("kbd_title");
+            c.SetBounds(24, 90, cw, 350);
+            p.Controls.Add(c);
+            kbBadge = Badge(c, cw);
+            LblBox(c, L("kbd_desc"), 16, 50, cw - 32, 54, Theme.F(8.5f), Theme.Muted);
+            FieldLabel(c, L("kbd_seconds"), 16, 112);
+            int secVal = kbSeconds != null ? (int)kbSeconds.Value : 60;
+            kbSeconds = Num(c, 16, 132, cw - 32, 5, 600, secVal);
+            kbButton = new HackButton("", true);
+            kbButton.SetBounds(16, 186, cw - 32, 44);
+            kbButton.Click += delegate { ToggleKeyboard(); };
+            c.Controls.Add(kbButton);
+            kbCountdown = Lbl(c, "", 16, 244, Theme.FB(11f), Theme.Accent);
+            LblBox(c, L("kbd_safe"), 16, 278, cw - 32, 54, Theme.F(8f), Theme.Faint);
+            UpdateKeyboardUi();
+
+            Card info = new Card();
+            info.Title = L("kbd_info_t");
+            info.SetBounds(24 + cw + 16, 90, cw, 350);
+            p.Controls.Add(info);
+            LblBox(info, L("kbd_info"), 16, 52, cw - 32, 288, Theme.F(9f), Theme.Muted);
             return p;
         }
 
