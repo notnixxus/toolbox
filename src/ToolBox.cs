@@ -116,9 +116,9 @@ namespace ToolBox
             A("nav_net", "NETZWERK", "NETWORK");
             A("nav_sys", "SYSTEM", "SYSTEM");
             A("nav_opt", "OPTIMIERUNG", "OPTIMIZE");
-            A("nav_kbd", "TASTATUR", "KEYBOARD");
+            A("nav_kbd", "TASTATUR SPERRE", "KEYBOARD LOCK");
             A("nav_set", "EINSTELLUNGEN", "SETTINGS");
-            A("pg_kbd_h", "tastatur", "keyboard");
+            A("pg_kbd_h", "tastatur sperre", "keyboard lock");
             A("pg_kbd_hint", "tastatur sperren zum reinigen  ::  entsperren per maus oder strg+alt+entf", "lock the keyboard for cleaning  ::  unlock with mouse or ctrl+alt+del");
             A("kbd_title", "TASTATUR-SPERRE", "KEYBOARD LOCK");
             A("kbd_desc", "Sperrt alle Tasteneingaben, damit du die Tastatur abwischen kannst, ohne etwas auszulösen. Die Maus bleibt aktiv.", "Blocks all key input so you can wipe the keyboard without triggering anything. The mouse stays active.");
