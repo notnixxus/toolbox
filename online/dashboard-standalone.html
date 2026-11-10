@@ -508,15 +508,16 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   }
 
   function loadDownloads() {
-    if (demo) { downloads = { total: 1284, releases: 6 }; setAppVersion("v4.9"); renderDownloads(); return; }
+    if (demo) { downloads = { total: 1284, releases: 6 }; setAppVersion("v5.0"); renderDownloads(); return; }
     if (!cfg || !cfg.repo) { downloads = null; renderDownloads(); return; }
     fetch("https://api.github.com/repos/" + cfg.repo + "/releases?per_page=100")
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (rel) {
+        var app = rel.filter(function (x) { return !/^dashboard/i.test(x.tag_name || ""); });
         var total = 0;
-        rel.forEach(function (x) { (x.assets || []).forEach(function (a) { total += a.download_count || 0; }); });
-        downloads = { total: total, releases: rel.length };
-        setAppVersion(rel.length ? (rel[0].tag_name || rel[0].name || "") : "");
+        app.forEach(function (x) { (x.assets || []).forEach(function (a) { total += a.download_count || 0; }); });
+        downloads = { total: total, releases: app.length };
+        setAppVersion(app.length ? (app[0].tag_name || app[0].name || "") : "");
         renderDownloads();
       })
       .catch(function () { downloads = { error: true }; renderDownloads(); });
