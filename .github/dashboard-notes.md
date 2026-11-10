@@ -5,6 +5,7 @@ Dies ist die **Web-Version** zum Ansehen der Statistik und zum Freischalten von 
 ### Enthalten
 - Live-Statistik, Admin-Sitzungen, Freischaltung pro Nutzer
 - Reiter **TOOLS**: öffentliche IP, Geräte-Info, Passwort-Generator, QR-Code
+- **Datei → QR**: Datei vom Handy wählen → Upload → QR-Code. Wer scannt, lädt die Datei (ohne E-Mail). Dafür einmal `online/supabase-share-v4.9.sql` in Supabase ausführen.
 - Handytauglich (Sitzungen als Karten), als Startbildschirm-App installierbar
 
 ### So nutzt du es
