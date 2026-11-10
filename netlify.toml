@@ -4,20 +4,16 @@
 # verbinden. Danach wird bei JEDEM Push die Handy-Version automatisch
 # aktualisiert – kein manuelles Hochladen mehr nötig.
 #
-# Netlify kopiert dabei die fertige Single-File-Version zu index.html
-# und veröffentlicht sie als Startseite.
+# Netlify legt beim Bauen einen eigenen Ordner "site" an und kopiert NUR die
+# fertige Single-File-Version als index.html hinein. Dadurch wird ausschließlich
+# die Handy-Seite veröffentlicht – der restliche Quellcode (src/, *.sql usw.)
+# bleibt privat und ist über die Web-Adresse NICHT erreichbar.
 
 [build]
-  publish = "."
-  command = "cp online/dashboard-standalone.html index.html"
+  publish = "site"
+  command = "mkdir -p site && cp online/dashboard-standalone.html site/index.html"
 
-# Saubere Standard-Startseite
-[[redirects]]
-  from = "/"
-  to = "/index.html"
-  status = 200
-
-# Sicherheits-Header
+# Sicherheits-Header für alle Seiten
 [[headers]]
   for = "/*"
   [headers.values]
