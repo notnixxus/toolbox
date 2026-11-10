@@ -83,7 +83,7 @@ IP-Konfiguration · Öffentliche IP · Ping-Test · Traceroute · Aktive Verbind
 | **Werbe-ID aus** | Werbe-ID des Kontos deaktivieren |
 | **Bildschirm sperren** | PC sofort sperren |
 
-### `[06]` Tastatur Sperre
+### `[06]` Maus & Tastatur Sperre
 | **Tastatur-Sperre** | sperrt alle Tasteneingaben zum Reinigen der Tastatur (Maus bleibt aktiv). Entsperren per Mausklick, automatischer Zeit oder `Strg+Alt+Entf`. |
 | **Maus-Sperre** | sperrt die Maus zum Reinigen (Tastatur bleibt aktiv). Entsperren per `Strg+Umschalt+M`, Zeit oder `Strg+Alt+Entf`. |
 
