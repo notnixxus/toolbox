@@ -1,0 +1,37 @@
+# Veröffentlicht das Handy-/Web-Dashboard als EIGENES Release (getrennt von der PC-App).
+# Start: "Actions" -> "Release Dashboard" -> "Run workflow" (Tag z. B. dashboard-v4.9).
+name: Release Dashboard
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release-Tag (z. B. dashboard-v4.9)'
+        required: true
+        default: 'dashboard-v4.9'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dashboard als index.html bereitstellen
+        run: cp online/dashboard-standalone.html index.html
+
+      - name: Release erstellen / Datei hochladen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" index.html --clobber
+          else
+            gh release create "$TAG" index.html --target "$GITHUB_SHA" \
+              --title "ToolBox Dashboard — Handy/Web-Version" \
+              --notes-file .github/dashboard-notes.md
+          fi
