@@ -2808,6 +2808,21 @@ namespace ToolBox
         {
             int gap = 10, totalW = 722;
             int w = (totalW - (cols - 1) * gap) / cols;
+
+            // Kachelhöhe automatisch an die längste Beschreibung anpassen,
+            // damit kein Satz mitten im Text abgeschnitten wird.
+            int textW = w - 50 - 30;   // Breite des Beschreibungs-Bereichs (tx + Pfeil)
+            TextFormatFlags mf = TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
+            using (Font fs = Theme.F(8f))
+            {
+                foreach (Tool tool in tools)
+                {
+                    Size sz = TextRenderer.MeasureText(tool.Desc, fs, new Size(textW, 1000), mf);
+                    int need = sz.Height + 40;   // 29 oben (Index/Titel) + Text + Rand/Puffer
+                    if (need > h) h = need;
+                }
+            }
+
             int rows = (tools.Length + cols - 1) / cols;
             for (int i = 0; i < tools.Length; i++)
             {
