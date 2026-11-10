@@ -319,16 +319,19 @@
       <div class="tools-grid">
         <div class="card">
           <h2>// MEINE IP &amp; NETZ</h2>
+          <p class="acc-intro">Zeigt deine öffentliche IP-Adresse und Infos zur aktuellen Internetverbindung.</p>
           <div class="tool-ip"><div class="big" id="tIp">…</div><div class="sub2" id="tIpInfo"></div></div>
           <div class="tool-rows" id="tNet"></div>
           <button class="chip" id="tIpReload">⟳ AKTUALISIEREN</button>
         </div>
         <div class="card">
           <h2>// GERÄT</h2>
+          <p class="acc-intro">Zeigt Infos über dieses Gerät: Betriebssystem, Browser, Bildschirmgröße und mehr.</p>
           <div class="tool-rows" id="tDev"></div>
         </div>
         <div class="card">
           <h2>// PASSWORT-GENERATOR</h2>
+          <p class="acc-intro">Erstellt ein sicheres, zufälliges Passwort. Länge und Zeichen frei wählbar.</p>
           <div class="pw-out" id="pwOut">—</div>
           <div class="pw-meter"><div id="pwBar"></div></div>
           <label class="pw-row">länge <input type="range" id="pwLen" min="6" max="40" value="16"> <span id="pwLenV">16</span></label>
@@ -338,12 +341,13 @@
         </div>
         <div class="card">
           <h2>// QR-CODE</h2>
+          <p class="acc-intro">Wandelt Text oder einen Link in einen QR-Code um – zum schnellen Öffnen auf einem anderen Gerät.</p>
           <input id="qrIn" placeholder="text oder link – z.B. zum öffnen auf anderem gerät" autocomplete="off">
           <div class="qr-box" id="qrBox"></div>
         </div>
         <div class="card">
           <h2>// DATEI → QR</h2>
-          <p class="acc-intro">Datei wählen → wird hochgeladen → QR-code. Wer scannt, lädt die datei – ohne e-mail. (max 10 MB, öffentlich teilbar)</p>
+          <p class="acc-intro">Datei auswählen → sie wird hochgeladen → du erhältst einen QR-Code. Wer ihn scannt, lädt die Datei herunter – ganz ohne E-Mail. (max. 10 MB, öffentlich teilbar)</p>
           <label class="file-btn">DATEI WÄHLEN<input type="file" id="fileIn" hidden></label>
           <div class="file-status" id="fileStatus"></div>
           <div class="qr-box" id="fileQr"></div>
@@ -352,18 +356,21 @@
 
         <div class="card">
           <h2>// NOTIZEN</h2>
+          <p class="acc-intro">Ein schneller Notizzettel. Der Text wird nur auf diesem Gerät gespeichert.</p>
           <textarea id="noteBox" class="ta" placeholder="notiz – wird auf diesem gerät gespeichert"></textarea>
           <div class="sub2" id="noteInfo" style="margin-top:6px"></div>
         </div>
 
         <div class="card">
           <h2>// EINHEITEN-UMRECHNER</h2>
+          <p class="acc-intro">Rechnet Längen, Gewichte und Temperaturen schnell ineinander um.</p>
           <select id="uCat"><option value="len">länge</option><option value="wt">gewicht</option><option value="temp">temperatur</option></select>
           <div class="u-row"><input id="uIn" type="number" value="1"> <select id="uFrom"></select> <span>=</span> <span class="u-out" id="uOut">–</span> <select id="uTo"></select></div>
         </div>
 
         <div class="card">
           <h2>// BASE64 / TEXT</h2>
+          <p class="acc-intro">Wandelt Text in Base64-Code um und wieder zurück – nützlich beim Austausch technischer Daten.</p>
           <textarea id="b64In" class="ta" placeholder="text oder base64"></textarea>
           <div class="pw-btns"><button class="chip on" id="b64Enc">→ BASE64</button><button class="chip" id="b64Dec">← TEXT</button><button class="chip" id="b64Copy">KOPIEREN</button></div>
           <div class="b64-out" id="b64Out"></div>
@@ -371,6 +378,7 @@
 
         <div class="card">
           <h2>// JSON FORMATIEREN</h2>
+          <p class="acc-intro">Bringt JSON-Daten in eine übersichtliche Form oder komprimiert sie auf eine Zeile.</p>
           <textarea id="jsonIn" class="ta" placeholder='{"beispiel":1}'></textarea>
           <div class="pw-btns"><button class="chip on" id="jsonFmt">FORMATIEREN</button><button class="chip" id="jsonMin">MINIFY</button></div>
           <pre class="json-out" id="jsonOut"></pre>
@@ -378,6 +386,7 @@
 
         <div class="card">
           <h2>// ZEITSTEMPEL</h2>
+          <p class="acc-intro">Rechnet zwischen einer Unix-Zeit (Sekunden) und einem normalen Datum hin und her.</p>
           <div class="u-row"><input id="tsUnix" type="number" placeholder="unix-zeit (sek)"> <button class="chip" id="tsToDate">→ datum</button></div>
           <div class="sub2" id="tsDateOut" style="margin:6px 0"></div>
           <div class="u-row"><input id="tsDate" type="datetime-local"> <button class="chip" id="tsToUnix">→ unix</button></div>
@@ -387,6 +396,7 @@
 
         <div class="card">
           <h2>// TIMER / STOPPUHR</h2>
+          <p class="acc-intro">Stoppuhr zum Messen von Zeiten und Countdown mit Signal am Ende.</p>
           <div class="timer-big" id="swDisp">00:00.0</div>
           <div class="pw-btns"><button class="chip on" id="swStart">START</button><button class="chip" id="swStop">STOPP</button><button class="chip" id="swReset">RESET</button></div>
           <div class="u-row" style="margin-top:10px"><input id="cdMin" type="number" value="5" min="1" max="180" style="width:70px"> min <button class="chip" id="cdStart">COUNTDOWN</button></div>
@@ -395,12 +405,14 @@
 
         <div class="card">
           <h2>// TEXT VORLESEN</h2>
+          <p class="acc-intro">Liest den eingegebenen Text laut vor – praktisch zum Zuhören statt Lesen.</p>
           <textarea id="ttsIn" class="ta" placeholder="text zum vorlesen"></textarea>
           <div class="pw-btns"><button class="chip on" id="ttsSpeak">▶ VORLESEN</button><button class="chip" id="ttsStop">■ STOPP</button></div>
         </div>
 
         <div class="card">
           <h2>// FARBWÄHLER</h2>
+          <p class="acc-intro">Wähle eine Farbe und erhalte ihren HEX- und RGB-Wert zum Kopieren.</p>
           <div class="u-row"><input type="color" id="colIn" value="#e6162d" style="width:60px;height:38px;padding:0"> <span class="col-hex" id="colHex">#E6162D</span></div>
           <div class="sub2" id="colRgb" style="margin-top:6px"></div>
           <div class="pw-btns"><button class="chip on" id="colCopy">HEX KOPIEREN</button></div>
@@ -408,7 +420,7 @@
 
         <div class="card">
           <h2>// TASCHENLAMPE</h2>
-          <p class="acc-intro">macht den bildschirm weiß – praktisch als lampe. tippen zum beenden.</p>
+          <p class="acc-intro">Macht den Bildschirm komplett weiß – praktisch als Taschenlampe. Zum Beenden auf den Bildschirm tippen.</p>
           <div class="pw-btns"><button class="chip on" id="flashOn">☀ EINSCHALTEN</button></div>
         </div>
       </div>
