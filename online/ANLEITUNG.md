@@ -78,6 +78,30 @@ einen Benutzernamen, der im Admin-Reiter und im Dashboard statt der ID erscheint
 
 Mit **Demo ansehen** kannst du dir das Dashboard schon vorher mit Beispieldaten anschauen.
 
+## 6. Handy-Version online stellen – automatisch (empfohlen)
+
+Damit du **nie wieder manuell eine Datei hochladen** musst, verbindest du Netlify **einmalig**
+mit deiner GitHub-Repo. Danach wird die Handy-Version bei **jeder Änderung automatisch** aktualisiert.
+
+**Einmalige Einrichtung (ca. 2 Minuten):**
+
+1. Auf **https://app.netlify.com** anmelden (GitHub-Login geht am schnellsten).
+2. **Add new site → Import an existing project → GitHub** wählen.
+3. Netlify fragt nach Zugriff → bei privater Repo **nur `toolbox`** freigeben.
+4. Die Repo **`toolbox`** auswählen. Build-Einstellungen **nicht ändern** – die Datei
+   **`netlify.toml`** im Projekt macht schon alles richtig (Branch `main`).
+5. Auf **Deploy** klicken. Fertig – du bekommst eine Adresse wie `https://dein-name.netlify.app`.
+
+**Ab jetzt gilt:** Sobald sich die Handy-Version ändert und der Stand auf GitHub landet,
+baut Netlify die Seite **von selbst** neu. Kein Umbenennen, kein Drag & Drop mehr.
+
+> Tipp: Unter **Site configuration → Change site name** kannst du dir eine schönere
+> Adresse geben, z. B. `toolbox-handy.netlify.app`.
+
+**Alternative (ganz ohne Netlify-Konto-Verknüpfung):** Die fertige Datei liegt bei jedem
+Dashboard-Release automatisch bereit – GitHub → **Releases** → `dashboard-…` →
+**index.html** herunterladen und bei deinem Hoster ablegen.
+
 ---
 
 ### Was zählt als was?

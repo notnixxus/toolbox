@@ -1,0 +1,25 @@
+# ToolBox – automatische Veröffentlichung der Handy-/Web-Version auf Netlify.
+#
+# Einmal einrichten (siehe online/ANLEITUNG.md): die GitHub-Repo in Netlify
+# verbinden. Danach wird bei JEDEM Push die Handy-Version automatisch
+# aktualisiert – kein manuelles Hochladen mehr nötig.
+#
+# Netlify kopiert dabei die fertige Single-File-Version zu index.html
+# und veröffentlicht sie als Startseite.
+
+[build]
+  publish = "."
+  command = "cp online/dashboard-standalone.html index.html"
+
+# Saubere Standard-Startseite
+[[redirects]]
+  from = "/"
+  to = "/index.html"
+  status = 200
+
+# Sicherheits-Header
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
