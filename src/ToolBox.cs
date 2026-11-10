@@ -3253,11 +3253,16 @@ namespace ToolBox
             if (AdminVisible) nm.Add(L("nav_admin"));
             string[] names = nm.ToArray();
             navs = new NavItem[names.Length];
+            // Abstand/Höhe der Nav-Punkte an die Anzahl anpassen, damit auch
+            // mit sichtbarem Admin-Reiter (10 Punkte) nichts die Systeminfo überlappt.
+            int navTop = 48;
+            int step = names.Length > 9 ? (622 - navTop - 120) / names.Length : 48;
+            int itemH = Math.Min(46, step - 2);
             for (int i = 0; i < names.Length; i++)
             {
                 int idx = i;
                 NavItem n = new NavItem((i + 1).ToString("00"), names[i]);
-                n.SetBounds(0, 48 + i * 48, 229, 46);
+                n.SetBounds(0, navTop + i * step, 229, itemH);
                 if (idx == ADMIN_PAGE)
                 {
                     n.Click += delegate { ShowPage(ADMIN_PAGE); };
@@ -3268,7 +3273,7 @@ namespace ToolBox
                 navs[i] = n;
             }
 
-            int y = 492;
+            int y = navTop + names.Length * step + 8;
             Lbl(side, L("side_sys"), 20, y, Theme.FB(8.5f), Theme.Faint);
             LblBox(side, "user  : " + (string.IsNullOrEmpty(user.Name) ? user.Email : user.Name), 20, y + 24, 200, 18, Theme.F(9f), Theme.Muted).AutoEllipsis = true;
             LblBox(side, "host  : " + Environment.MachineName, 20, y + 44, 200, 18, Theme.F(9f), Theme.Muted).AutoEllipsis = true;
