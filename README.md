@@ -68,10 +68,28 @@ IP-Konfiguration · Öffentliche IP · Ping-Test · Traceroute · Aktive Verbind
 
 > WinUtil ist ein Tool eines Drittanbieters (Chris Titus Tech). Es wird bei jedem Start aus dem Internet geladen und kann Windows tiefgreifend verändern.
 
+### `[07]` Dateien *(neu)*
+| Tool | Funktion |
+|---|---|
+| **Datei-Hash** | MD5/SHA1/SHA256 einer Datei berechnen (Downloads prüfen) |
+| **Doppelte Dateien** | identische Dateien in einem Ordner finden |
+| **Sicher löschen** | Datei überschreiben und unwiederbringlich löschen |
+
+### `[08]` Privatsphäre *(neu)*
+| Tool | Funktion |
+|---|---|
+| **Telemetrie aus** | Windows-Datensammlung reduzieren (DiagTrack aus) |
+| **Spuren löschen** | Temp, Prefetch, zuletzt verwendet, Zwischenablage leeren |
+| **Werbe-ID aus** | Werbe-ID des Kontos deaktivieren |
+| **Bildschirm sperren** | PC sofort sperren |
+
 ### `[06]` Tastatur Sperre
 | **Tastatur-Sperre** | sperrt alle Tasteneingaben zum Reinigen der Tastatur (Maus bleibt aktiv). Entsperren per Mausklick, automatischer Zeit oder `Strg+Alt+Entf`. |
+| **Maus-Sperre** | sperrt die Maus zum Reinigen (Tastatur bleibt aktiv). Entsperren per `Strg+Umschalt+M`, Zeit oder `Strg+Alt+Entf`. |
 
-### `[07]` Einstellungen
+> Auch neu in bestehenden Kategorien: WLAN-Passwörter, DNS auf Cloudflare, Speedtest (Netzwerk) · offene Ports, letzte Fehler, hosts-Datei (Sicherheit) · große Dateien, Windows-Schlüssel, Umgebungsvariablen (System) · Autostart verwalten, RAM freigeben (Optimierung).
+
+### `[09]` Einstellungen
 - **Lokales Konto** mit E-Mail und Passwort, *Anmeldung merken*, Passwort ändern und zurücksetzen per Wiederherstellungscode
 - **Sprache:** Deutsch / English
 - **6 Designfarben:** Blutrot, Matrix, Cyber-Blau, Neon-Lila, Amber, Eis
