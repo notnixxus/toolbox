@@ -193,6 +193,14 @@
   .file-status { color: var(--muted); font-size: 12px; margin: 12px 0; min-height: 16px; word-break: break-word; }
   .file-link { margin-top: 10px; font-size: 12px; word-break: break-all; }
   .file-link a { color: var(--accent-hi); }
+  .ta { width: 100%; min-height: 70px; resize: vertical; padding: 8px 10px; font-family: var(--mono); font-size: 12px; }
+  .u-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .u-row input, .u-row select, select { padding: 7px 9px; font-size: 12px; }
+  .u-row input[type=number] { width: 90px; }
+  .u-out, .col-hex { font-weight: 800; font-size: 16px; color: var(--accent); }
+  .b64-out, .json-out { background: var(--surface2); border: 1px solid var(--border); padding: 10px; margin-top: 10px; font-size: 11px; word-break: break-all; white-space: pre-wrap; max-height: 160px; overflow: auto; min-height: 14px; }
+  .timer-big { font-size: 34px; font-weight: 800; letter-spacing: 1px; margin: 6px 0 12px; font-variant-numeric: tabular-nums; }
+  #flashScreen { display: none; position: fixed; inset: 0; background: #fff; z-index: 9999; cursor: pointer; }
 
   /* Sitzungen als Karten auf kleinen Displays */
   .sess-cards { display: none; flex-direction: column; gap: 8px; margin-top: 8px; }
@@ -341,6 +349,68 @@
           <div class="qr-box" id="fileQr"></div>
           <div class="file-link" id="fileLink"></div>
         </div>
+
+        <div class="card">
+          <h2>// NOTIZEN</h2>
+          <textarea id="noteBox" class="ta" placeholder="notiz – wird auf diesem gerät gespeichert"></textarea>
+          <div class="sub2" id="noteInfo" style="margin-top:6px"></div>
+        </div>
+
+        <div class="card">
+          <h2>// EINHEITEN-UMRECHNER</h2>
+          <select id="uCat"><option value="len">länge</option><option value="wt">gewicht</option><option value="temp">temperatur</option></select>
+          <div class="u-row"><input id="uIn" type="number" value="1"> <select id="uFrom"></select> <span>=</span> <span class="u-out" id="uOut">–</span> <select id="uTo"></select></div>
+        </div>
+
+        <div class="card">
+          <h2>// BASE64 / TEXT</h2>
+          <textarea id="b64In" class="ta" placeholder="text oder base64"></textarea>
+          <div class="pw-btns"><button class="chip on" id="b64Enc">→ BASE64</button><button class="chip" id="b64Dec">← TEXT</button><button class="chip" id="b64Copy">KOPIEREN</button></div>
+          <div class="b64-out" id="b64Out"></div>
+        </div>
+
+        <div class="card">
+          <h2>// JSON FORMATIEREN</h2>
+          <textarea id="jsonIn" class="ta" placeholder='{"beispiel":1}'></textarea>
+          <div class="pw-btns"><button class="chip on" id="jsonFmt">FORMATIEREN</button><button class="chip" id="jsonMin">MINIFY</button></div>
+          <pre class="json-out" id="jsonOut"></pre>
+        </div>
+
+        <div class="card">
+          <h2>// ZEITSTEMPEL</h2>
+          <div class="u-row"><input id="tsUnix" type="number" placeholder="unix-zeit (sek)"> <button class="chip" id="tsToDate">→ datum</button></div>
+          <div class="sub2" id="tsDateOut" style="margin:6px 0"></div>
+          <div class="u-row"><input id="tsDate" type="datetime-local"> <button class="chip" id="tsToUnix">→ unix</button></div>
+          <div class="sub2" id="tsUnixOut"></div>
+          <div class="pw-btns"><button class="chip on" id="tsNow">JETZT</button></div>
+        </div>
+
+        <div class="card">
+          <h2>// TIMER / STOPPUHR</h2>
+          <div class="timer-big" id="swDisp">00:00.0</div>
+          <div class="pw-btns"><button class="chip on" id="swStart">START</button><button class="chip" id="swStop">STOPP</button><button class="chip" id="swReset">RESET</button></div>
+          <div class="u-row" style="margin-top:10px"><input id="cdMin" type="number" value="5" min="1" max="180" style="width:70px"> min <button class="chip" id="cdStart">COUNTDOWN</button></div>
+          <div class="sub2" id="cdInfo"></div>
+        </div>
+
+        <div class="card">
+          <h2>// TEXT VORLESEN</h2>
+          <textarea id="ttsIn" class="ta" placeholder="text zum vorlesen"></textarea>
+          <div class="pw-btns"><button class="chip on" id="ttsSpeak">▶ VORLESEN</button><button class="chip" id="ttsStop">■ STOPP</button></div>
+        </div>
+
+        <div class="card">
+          <h2>// FARBWÄHLER</h2>
+          <div class="u-row"><input type="color" id="colIn" value="#e6162d" style="width:60px;height:38px;padding:0"> <span class="col-hex" id="colHex">#E6162D</span></div>
+          <div class="sub2" id="colRgb" style="margin-top:6px"></div>
+          <div class="pw-btns"><button class="chip on" id="colCopy">HEX KOPIEREN</button></div>
+        </div>
+
+        <div class="card">
+          <h2>// TASCHENLAMPE</h2>
+          <p class="acc-intro">macht den bildschirm weiß – praktisch als lampe. tippen zum beenden.</p>
+          <div class="pw-btns"><button class="chip on" id="flashOn">☀ EINSCHALTEN</button></div>
+        </div>
       </div>
     </div>
 
@@ -379,6 +449,7 @@
     </div>
   </section>
 
+  <div id="flashScreen" onclick="this.style.display='none'"></div>
   <footer><span>daten werden alle 15 s aktualisiert  ::  nur anonyme werte</span><span>ersteller :: <b>notnixxus</b></span></footer>
 </div>
 <div class="tip" id="tip"></div>
@@ -671,6 +742,68 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     $("qrIn").value = (cfg && cfg.repo) ? "https://github.com/" + cfg.repo + "/releases/latest" : location.href;
     genQr();
     $("fileIn").addEventListener("change", function () { if (this.files && this.files[0]) { shareFile(this.files[0]); this.value = ""; } });
+    initExtraTools();
+  }
+
+  function initExtraTools() {
+    // Notizen
+    var nb = $("noteBox");
+    try { nb.value = localStorage.getItem("toolbox_note") || ""; } catch (e) {}
+    nb.addEventListener("input", function () { try { localStorage.setItem("toolbox_note", nb.value); $("noteInfo").textContent = "gespeichert \u00b7 " + nb.value.length + " zeichen"; } catch (e) {} });
+    // Einheiten
+    var U = { len: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, ft: 0.3048, in: 0.0254, yd: 0.9144 },
+              wt: { g: 1, kg: 1000, mg: 0.001, t: 1e6, lb: 453.592, oz: 28.3495 } };
+    function fillU() {
+      var c = $("uCat").value, f = $("uFrom"), t = $("uTo"), keys = c === "temp" ? ["C", "F", "K"] : Object.keys(U[c]);
+      f.innerHTML = t.innerHTML = keys.map(function (k) { return '<option>' + k + '</option>'; }).join("");
+      t.selectedIndex = Math.min(1, keys.length - 1); convU();
+    }
+    function convU() {
+      var c = $("uCat").value, x = parseFloat($("uIn").value), a = $("uFrom").value, b = $("uTo").value, r;
+      if (isNaN(x)) { $("uOut").textContent = "\u2013"; return; }
+      if (c === "temp") { var cc = a === "C" ? x : a === "F" ? (x - 32) * 5 / 9 : x - 273.15; r = b === "C" ? cc : b === "F" ? cc * 9 / 5 + 32 : cc + 273.15; }
+      else r = x * U[c][a] / U[c][b];
+      $("uOut").textContent = Math.round(r * 1e6) / 1e6;
+    }
+    $("uCat").addEventListener("change", fillU);
+    ["uIn", "uFrom", "uTo"].forEach(function (id) { $(id).addEventListener("input", convU); $(id).addEventListener("change", convU); });
+    fillU();
+    // Base64
+    $("b64Enc").addEventListener("click", function () { try { $("b64Out").textContent = btoa(unescape(encodeURIComponent($("b64In").value))); } catch (e) { $("b64Out").textContent = "fehler"; } });
+    $("b64Dec").addEventListener("click", function () { try { $("b64Out").textContent = decodeURIComponent(escape(atob($("b64In").value.trim()))); } catch (e) { $("b64Out").textContent = "kein g\u00fcltiges base64"; } });
+    $("b64Copy").addEventListener("click", function () { if (navigator.clipboard) navigator.clipboard.writeText($("b64Out").textContent); flashBtn(this, "KOPIERT \u2713"); });
+    // JSON
+    $("jsonFmt").addEventListener("click", function () { try { $("jsonOut").textContent = JSON.stringify(JSON.parse($("jsonIn").value), null, 2); } catch (e) { $("jsonOut").textContent = "\u26a0 " + e.message; } });
+    $("jsonMin").addEventListener("click", function () { try { $("jsonOut").textContent = JSON.stringify(JSON.parse($("jsonIn").value)); } catch (e) { $("jsonOut").textContent = "\u26a0 " + e.message; } });
+    // Zeitstempel
+    $("tsToDate").addEventListener("click", function () { var u = parseInt($("tsUnix").value, 10); if (!isNaN(u)) $("tsDateOut").textContent = new Date(u * 1000).toLocaleString("de-DE"); });
+    $("tsToUnix").addEventListener("click", function () { var v = $("tsDate").value; if (v) $("tsUnixOut").textContent = Math.floor(new Date(v).getTime() / 1000) + " sek"; });
+    $("tsNow").addEventListener("click", function () { var n = Math.floor(Date.now() / 1000); $("tsUnix").value = n; $("tsDateOut").textContent = new Date().toLocaleString("de-DE") + "  \u00b7  unix " + n; });
+    // Stoppuhr
+    var swT = 0, swStart = 0, swTimer = null;
+    function swShow() { var t = swT + (swTimer ? Date.now() - swStart : 0), m = Math.floor(t / 60000), s2 = Math.floor(t / 1000) % 60, d = Math.floor(t / 100) % 10; $("swDisp").textContent = (m < 10 ? "0" : "") + m + ":" + (s2 < 10 ? "0" : "") + s2 + "." + d; }
+    $("swStart").addEventListener("click", function () { if (swTimer) return; swStart = Date.now(); swTimer = setInterval(swShow, 100); });
+    $("swStop").addEventListener("click", function () { if (!swTimer) return; swT += Date.now() - swStart; clearInterval(swTimer); swTimer = null; swShow(); });
+    $("swReset").addEventListener("click", function () { clearInterval(swTimer); swTimer = null; swT = 0; swShow(); });
+    // Countdown
+    var cdTimer = null;
+    $("cdStart").addEventListener("click", function () {
+      clearInterval(cdTimer); var end = Date.now() + (+$("cdMin").value || 1) * 60000;
+      cdTimer = setInterval(function () {
+        var r = end - Date.now();
+        if (r <= 0) { clearInterval(cdTimer); $("cdInfo").textContent = "\u23f0 zeit abgelaufen!"; try { new Audio("data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQ==").play(); } catch (e) {} return; }
+        var m = Math.floor(r / 60000), s2 = Math.floor(r / 1000) % 60; $("cdInfo").textContent = "noch " + m + ":" + (s2 < 10 ? "0" : "") + s2;
+      }, 250);
+    });
+    // Text vorlesen
+    $("ttsSpeak").addEventListener("click", function () { if (!window.speechSynthesis) return; var u = new SpeechSynthesisUtterance($("ttsIn").value); u.lang = "de-DE"; speechSynthesis.cancel(); speechSynthesis.speak(u); });
+    $("ttsStop").addEventListener("click", function () { if (window.speechSynthesis) speechSynthesis.cancel(); });
+    // Farbwähler
+    function colShow() { var h = $("colIn").value.toUpperCase(); $("colHex").textContent = h; var r = parseInt(h.substr(1, 2), 16), g = parseInt(h.substr(3, 2), 16), b = parseInt(h.substr(5, 2), 16); $("colRgb").textContent = "rgb(" + r + ", " + g + ", " + b + ")"; }
+    $("colIn").addEventListener("input", colShow); colShow();
+    $("colCopy").addEventListener("click", function () { if (navigator.clipboard) navigator.clipboard.writeText($("colHex").textContent); flashBtn(this, "KOPIERT \u2713"); });
+    // Taschenlampe
+    $("flashOn").addEventListener("click", function () { $("flashScreen").style.display = "block"; });
   }
   function fmtSize(b) { return b < 1024 ? b + " B" : (b < 1048576 ? (b / 1024).toFixed(1) + " KB" : (b / 1048576).toFixed(1) + " MB"); }
   function shareFile(file) {
