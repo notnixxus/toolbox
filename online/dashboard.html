@@ -188,6 +188,11 @@
   #qrIn { width: 100%; margin: 4px 0 12px; padding: 8px 10px; font-size: 12px; }
   .qr-box { display: flex; justify-content: center; min-height: 20px; }
   .qr-box img { width: 210px; height: 210px; image-rendering: pixelated; background: #fff; padding: 8px; border: 1px solid var(--border); }
+  .file-btn { display: inline-block; background: var(--accent); color: #fff; font-weight: 700; font-size: 12px; padding: 11px 16px; cursor: pointer; border: 1px solid var(--accent); }
+  .file-btn:hover { background: var(--accent-hi); }
+  .file-status { color: var(--muted); font-size: 12px; margin: 12px 0; min-height: 16px; word-break: break-word; }
+  .file-link { margin-top: 10px; font-size: 12px; word-break: break-all; }
+  .file-link a { color: var(--accent-hi); }
 
   /* Sitzungen als Karten auf kleinen Displays */
   .sess-cards { display: none; flex-direction: column; gap: 8px; margin-top: 8px; }
@@ -327,6 +332,14 @@
           <h2>// QR-CODE</h2>
           <input id="qrIn" placeholder="text oder link – z.B. zum öffnen auf anderem gerät" autocomplete="off">
           <div class="qr-box" id="qrBox"></div>
+        </div>
+        <div class="card">
+          <h2>// DATEI → QR</h2>
+          <p class="acc-intro">Datei wählen → wird hochgeladen → QR-code. Wer scannt, lädt die datei – ohne e-mail. (max 10 MB, öffentlich teilbar)</p>
+          <label class="file-btn">DATEI WÄHLEN<input type="file" id="fileIn" hidden></label>
+          <div class="file-status" id="fileStatus"></div>
+          <div class="qr-box" id="fileQr"></div>
+          <div class="file-link" id="fileLink"></div>
         </div>
       </div>
     </div>
@@ -657,6 +670,43 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     $("qrIn").addEventListener("input", genQr);
     $("qrIn").value = (cfg && cfg.repo) ? "https://github.com/" + cfg.repo + "/releases/latest" : location.href;
     genQr();
+    $("fileIn").addEventListener("change", function () { if (this.files && this.files[0]) { shareFile(this.files[0]); this.value = ""; } });
+  }
+  function fmtSize(b) { return b < 1024 ? b + " B" : (b < 1048576 ? (b / 1024).toFixed(1) + " KB" : (b / 1048576).toFixed(1) + " MB"); }
+  function shareFile(file) {
+    var st = $("fileStatus"), box = $("fileQr"), lk = $("fileLink");
+    box.innerHTML = ""; lk.innerHTML = "";
+    if (demo || !cfg || !cfg.url || !cfg.key) { st.textContent = "bitte zuerst das dashboard mit Supabase einrichten."; return; }
+    if (file.size > 10485760) { st.textContent = "datei zu gro\u00df (" + fmtSize(file.size) + ") \u2013 max 10 MB."; return; }
+    var safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    var path = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8) + "-" + safe;
+    var base = cfg.url.replace(/\/+$/, "");
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", base + "/storage/v1/object/share/" + path);
+    xhr.setRequestHeader("apikey", cfg.key);
+    if (cfg.key.indexOf("sb_") !== 0) xhr.setRequestHeader("Authorization", "Bearer " + cfg.key);
+    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    xhr.setRequestHeader("x-upsert", "false");
+    st.textContent = "l\u00e4dt hoch \u2026 0%";
+    xhr.upload.onprogress = function (e) { if (e.lengthComputable) st.textContent = "l\u00e4dt hoch \u2026 " + Math.round(e.loaded / e.total * 100) + "%"; };
+    xhr.onload = function () {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        var url = base + "/storage/v1/object/public/share/" + path;
+        st.textContent = file.name + "  (" + fmtSize(file.size) + ")  \u2713 bereit";
+        try { var qr = qrcode(0, "M"); qr.addData(url); qr.make(); box.innerHTML = qr.createImgTag(5, 8); }
+        catch (e) { box.innerHTML = '<div class="empty">link zu lang f\u00fcr QR</div>'; }
+        lk.innerHTML = '<a href="' + esc(url) + '" target="_blank" rel="noopener">link \u00f6ffnen</a>  \u00b7  <a href="#" id="fileCopy">kopieren</a>';
+        $("fileCopy").addEventListener("click", function (ev) { ev.preventDefault(); if (navigator.clipboard) navigator.clipboard.writeText(url); this.textContent = "kopiert \u2713"; });
+      } else if (xhr.status === 404 || xhr.status === 400) {
+        st.textContent = "speicher nicht bereit \u2013 bitte 'supabase-share-v4.9.sql' in Supabase ausf\u00fchren.";
+      } else if (xhr.status === 403) {
+        st.textContent = "upload nicht erlaubt (403) \u2013 policy aus 'supabase-share-v4.9.sql' pr\u00fcfen.";
+      } else {
+        st.textContent = "upload fehlgeschlagen (" + xhr.status + ").";
+      }
+    };
+    xhr.onerror = function () { st.textContent = "keine verbindung zum speicher."; };
+    xhr.send(file);
   }
   function trow(k, v) { return '<div class="r"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></div>'; }
   function renderDevice() {
