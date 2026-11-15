@@ -83,24 +83,13 @@ IP-Konfiguration · Öffentliche IP · Ping-Test · Traceroute · Aktive Verbind
 | **Werbe-ID aus** | Werbe-ID des Kontos deaktivieren |
 | **Bildschirm sperren** | PC sofort sperren |
 
-### `[09]` Digitaler Fußabdruck *(neu in v5.1)*
-Werkzeugkasten, um die eigenen Daten aus dem Internet zu entfernen. Das Programm öffnet die **offiziellen Lösch-/Opt-out-Stellen** und erstellt fertige Anträge – es kann (wie jedes Programm) nichts heimlich im Namen des Nutzers löschen.
-| Tool | Funktion |
-|---|---|
-| **Daten-Leck-Check** | prüft auf *Have I Been Pwned*, ob die E-Mail-Adresse bei Daten-Lecks auftaucht |
-| **Google-Entfernung** | Googles offizielles Werkzeug, um Such-Ergebnisse mit persönlichen Daten entfernen zu lassen |
-| **Google-Daten** | Google-Konto öffnen: gespeicherte Daten & Aktivitäten ansehen und löschen |
-| **Alte Konten löschen** | direkte Lösch-Links für hunderte Dienste (*justdelete.me*) |
-| **DSGVO-Löschantrag** | erstellt einen fertigen Lösch-Antrag (Art. 17 DSGVO) als Textdatei zum Ausfüllen und Verschicken |
-| **Über mich suchen** | öffnet eine Internet-Suche, um zu sehen, was öffentlich auffindbar ist |
-
 ### `[06]` Maus & Tastatur Sperre
 | **Tastatur-Sperre** | sperrt alle Tasteneingaben zum Reinigen der Tastatur (Maus bleibt aktiv). Entsperren per Mausklick, automatischer Zeit oder `Strg+Alt+Entf`. |
 | **Maus-Sperre** | sperrt die Maus zum Reinigen (Tastatur bleibt aktiv). Entsperren per `Strg+Umschalt+M`, Zeit oder `Strg+Alt+Entf`. |
 
 > Auch neu in bestehenden Kategorien: WLAN-Passwörter, DNS auf Cloudflare, Speedtest (Netzwerk) · offene Ports, letzte Fehler, hosts-Datei (Sicherheit) · große Dateien, Windows-Schlüssel, Umgebungsvariablen (System) · Autostart verwalten, RAM freigeben (Optimierung).
 
-### `[10]` Einstellungen
+### `[09]` Einstellungen
 - **Lokales Konto** mit E-Mail und Passwort, *Anmeldung merken*, Passwort ändern und zurücksetzen per Wiederherstellungscode
 - **Sprache:** Deutsch / English
 - **6 Designfarben:** Blutrot, Matrix, Cyber-Blau, Neon-Lila, Amber, Eis
