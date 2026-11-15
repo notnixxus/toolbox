@@ -1,0 +1,30 @@
+# Löscht ein Release samt Tag. Start: Actions -> "Delete Release" -> Run workflow (Tag eingeben).
+name: Delete Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Zu löschender Release-Tag (z. B. v5.1)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release und Tag löschen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release delete "$TAG" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag
+            echo "Release $TAG geloescht."
+          else
+            echo "Release $TAG existiert nicht (mehr)."
+          fi
