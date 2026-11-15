@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("5.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("5.1.0.0")]
 
 namespace ToolBox
 {
@@ -141,6 +141,56 @@ namespace ToolBox
             A("pg_files_hint", "datei-werkzeuge  ::  hash, doppelte dateien, sicher löschen", "file tools  ::  hash, duplicates, secure delete");
             A("pg_priv_h", "privatsphäre", "privacy");
             A("pg_priv_hint", "weniger datensammlung  ::  telemetrie, spuren, werbe-id", "less data collection  ::  telemetry, traces, ad-id");
+            A("nav_fp", "DIGITALER FUSSABDRUCK", "DIGITAL FOOTPRINT");
+            A("pg_fp_h", "digitaler fußabdruck", "digital footprint");
+            A("pg_fp_hint", "deine daten aus dem internet entfernen  ::  öffnet die offiziellen lösch-stellen & erstellt anträge", "remove your data from the internet  ::  opens the official removal pages & creates requests");
+            A("t_fp_breach", "DATEN-LECK-CHECK", "DATA BREACH CHECK");
+            A("d_fp_breach", "Prüft auf der bekannten Seite „Have I Been Pwned“, ob deine E-Mail-Adresse bei Daten-Lecks aufgetaucht ist. Deine Eingabe bleibt dabei nur auf dieser Seite.", "Checks on the well-known site \"Have I Been Pwned\" whether your e-mail address appeared in data breaches. Your input stays on that site only.");
+            A("t_fp_google_rm", "GOOGLE-ENTFERNUNG", "GOOGLE REMOVAL");
+            A("d_fp_google_rm", "Öffnet Googles offizielles Werkzeug, mit dem du Such-Ergebnisse, die deine persönlichen Daten zeigen, entfernen lassen kannst.", "Opens Google's official tool to request removal of search results that reveal your personal data.");
+            A("t_fp_google_data", "GOOGLE-DATEN", "GOOGLE DATA");
+            A("d_fp_google_data", "Öffnet dein Google-Konto mit allen gespeicherten Daten und Aktivitäten – zum Ansehen und Löschen.", "Opens your Google account with all stored data and activity – to review and delete.");
+            A("t_fp_accounts", "ALTE KONTEN LÖSCHEN", "DELETE OLD ACCOUNTS");
+            A("d_fp_accounts", "Öffnet eine Sammlung mit direkten Lösch-Links für hunderte Online-Dienste, damit du alte Konten schnell findest und schließt.", "Opens a directory of direct deletion links for hundreds of online services, so you can quickly find and close old accounts.");
+            A("t_fp_dsgvo", "DSGVO-LÖSCHANTRAG", "GDPR DELETION REQUEST");
+            A("d_fp_dsgvo", "Erstellt einen fertigen Lösch-Antrag nach DSGVO als Textdatei, die du nur noch ausfüllst und an Firmen schickst, die deine Daten gespeichert haben.", "Creates a ready-made GDPR deletion request as a text file that you simply fill in and send to companies that store your data.");
+            A("t_fp_selfcheck", "ÜBER MICH SUCHEN", "SEARCH ABOUT ME");
+            A("d_fp_selfcheck", "Öffnet eine Internet-Suche, damit du siehst, welche Informationen öffentlich über dich auffindbar sind.", "Opens a web search so you can see what information about you is publicly findable.");
+            A("fp_info", "Hinweis: Diese Werkzeuge öffnen die offiziellen Lösch- und Opt-out-Seiten bzw. erstellen einen Antrag. Das Löschen bestätigst du dort selbst – kein Programm kann Daten unbemerkt für dich aus dem Internet entfernen.", "Note: these tools open the official removal / opt-out pages or create a request. You confirm the deletion there yourself – no program can silently remove data from the internet for you.");
+            A("log_fp_letter", "[ ok ] dsgvo-löschantrag erstellt und geöffnet", "[ ok ] gdpr deletion request created and opened");
+            A("fp_letter",
+                "Betreff: Antrag auf Löschung meiner personenbezogenen Daten (Art. 17 DSGVO)\n\n" +
+                "Sehr geehrte Damen und Herren,\n\n" +
+                "hiermit beantrage ich gemäß Artikel 17 der Datenschutz-Grundverordnung (DSGVO) die\n" +
+                "vollständige Löschung aller personenbezogenen Daten, die Sie über mich gespeichert haben.\n\n" +
+                "Bitte löschen Sie sämtliche Daten und bestätigen Sie mir die Löschung schriftlich\n" +
+                "innerhalb der gesetzlichen Frist von einem Monat (Art. 12 Abs. 3 DSGVO).\n\n" +
+                "Sofern Sie meine Daten an Dritte weitergegeben haben, bitte ich Sie gemäß Art. 19 DSGVO,\n" +
+                "auch diese Empfänger über die Löschung zu informieren.\n\n" +
+                "Meine Angaben zur Identifizierung:\n" +
+                "Name:         ______________________________\n" +
+                "Anschrift:    ______________________________\n" +
+                "E-Mail:       ______________________________\n" +
+                "Kundennummer: ______________________________  (falls vorhanden)\n\n" +
+                "Mit freundlichen Grüßen\n\n" +
+                "______________________________\n" +
+                "(Ort, Datum, Unterschrift)\n",
+                "Subject: Request for erasure of my personal data (Art. 17 GDPR)\n\n" +
+                "Dear Sir or Madam,\n\n" +
+                "I hereby request, pursuant to Article 17 of the General Data Protection Regulation (GDPR),\n" +
+                "the complete erasure of all personal data you have stored about me.\n\n" +
+                "Please delete all data and confirm the erasure to me in writing within the legal period\n" +
+                "of one month (Art. 12(3) GDPR).\n\n" +
+                "If you have shared my data with third parties, I ask you, pursuant to Art. 19 GDPR,\n" +
+                "to inform those recipients of the erasure as well.\n\n" +
+                "My details for identification:\n" +
+                "Name:          ______________________________\n" +
+                "Address:       ______________________________\n" +
+                "E-mail:        ______________________________\n" +
+                "Customer no.:  ______________________________  (if available)\n\n" +
+                "Kind regards,\n\n" +
+                "______________________________\n" +
+                "(Place, date, signature)\n");
             A("t_wlanpw", "WLAN-PASSWÖRTER", "WIFI PASSWORDS");
             A("d_wlanpw", "Zeigt die Passwörter der WLAN-Netzwerke, die auf diesem PC gespeichert sind.", "Shows the passwords of the Wi-Fi networks saved on this PC.");
             A("t_dnscf", "DNS: CLOUDFLARE", "DNS: CLOUDFLARE");
@@ -1344,7 +1394,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "5.0";
+        public const string VERSION = "5.1";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -2158,7 +2208,7 @@ namespace ToolBox
         // =================================================================
         //  Admin-Reiter (v4.6) – versteckt, freischalten mit Strg+Umschalt+A
         // =================================================================
-        const int ADMIN_PAGE = 9;
+        const int ADMIN_PAGE = 10;
         bool AdminVisible { get { return AdminApi.Allowed || AdminApi.Unlocked; } }
         Label adStatus;
         Label[] adBig = new Label[4], adSub = new Label[4];
@@ -3230,7 +3280,7 @@ namespace ToolBox
             footer.User = string.IsNullOrEmpty(user.Name) ? user.Email.Split('@')[0] : user.Name;
             footer.Status = logLines.Count > 0 ? logLines[logLines.Count - 1].Key.Substring(10).ToLowerInvariant() : L("ready");
 
-            List<Panel> pl = new List<Panel> { BuildToolsPage(), BuildSecurityPage(), BuildNetworkPage(), BuildSystemPage(), BuildOptimizePage(), BuildKeyboardPage(), BuildFilesPage(), BuildPrivacyPage(), BuildSettingsPage() };
+            List<Panel> pl = new List<Panel> { BuildToolsPage(), BuildSecurityPage(), BuildNetworkPage(), BuildSystemPage(), BuildOptimizePage(), BuildKeyboardPage(), BuildFilesPage(), BuildPrivacyPage(), BuildFootprintPage(), BuildSettingsPage() };
             adStatus = null;
             if (AdminVisible) pl.Add(BuildAdminPage());
             pages = pl.ToArray();
@@ -3249,7 +3299,7 @@ namespace ToolBox
 
             Lbl(side, L("nav"), 20, 22, Theme.FB(8.5f), Theme.Faint);
 
-            List<string> nm = new List<string> { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_kbd"), L("nav_files"), L("nav_priv"), L("nav_set") };
+            List<string> nm = new List<string> { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_kbd"), L("nav_files"), L("nav_priv"), L("nav_fp"), L("nav_set") };
             if (AdminVisible) nm.Add(L("nav_admin"));
             string[] names = nm.ToArray();
             navs = new NavItem[names.Length];
@@ -4195,6 +4245,40 @@ namespace ToolBox
             };
             AddTiles(p, tools, 2, 86, 64);
             return p;
+        }
+
+        Panel BuildFootprintPage()
+        {
+            Panel p = NewPage(L("pg_fp_h"), L("pg_fp_hint"));
+            Tool[] tools = {
+                new Tool("fp_breach", "$ haveibeenpwned.com", false, delegate { Launch(L("t_fp_breach"), "https://haveibeenpwned.com"); }),
+                new Tool("fp_google_rm", "$ google: inhalte entfernen", false, delegate { Launch(L("t_fp_google_rm"), "https://support.google.com/websearch/troubleshooter/9685456"); }),
+                new Tool("fp_google_data", "$ myaccount.google.com", false, delegate { Launch(L("t_fp_google_data"), "https://myaccount.google.com/data-and-privacy"); }),
+                new Tool("fp_accounts", "$ justdeleteme.xyz", false, delegate { Launch(L("t_fp_accounts"), "https://justdeleteme.xyz"); }),
+                new Tool("fp_dsgvo", "$ DSGVO-Loeschantrag.txt", false, delegate { DsgvoLetter(); }),
+                new Tool("fp_selfcheck", "$ google: über mich", false, delegate
+                {
+                    string q = user != null ? (string.IsNullOrEmpty(user.Name) ? "" : user.Name) : "";
+                    string url = string.IsNullOrEmpty(q) ? "https://www.google.com"
+                               : "https://www.google.com/search?q=" + Uri.EscapeDataString("\"" + q + "\"");
+                    Launch(L("t_fp_selfcheck"), url);
+                }),
+            };
+            int y = AddTiles(p, tools, 2, 86, 64);
+            LblBox(p, L("fp_info"), 24, y + 6, 722, 48, Theme.F(8.5f), Theme.Faint);
+            return p;
+        }
+
+        void DsgvoLetter()
+        {
+            try
+            {
+                string path = Path.Combine(Path.GetTempPath(), "DSGVO-Loeschantrag.txt");
+                File.WriteAllText(path, L("fp_letter").Replace("\n", "\r\n"), new UTF8Encoding(true));
+                Launch(L("t_fp_dsgvo"), path);
+                Log(L("log_fp_letter"), K_OK);
+            }
+            catch (Exception ex) { Log(LF("log_error", L("t_fp_dsgvo"), ex.Message), K_ACC); }
         }
 
         string Head(string text) { return "Write-Host '>>> " + Q(text) + "' -ForegroundColor " + Theme.PsColors[Theme.Current] + "\n"; }
