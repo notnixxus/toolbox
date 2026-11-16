@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("5.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("5.1.0.0")]
 
 namespace ToolBox
 {
@@ -266,11 +266,12 @@ namespace ToolBox
             A("active", "AKTIV", "ACTIVE");
             A("inactive", "INAKTIV", "INACTIVE");
             A("ck_title", "AUTO-CLICKER", "AUTO CLICKER");
-            A("ck_desc", "Klickt automatisch in einem einstellbaren Takt an der Stelle, wo die Maus steht – praktisch für wiederkehrende Klick-Aufgaben.", "Automatically clicks at the mouse position in an adjustable rhythm – handy for repetitive clicking tasks.");
-            A("ck_interval", "INTERVALL", "INTERVAL");
-            A("ck_unit", "EINHEIT", "UNIT");
-            A("ck_ms", "Millisekunden", "Milliseconds");
-            A("ck_s", "Sekunden", "Seconds");
+            A("ck_desc", "Klickt automatisch in einem einstellbaren Takt – Taste, Tempo, Anzahl und Zielpunkt frei wählbar. Start/Stopp auch per Taste F7.", "Automatically clicks at an adjustable rate – button, speed, count and target point are freely selectable. Start/stop also via the F7 key.");
+            A("ck_interval", "KLICK-INTERVALL", "CLICK INTERVAL");
+            A("ck_u_h", "std", "hrs");
+            A("ck_u_m", "min", "min");
+            A("ck_u_s", "sek", "sec");
+            A("ck_u_ms", "ms", "ms");
             A("ck_button", "MAUSTASTE", "MOUSE BUTTON");
             A("ck_left", "Links", "Left");
             A("ck_right", "Rechts", "Right");
@@ -278,6 +279,14 @@ namespace ToolBox
             A("ck_type", "KLICK-TYP", "CLICK TYPE");
             A("ck_single", "Einfach", "Single");
             A("ck_double", "Doppelt", "Double");
+            A("ck_rep", "WIEDERHOLUNG", "REPEAT");
+            A("ck_rep_n", "mal", "times");
+            A("ck_rep_until", "bis gestoppt", "until stopped");
+            A("ck_pos", "ZIEL-POSITION", "TARGET POSITION");
+            A("ck_pos_cur", "aktueller mauszeiger", "current cursor");
+            A("ck_pos_fix", "fester punkt", "fixed point");
+            A("ck_pick", "punkt wählen", "pick point");
+            A("ck_pick_hint", "Klicke den Zielpunkt an.  (Esc = abbrechen)", "Click the target point.  (Esc = cancel)");
             A("ck_clicks", "klicks     : ", "clicks     : ");
             A("ck_rate", "rate       : ~", "rate       : ~");
             A("ck_per_s", " klicks/sek", " clicks/sec");
@@ -1344,7 +1353,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "5.0";
+        public const string VERSION = "5.1";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -1951,6 +1960,7 @@ namespace ToolBox
         const string CREATOR = "notnixxus";
 
         [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+        [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
         [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hWnd, int id, uint mods, uint vk);
         [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hWnd, int id);
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
@@ -1974,7 +1984,7 @@ namespace ToolBox
         }
 
         const int HK_MOVER = 1, HK_CLICKER = 2, HK_MOUSEUNLOCK = 3;
-        const uint VK_F8 = 0x77, VK_F9 = 0x78;
+        const uint VK_F7 = 0x76, VK_F8 = 0x77, VK_F9 = 0x78;
         const int K_ACC = 0, K_OK = 1, K_MUTED = 2;
 
         static string L(string k) { return I18n.L(k); }
@@ -1994,7 +2004,7 @@ namespace ToolBox
         int animTick;
         Random rnd = new Random();
         List<KeyValuePair<string, int>> logLines = new List<KeyValuePair<string, int>>();
-        bool hotF8, hotF9;
+        bool hotF8, hotF7;
 
         // Konto
         List<Account> accounts;
@@ -2031,13 +2041,15 @@ namespace ToolBox
         int mvCount;
         string mvLast = "--";
 
-        // Auto-Clicker
+        // Auto-Clicker (OP-Auto-Clicker-Stil)
         Timer clickTimer = new Timer();
-        NumericUpDown ckInterval;
-        ComboBox ckUnit, ckButtonSel, ckType;
-        HackButton ckButton;
+        NumericUpDown ckH, ckM, ckS, ckMs;          // intervall: std / min / sek / ms
+        NumericUpDown ckRepCount, ckPosX, ckPosY;   // wiederholungen, fester punkt
+        ComboBox ckButtonSel, ckType;
+        RadioButton ckRepUntil, ckRepN, ckPosCur, ckPosFix;
+        HackButton ckButton, ckPickBtn;
         Label ckBadge, ckStats1, ckStats2;
-        int ckCount;
+        int ckCount, ckRunCount;
 
         // Live-Monitor
         MeterBar mCpu, mRam, mDisk;
@@ -2094,7 +2106,7 @@ namespace ToolBox
             base.OnHandleCreated(e);
             ApplyWindowColors();
             hotF8 = RegisterHotKey(Handle, HK_MOVER, 0, VK_F8);
-            hotF9 = RegisterHotKey(Handle, HK_CLICKER, 0, VK_F9);
+            hotF7 = RegisterHotKey(Handle, HK_CLICKER, 0, VK_F7);
         }
 
         void ApplyWindowColors()
@@ -2760,6 +2772,19 @@ namespace ToolBox
             return c;
         }
 
+        RadioButton Radio(Control parent, string text, int x, int y, int w, bool on)
+        {
+            RadioButton r = new RadioButton();
+            r.Text = text; r.SetBounds(x, y, w, 24);
+            r.Font = Theme.F(9.5f);
+            r.ForeColor = Theme.Text; r.BackColor = parent.BackColor;
+            r.FlatStyle = FlatStyle.Flat;
+            r.FlatAppearance.BorderColor = Theme.Border;
+            r.Checked = on;
+            parent.Controls.Add(r);
+            return r;
+        }
+
         TextBox Input(Control parent, int x, int y, int w, bool password)
         {
             TextBox t = new TextBox();
@@ -3058,7 +3083,7 @@ namespace ToolBox
             Log(L("log_init"), K_OK);
             Log(IsAdmin() ? L("log_admin_ok") : L("log_admin_no"), IsAdmin() ? K_OK : K_ACC);
             Log(hotF8 ? LF("log_hk_ok", "F8", L("mv_title").ToLowerInvariant()) : LF("log_hk_fail", "F8"), hotF8 ? K_MUTED : K_ACC);
-            Log(hotF9 ? LF("log_hk_ok", "F9", L("ck_title").ToLowerInvariant()) : LF("log_hk_fail", "F9"), hotF9 ? K_MUTED : K_ACC);
+            Log(hotF7 ? LF("log_hk_ok", "F7", L("ck_title").ToLowerInvariant()) : LF("log_hk_fail", "F7"), hotF7 ? K_MUTED : K_ACC);
             Log(LF(isNew ? "log_register" : "log_login", a.Email), K_OK);
             if (remember == null) Log(L("log_auto"), K_OK);
             if (string.IsNullOrEmpty(a.RecHash)) Log(L("log_no_code"), K_ACC);
@@ -3327,7 +3352,7 @@ namespace ToolBox
 
             Card mv = new Card();
             mv.Title = L("mv_title");
-            mv.SetBounds(24, top, cw, ch);
+            mv.SetBounds(24, top + 322 + 16, cw, ch);   // unter dem auto-clicker
             p.Controls.Add(mv);
 
             mvBadge = Badge(mv, cw);
@@ -3350,44 +3375,128 @@ namespace ToolBox
             mvStats2 = Lbl(mv, "", 16, 306, Theme.F(9f), Theme.Muted);
             UpdateMoverUi();
 
-            Card ck = new Card();
-            ck.Title = L("ck_title");
-            ck.SetBounds(24 + cw + 16, top, cw, ch);
-            p.Controls.Add(ck);
-
-            ckBadge = Badge(ck, cw);
-            LblBox(ck, L("ck_desc"), 16, 50, cw - 32, 36, Theme.F(8.5f), Theme.Muted);
-
-            int ckVal = ckInterval != null ? (int)ckInterval.Value : 100;
-            int ckU = ckUnit != null ? ckUnit.SelectedIndex : 0;
+            // vorhandene auswahl merken (bei sprach-/themenwechsel)
             int ckB = ckButtonSel != null ? ckButtonSel.SelectedIndex : 0;
             int ckT = ckType != null ? ckType.SelectedIndex : 0;
+            int vH = ckH != null ? (int)ckH.Value : 0;
+            int vM = ckM != null ? (int)ckM.Value : 0;
+            int vS = ckS != null ? (int)ckS.Value : 0;
+            int vMs = ckMs != null ? (int)ckMs.Value : 100;
+            int vRep = ckRepCount != null ? (int)ckRepCount.Value : 10;
+            bool repN = ckRepN != null && ckRepN.Checked;
+            bool posFix = ckPosFix != null && ckPosFix.Checked;
+            int vPx = ckPosX != null ? (int)ckPosX.Value : 0;
+            int vPy = ckPosY != null ? (int)ckPosY.Value : 0;
 
-            int half = (cw - 32 - 12) / 2;
-            FieldLabel(ck, L("ck_interval"), 16, 96);
-            ckInterval = Num(ck, 16, 116, half, 1, 100000, ckVal);
-            FieldLabel(ck, L("ck_unit"), 16 + half + 12, 96);
-            ckUnit = Combo(ck, 16 + half + 12, 116, half, ckU, L("ck_ms"), L("ck_s"));
+            int fw = 722;                 // volle breite, oben
+            Card ck = new Card();
+            ck.Title = L("ck_title");
+            ck.SetBounds(24, top, fw, 322);
+            p.Controls.Add(ck);
 
-            FieldLabel(ck, L("ck_button"), 16, 154);
-            ckButtonSel = Combo(ck, 16, 174, half, ckB, L("ck_left"), L("ck_right"), L("ck_middle"));
-            FieldLabel(ck, L("ck_type"), 16 + half + 12, 154);
-            ckType = Combo(ck, 16 + half + 12, 174, half, ckT, L("ck_single"), L("ck_double"));
+            ckBadge = Badge(ck, fw);
+            LblBox(ck, L("ck_desc"), 16, 46, fw - 150, 32, Theme.F(8.5f), Theme.Muted);
 
-            ckInterval.ValueChanged += delegate { UpdateClickerUi(); };
-            ckUnit.SelectedIndexChanged += delegate { UpdateClickerUi(); };
+            int colL = 16, colR = 380, colW = 326;
+
+            // ---- links oben: KLICK-INTERVALL (std/min/sek/ms) ----
+            FieldLabel(ck, L("ck_interval"), colL, 84);
+            int fwi = (colW - 3 * 8) / 4;     // vier felder
+            ckH  = Num(ck, colL + 0 * (fwi + 8), 104, fwi, 0, 23, vH);
+            ckM  = Num(ck, colL + 1 * (fwi + 8), 104, fwi, 0, 59, vM);
+            ckS  = Num(ck, colL + 2 * (fwi + 8), 104, fwi, 0, 59, vS);
+            ckMs = Num(ck, colL + 3 * (fwi + 8), 104, fwi, 0, 999, vMs);
+            Lbl(ck, L("ck_u_h"),  colL + 0 * (fwi + 8) + 4, 132, Theme.F(8f), Theme.Faint);
+            Lbl(ck, L("ck_u_m"),  colL + 1 * (fwi + 8) + 4, 132, Theme.F(8f), Theme.Faint);
+            Lbl(ck, L("ck_u_s"),  colL + 2 * (fwi + 8) + 4, 132, Theme.F(8f), Theme.Faint);
+            Lbl(ck, L("ck_u_ms"), colL + 3 * (fwi + 8) + 4, 132, Theme.F(8f), Theme.Faint);
+
+            // ---- links unten: MAUSTASTE + KLICK-TYP ----
+            int half = (colW - 12) / 2;
+            FieldLabel(ck, L("ck_button"), colL, 160);
+            ckButtonSel = Combo(ck, colL, 180, half, ckB, L("ck_left"), L("ck_middle"), L("ck_right"));
+            FieldLabel(ck, L("ck_type"), colL + half + 12, 160);
+            ckType = Combo(ck, colL + half + 12, 180, half, ckT, L("ck_single"), L("ck_double"));
+
+            // ---- rechts oben: WIEDERHOLUNG (eigenes panel = eigene radio-gruppe) ----
+            FieldLabel(ck, L("ck_rep"), colR, 84);
+            Panel repPanel = new Panel();
+            repPanel.SetBounds(colR, 102, colW, 54);
+            repPanel.BackColor = Theme.Surface;
+            ck.Controls.Add(repPanel);
+            ckRepN = Radio(repPanel, "", 0, 2, 22, repN);
+            ckRepCount = Num(repPanel, 26, 3, 80, 1, 1000000, vRep);
+            Lbl(repPanel, L("ck_rep_n"), 112, 6, Theme.F(9.5f), Theme.Text);
+            ckRepUntil = Radio(repPanel, L("ck_rep_until"), 0, 30, colW - 10, !repN);
+
+            // ---- rechts unten: ZIEL-POSITION (eigenes panel = eigene radio-gruppe) ----
+            FieldLabel(ck, L("ck_pos"), colR, 160);
+            Panel posPanel = new Panel();
+            posPanel.SetBounds(colR, 178, colW, 86);
+            posPanel.BackColor = Theme.Surface;
+            ck.Controls.Add(posPanel);
+            ckPosCur = Radio(posPanel, L("ck_pos_cur"), 0, 2, colW - 10, !posFix);
+            ckPosFix = Radio(posPanel, L("ck_pos_fix"), 0, 28, 130, posFix);
+            ckPickBtn = new HackButton(L("ck_pick"), false);
+            ckPickBtn.Font = Theme.F(8.5f);
+            ckPickBtn.SetBounds(134, 27, 110, 26);
+            ckPickBtn.Click += delegate { PickClickPoint(); };
+            posPanel.Controls.Add(ckPickBtn);
+            ckPosX = Num(posPanel, 0, 56, 90, 0, 32000, vPx);
+            Lbl(posPanel, "X", 92, 59, Theme.F(8.5f), Theme.Faint);
+            ckPosY = Num(posPanel, 108, 56, 90, 0, 32000, vPy);
+            Lbl(posPanel, "Y", 200, 59, Theme.F(8.5f), Theme.Faint);
+
             ckType.SelectedIndexChanged += delegate { UpdateClickerUi(); };
+            ckH.ValueChanged += delegate { UpdateClickerUi(); };
+            ckM.ValueChanged += delegate { UpdateClickerUi(); };
+            ckS.ValueChanged += delegate { UpdateClickerUi(); };
+            ckMs.ValueChanged += delegate { UpdateClickerUi(); };
 
+            // ---- start/stopp + statistik ----
             ckButton = new HackButton("", true);
-            ckButton.SetBounds(16, 220, cw - 32, 44);
+            ckButton.SetBounds(colL, 272, colW, 38);
             ckButton.Click += delegate { ToggleClicker(); };
             ck.Controls.Add(ckButton);
 
-            ckStats1 = Lbl(ck, "", 16, 284, Theme.F(9f), Theme.Muted);
-            ckStats2 = Lbl(ck, "", 16, 306, Theme.F(9f), Theme.Muted);
+            ckStats1 = Lbl(ck, "", colR, 272, Theme.F(9f), Theme.Muted);
+            ckStats2 = Lbl(ck, "", colR, 292, Theme.F(9f), Theme.Muted);
             UpdateClickerUi();
 
             return p;
+        }
+
+        void PickClickPoint()
+        {
+            Form ov = new Form();
+            ov.FormBorderStyle = FormBorderStyle.None;
+            ov.StartPosition = FormStartPosition.Manual;
+            ov.Bounds = SystemInformation.VirtualScreen;
+            ov.BackColor = Color.Black;
+            ov.Opacity = 0.35;
+            ov.TopMost = true;
+            ov.ShowInTaskbar = false;
+            ov.Cursor = Cursors.Cross;
+            ov.KeyPreview = true;
+            Label hint = new Label();
+            hint.Text = L("ck_pick_hint");
+            hint.AutoSize = true;
+            hint.Font = Theme.FB(12f);
+            hint.ForeColor = Color.White;
+            hint.BackColor = Color.FromArgb(40, 40, 40);
+            hint.Location = new Point(40, 40);
+            ov.Controls.Add(hint);
+            ov.KeyDown += delegate (object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) { ov.DialogResult = DialogResult.Cancel; ov.Close(); } };
+            ov.MouseDown += delegate (object s, MouseEventArgs e)
+            {
+                Point pc = Cursor.Position;
+                if (ckPosX != null) ckPosX.Value = Math.Max(ckPosX.Minimum, Math.Min(ckPosX.Maximum, pc.X));
+                if (ckPosY != null) ckPosY.Value = Math.Max(ckPosY.Minimum, Math.Min(ckPosY.Maximum, pc.Y));
+                if (ckPosFix != null) ckPosFix.Checked = true;
+                ov.DialogResult = DialogResult.OK;
+                ov.Close();
+            };
+            try { ov.ShowDialog(this); } catch { } finally { ov.Dispose(); }
         }
 
         // =================================================================
@@ -3648,9 +3757,9 @@ namespace ToolBox
 
         int ClickIntervalMs()
         {
-            int v = (int)ckInterval.Value;
-            int ms = ckUnit.SelectedIndex == 1 ? v * 1000 : v;
-            return Math.Max(10, ms);
+            if (ckMs == null) return 100;
+            int ms = ((int)ckH.Value * 3600 + (int)ckM.Value * 60 + (int)ckS.Value) * 1000 + (int)ckMs.Value;
+            return Math.Max(1, ms);
         }
 
         void ToggleClicker()
@@ -3662,6 +3771,7 @@ namespace ToolBox
             }
             else
             {
+                ckRunCount = 0;
                 clickTimer.Interval = ClickIntervalMs();
                 clickTimer.Start();
                 Telemetry.Track("clicker");
@@ -3674,11 +3784,11 @@ namespace ToolBox
         {
             if (ckButton == null || ckButton.IsDisposed) return;
             bool on = clickTimer.Enabled;
-            ckButton.Text = on ? "\u25A0  " + L("stop") + "   [F9]" : "\u25B6  " + L("start") + "   [F9]";
+            ckButton.Text = on ? "\u25A0  " + L("stop") + "   [F7]" : "\u25B6  " + L("start") + "   [F7]";
             if (on) ckButton.SetRunning(); else ckButton.SetPrimary();
             SetBadge(ckBadge, on);
-            ckInterval.Enabled = !on;
-            ckUnit.Enabled = !on;
+            Control[] fields = { ckH, ckM, ckS, ckMs, ckButtonSel, ckType, ckRepN, ckRepUntil, ckRepCount, ckPosCur, ckPosFix, ckPosX, ckPosY, ckPickBtn };
+            foreach (Control f in fields) if (f != null) f.Enabled = !on;
             ckStats1.Text = L("ck_clicks") + ckCount;
             double cps = 1000.0 / ClickIntervalMs() * (ckType.SelectedIndex == 1 ? 2 : 1);
             ckStats2.Text = L("ck_rate") + cps.ToString(cps < 10 ? "0.0" : "0") + L("ck_per_s");
@@ -3688,12 +3798,14 @@ namespace ToolBox
         {
             uint down, up;
             int btn = ckButtonSel != null ? ckButtonSel.SelectedIndex : 0;
-            switch (btn)
+            switch (btn)   // reihenfolge: links / mitte / rechts
             {
-                case 1: down = 0x0008; up = 0x0010; break;
-                case 2: down = 0x0020; up = 0x0040; break;
-                default: down = 0x0002; up = 0x0004; break;
+                case 1: down = 0x0020; up = 0x0040; break;   // mitte
+                case 2: down = 0x0008; up = 0x0010; break;   // rechts
+                default: down = 0x0002; up = 0x0004; break;  // links
             }
+            if (ckPosFix != null && ckPosFix.Checked)
+                SetCursorPos((int)ckPosX.Value, (int)ckPosY.Value);
             int times = ckType != null && ckType.SelectedIndex == 1 ? 2 : 1;
             for (int i = 0; i < times; i++)
             {
@@ -3701,7 +3813,16 @@ namespace ToolBox
                 mouse_event(up, 0, 0, 0, UIntPtr.Zero);
             }
             ckCount += times;
+            ckRunCount++;
             if (ckStats1 != null && !ckStats1.IsDisposed) ckStats1.Text = L("ck_clicks") + ckCount;
+
+            // "N-mal wiederholen" -> nach erreichter anzahl stoppen
+            if (ckRepN != null && ckRepN.Checked && ckRunCount >= (int)ckRepCount.Value)
+            {
+                clickTimer.Stop();
+                Log(LF("log_ck_stop", ckCount), K_MUTED);
+                UpdateClickerUi();
+            }
         }
 
         // =================================================================
