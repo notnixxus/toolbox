@@ -292,7 +292,7 @@ namespace ToolBox
             A("ck_per_s", " klicks/sek", " clicks/sec");
 
             // ---- Log ----
-            A("log_init", "[ OK ] toolbox v5.0 initialisiert  ::  9 kategorien geladen", "[ OK ] toolbox v5.0 initialized  ::  9 categories loaded");
+            A("log_init", "[ OK ] toolbox v{0} initialisiert  ::  9 kategorien geladen", "[ OK ] toolbox v{0} initialized  ::  9 categories loaded");
             A("log_st_on", "[ OK ] anonyme statistik: an", "[ OK ] anonymous statistics: on");
             A("log_st_off", "[ OK ] anonyme statistik: aus", "[ OK ] anonymous statistics: off");
             A("st_title", "STATISTIK", "STATISTICS");
@@ -3080,7 +3080,7 @@ namespace ToolBox
             ApplyIcon();
             currentPage = 0;
             logLines.Clear();
-            Log(L("log_init"), K_OK);
+            Log(LF("log_init", Telemetry.VERSION), K_OK);
             Log(IsAdmin() ? L("log_admin_ok") : L("log_admin_no"), IsAdmin() ? K_OK : K_ACC);
             Log(hotF8 ? LF("log_hk_ok", "F8", L("mv_title").ToLowerInvariant()) : LF("log_hk_fail", "F8"), hotF8 ? K_MUTED : K_ACC);
             Log(hotF7 ? LF("log_hk_ok", "F7", L("ck_title").ToLowerInvariant()) : LF("log_hk_fail", "F7"), hotF7 ? K_MUTED : K_ACC);
