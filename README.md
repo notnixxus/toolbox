@@ -35,7 +35,7 @@ Auto-Clicker · Mausbeweger · Virenscan · Systemreparatur · Netzwerk-Tools ·
 | Tool | Beschreibung |
 |---|---|
 | **Mausbeweger** | Bewegt den Mauszeiger in festen Abständen (Standard: 15 s), z. B. damit der PC nicht in den Ruhemodus geht. Zufällige Position oder kleine Bewegung. **Hotkey F8** |
-| **Auto-Clicker** | Klickt automatisch an der aktuellen Mausposition, ab 10 ms Intervall, mit linker, rechter oder mittlerer Taste, Einfach- oder Doppelklick. **Hotkey F9** |
+| **Auto-Clicker** | Vollwertiger Auto-Clicker im Stil von OP Auto Clicker: Intervall in **Stunden/Minuten/Sekunden/Millisekunden**, linke/mittlere/rechte Taste, Einfach- oder Doppelklick, **Wiederholung** (feste Anzahl oder bis gestoppt) und **Zielposition** (aktueller Mauszeiger oder fester Punkt per „Punkt wählen"). **Hotkey F7** zum Starten/Stoppen |
 
 ### `[02]` Sicherheit
 | Tool | Was es macht |
