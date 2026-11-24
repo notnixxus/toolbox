@@ -31,9 +31,12 @@ Auto-Clicker · Mausbeweger · Virenscan · Systemreparatur · Netzwerk-Tools ·
 
 ## 🧰 Funktionen
 
-> **Bedienung (neu in v5.3):** Alle Kategorien stehen als **Reiter oben** unter der Kopfzeile – ein Klick wechselt die Seite. Darunter liegt der Inhalt, ganz unten das **Terminal** mit dem Protokoll. In dessen Titelzeile stehen rechts `user`, `host`, `admin` und die Hotkeys (**F7** Auto-Clicker, **F8** Mausbeweger).
+> **Design „Prüfstand" (neu in v6.0):** Die ToolBox sieht aus wie ein Messgerät auf der Werkbank – kühles Graphit, DIN-Schrift (Bahnschrift) für alles, was du liest, Consolas für Maschinen-Ausgaben, und jede Fläche mit einer abgeschrägten Ecke.
 >
-> **Animationen (neu in v5.4):** Der Reiter-Markierer gleitet zur gewählten Kategorie, Seiten gleiten herein, Überschriften werden getippt, Kacheln und Karten bauen sich nacheinander auf, Hover mit Lichtreflex, laufende Funktionen pulsieren, das Logo „glitcht" ab und zu und neue Terminal-Zeilen werden live getippt. Abschaltbar unter *Einstellungen → Animationen*.
+> - **Titelleiste** mit eigener Fenstersteuerung und einer **Live-Signalkurve deiner CPU-Last**. Startest du ein Tool, läuft ein Impuls durch die Kurve.
+> - **Kategorien als Reiter oben**, jeweils mit Symbol. Die Ziffer am Reiter ist das Tastenkürzel: **Strg+1 … Strg+9 / Strg+0**.
+> - **Statusleiste** unten mit Live-Werten (online, CPU, RAM) und Admin-LED, darüber das **Terminal** mit dem Protokoll.
+> - Seitenwechsel als **Raster-Scan**, Status per **LED**, neue Terminal-Zeilen werden getippt. Abschaltbar unter *Einstellungen → Animationen*.
 
 ### `[01]` Externe Tools
 | Tool | Beschreibung |
