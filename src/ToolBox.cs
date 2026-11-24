@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("5.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("5.3.0.0")]
 
 namespace ToolBox
 {
@@ -242,7 +242,6 @@ namespace ToolBox
         static I18n()
         {
             // ---- Allgemein ----
-            A("nav", "// NAVIGATION", "// NAVIGATION");
             A("nav_tools", "EXTERNE_TOOLS", "EXTERNAL_TOOLS");
             A("nav_sec", "SICHERHEIT", "SECURITY");
             A("nav_net", "NETZWERK", "NETWORK");
@@ -374,7 +373,6 @@ namespace ToolBox
             A("log_ad_off", "[ OK ] admin-bereich gesperrt", "[ OK ] admin area locked");
             A("log_ad_wrong", "[ !! ] admin-passwort ungültig  ::  bereich gesperrt", "[ !! ] admin password invalid  ::  area locked");
             A("log_ad_dash", "[ OK ] dashboard geöffnet", "[ OK ] dashboard opened");
-            A("side_sys", "// SYSTEM", "// SYSTEM");
             A("yes", "JA", "YES");
             A("no", "NEIN", "NO");
             A("creator", "ersteller :: ", "creator :: ");
@@ -1255,16 +1253,19 @@ namespace ToolBox
     // =====================================================================
     //  Navigationseintrag in der Seitenleiste
     // =====================================================================
-    class NavItem : Control
+    // =====================================================================
+    //  Kategorie-Reiter in der oberen Leiste
+    // =====================================================================
+    class TopTab : Control
     {
         public string Index, Caption;
-        public bool Locked;
         bool active, hover;
 
-        public NavItem(string index, string caption)
+        public TopTab(string index, string caption)
         {
             Index = index; Caption = caption;
-            DoubleBuffered = true;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             Cursor = Cursors.Hand;
         }
 
@@ -1277,32 +1278,72 @@ namespace ToolBox
         {
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
-            g.Clear(active ? Theme.AccentDark : (hover ? Color.FromArgb(20, 20, 25) : Theme.Side));
-            if (active) using (SolidBrush b = new SolidBrush(Theme.Accent)) g.FillRectangle(b, 0, 0, (int)(3 * s), Height);
+            int W = Width, H = Height;
+            g.Clear(active ? Theme.AccentDark : (hover ? Color.FromArgb(22, 22, 28) : Theme.Side));
 
-            TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding;
-            using (Font f1 = Theme.F(9.5f))
-            using (Font f2 = Theme.FB(10.5f))
+            // feine trennlinie rechts, aktiver reiter mit akzent-unterstrich
+            using (Pen sep = new Pen(Theme.Border))
+                g.DrawLine(sep, W - 1, (int)(10 * s), W - 1, H - (int)(10 * s));
+            int bar = Math.Max(2, (int)Math.Round(3 * s));
+            if (active) using (SolidBrush b = new SolidBrush(Theme.Accent)) g.FillRectangle(b, 0, H - bar, W, bar);
+            else if (hover) using (SolidBrush b = new SolidBrush(Theme.Scale(Theme.Accent, 0.5))) g.FillRectangle(b, 0, H - 1, W, 1);
+
+            TextFormatFlags fl = TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding |
+                                 TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+            using (Font fi = Theme.F(7.5f))
+            using (Font fc = Theme.FB(8.5f))
             {
-                string idx = "[" + Index + "]";
-                int w1 = TextRenderer.MeasureText(g, idx, f1, Size.Empty, TextFormatFlags.NoPadding).Width;
-                int x = (int)(20 * s);
-                TextRenderer.DrawText(g, idx, f1, new Rectangle(x, 0, w1 + 4, Height), active ? Theme.Accent : Theme.Faint, fl);
-                TextRenderer.DrawText(g, Caption, f2, new Rectangle(x + w1 + (int)(10 * s), 0, Width, Height),
+                TextRenderer.DrawText(g, Index, fi, new Rectangle(0, (int)(5 * s), W, (int)(12 * s)),
+                    active ? Theme.Accent : Theme.Faint, fl);
+                TextRenderer.DrawText(g, Caption, fc, new Rectangle((int)(2 * s), (int)(17 * s), W - (int)(4 * s), (int)(16 * s)),
                     active ? Color.White : (hover ? Theme.Text : Theme.Muted), fl);
-                if (active)
-                    TextRenderer.DrawText(g, ">", f2, new Rectangle(0, 0, Width - (int)(16 * s), Height), Theme.Accent,
-                        TextFormatFlags.VerticalCenter | TextFormatFlags.Right);
-                if (Locked)
+            }
+        }
+    }
+
+    // =====================================================================
+    //  Einzeilige Infozeile aus farbigen Teilen (rechtsbündig)
+    // =====================================================================
+    class InfoStrip : Control
+    {
+        // Teile mit festem Abstand davor (logische Pixel) – unabhängig davon,
+        // ob die Schrift Leerzeichen am Rand mitmisst.
+        readonly List<string> texts = new List<string>();
+        readonly List<Color> colors = new List<Color>();
+        readonly List<int> gaps = new List<int>();
+
+        public InfoStrip()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+        }
+
+        public void Add(string text, Color c, int gapBefore) { texts.Add(text); colors.Add(c); gaps.Add(gapBefore); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            float s = g.DpiX / 96f;
+            g.Clear(BackColor);
+            TextFormatFlags fl = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine |
+                                 TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix;
+            using (Font f = Theme.F(8.5f))
+            {
+                int n = texts.Count;
+                int[] w = new int[n], gp = new int[n];
+                int total = 0;
+                for (int i = 0; i < n; i++)
                 {
-                    SmoothingMode sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
-                    float ps = 12 * s, px = Width - 22 * s - ps, py = (Height - ps) / 2f;
-                    Color lc = hover ? Theme.Text : Theme.Faint;
-                    using (Pen lp = new Pen(lc, Math.Max(1f, 1.4f * s)))
-                        g.DrawArc(lp, px + ps * 0.28f, py, ps * 0.44f, ps * 0.52f, 180, 180);
-                    using (SolidBrush lb = new SolidBrush(lc))
-                        g.FillRectangle(lb, px + ps * 0.1f, py + ps * 0.42f, ps * 0.8f, ps * 0.5f);
-                    g.SmoothingMode = sm;
+                    w[i] = TextRenderer.MeasureText(g, texts[i], f, Size.Empty, fl).Width;
+                    gp[i] = (int)Math.Round(gaps[i] * s);
+                    total += w[i] + gp[i];
+                }
+                int x = Width - total;   // rechtsbündig
+                for (int i = 0; i < n; i++)
+                {
+                    x += gp[i];
+                    TextRenderer.DrawText(g, texts[i], f, new Rectangle(x, 0, w[i] + 2, Height), colors[i], fl);
+                    x += w[i];
                 }
             }
         }
@@ -1493,7 +1534,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "5.2";
+        public const string VERSION = "5.3";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -2135,7 +2176,14 @@ namespace ToolBox
         Panel root;
         HeaderPanel header;
         FooterPanel footer;
-        NavItem[] navs;
+        TopTab[] navs;
+
+        // Layout (logische Pixel bei 96 DPI, wird danach mit k skaliert)
+        const int UIW = 900, UIH = 740;          // fenstergröße
+        const int TABH = 40;                     // höhe der kategorie-leiste oben
+        const int PAGEW = 770, PAGEH = 472;      // seitenfläche (inhalt 24..746)
+        const int PAGEX = (UIW - PAGEW) / 2;     // seiten mittig
+        const int PAGEY = 88 + TABH;
         Panel[] pages;
         int currentPage;
         RichTextBox term;
@@ -2201,7 +2249,7 @@ namespace ToolBox
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) k = g.DpiX / 96f;
             AutoScaleMode = AutoScaleMode.None;
             Text = "TOOLBOX  //  " + CREATOR;
-            ClientSize = new Size(S(1000), S(740));
+            ClientSize = new Size(S(UIW), S(UIH));
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
@@ -2843,7 +2891,7 @@ namespace ToolBox
         void BuildUi()
         {
             Panel r = new Panel();
-            r.SetBounds(0, 0, 1000, 740);
+            r.SetBounds(0, 0, UIW, UIH);
             r.BackColor = Theme.Bg;
             tip.RemoveAll();
             mCpu = null;
@@ -2851,12 +2899,12 @@ namespace ToolBox
             header = new HeaderPanel();
             header.Creator = CREATOR;
             header.Notice = Updater.State == 3 || Updater.State == 5 ? LF("up_notice", Updater.Latest) : "";
-            header.SetBounds(0, 0, 1000, 88);
+            header.SetBounds(0, 0, UIW, 88);
             r.Controls.Add(header);
 
             footer = new FooterPanel();
             footer.Creator = CREATOR;
-            footer.SetBounds(0, 710, 1000, 30);
+            footer.SetBounds(0, UIH - 30, UIW, 30);
             r.Controls.Add(footer);
 
             if (user == null) BuildLogin(r);
@@ -2967,7 +3015,7 @@ namespace ToolBox
         Panel NewPage(string heading, string hint)
         {
             Panel p = new Panel();
-            p.SetBounds(230, 88, 770, 472);
+            p.SetBounds(PAGEX, PAGEY, PAGEW, PAGEH);
             p.BackColor = Theme.Bg;
             p.AutoScroll = true;
             Label h1 = Lbl(p, ">", 24, 18, Theme.FB(16f), Theme.Accent);
@@ -2990,8 +3038,9 @@ namespace ToolBox
             {
                 foreach (Tool tool in tools)
                 {
-                    Size sz = TextRenderer.MeasureText(tool.Desc, fs, new Size(textW, 1000), mf);
-                    int need = sz.Height + 40;   // 29 oben (Index/Titel) + Text + Rand/Puffer
+                    // MeasureText arbeitet in Geräte-Pixeln -> Breite mit k hoch-, Höhe mit k zurückrechnen
+                    Size sz = TextRenderer.MeasureText(tool.Desc, fs, new Size((int)(textW * k), 100000), mf);
+                    int need = (int)Math.Ceiling(sz.Height / k) + 40;   // 29 oben (Index/Titel) + Text + Rand/Puffer
                     if (need > h) h = need;
                 }
             }
@@ -3054,7 +3103,7 @@ namespace ToolBox
             int ch = authMode == 0 ? 400 : (authMode == 1 ? 516 : 480);
             Card c = new Card();
             c.Title = authMode == 0 ? L("login_title") : (authMode == 1 ? L("reg_title") : L("forgot_title"));
-            c.SetBounds((1000 - cw) / 2, 88 + (622 - ch) / 2, cw, ch);
+            c.SetBounds((UIW - cw) / 2, 88 + (UIH - 30 - 88 - ch) / 2, cw, ch);
             r.Controls.Add(c);
 
             // Sprachumschalter
@@ -3409,57 +3458,63 @@ namespace ToolBox
             pages = pl.ToArray();
             if (currentPage >= pages.Length) currentPage = 0;
             foreach (Panel p in pages) r.Controls.Add(p);
-            BuildSidebar(r);
+            BuildTabs(r);
             BuildTerminal(r);
             ShowPage(currentPage);
         }
 
-        void BuildSidebar(Panel r)
+        // Kategorie-Leiste oben: Reiter über die volle Breite verteilt
+        void BuildTabs(Panel r)
         {
-            Panel side = new Panel();
-            side.SetBounds(0, 88, 230, 622);
-            side.BackColor = Theme.Side;
-
-            Lbl(side, L("nav"), 20, 22, Theme.FB(8.5f), Theme.Faint);
+            Panel bar = new Panel();
+            bar.SetBounds(0, 88, UIW, TABH);
+            bar.BackColor = Theme.Side;
 
             List<string> nm = new List<string> { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_kbd"), L("nav_files"), L("nav_priv"), L("nav_set") };
             if (AdminVisible) nm.Add(L("nav_admin"));
             string[] names = nm.ToArray();
-            navs = new NavItem[names.Length];
-            // Abstand/Höhe der Nav-Punkte an die Anzahl anpassen, damit auch
-            // mit sichtbarem Admin-Reiter (10 Punkte) nichts die Systeminfo überlappt.
-            int navTop = 48;
-            int step = names.Length > 9 ? (622 - navTop - 120) / names.Length : 48;
-            int itemH = Math.Min(46, step - 2);
-            for (int i = 0; i < names.Length; i++)
+            int n = names.Length;
+
+            // Textbreite jedes Reiters messen (Geräte-Pixel -> logische Pixel)
+            // und den Rest der Leiste gleichmäßig als Innenabstand verteilen.
+            int[] tw = new int[n];
+            int sum = 0;
+            using (Font fc = Theme.FB(8.5f))
+                for (int i = 0; i < n; i++)
+                {
+                    tw[i] = (int)Math.Ceiling(TextRenderer.MeasureText(names[i], fc, Size.Empty,
+                                TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width / k) + 8;
+                    sum += tw[i];
+                }
+            const int margin = 8;
+            int extra = Math.Max(0, (UIW - 2 * margin) - sum);
+
+            navs = new TopTab[n];
+            int x = margin;
+            for (int i = 0; i < n; i++)
             {
                 int idx = i;
-                NavItem n = new NavItem((i + 1).ToString("00"), names[i]);
-                n.SetBounds(0, navTop + i * step, 229, itemH);
+                int w = tw[i] + extra / n + (i < extra % n ? 1 : 0);
+                if (i == n - 1) w = Math.Max(tw[i], UIW - margin - x);   // letzter reiter schließt bündig ab
+                TopTab t = new TopTab((i + 1).ToString("00"), names[i]);
+                t.SetBounds(x, 0, w, TABH - 1);
                 if (idx == ADMIN_PAGE)
                 {
-                    n.Click += delegate { ShowPage(ADMIN_PAGE); };
-                    tip.SetToolTip(n, L("ad_nav_tip"));
+                    t.Click += delegate { ShowPage(ADMIN_PAGE); };
+                    tip.SetToolTip(t, L("ad_nav_tip"));
                 }
-                else n.Click += delegate { ShowPage(idx); };
-                side.Controls.Add(n);
-                navs[i] = n;
+                else t.Click += delegate { ShowPage(idx); };
+                bar.Controls.Add(t);
+                navs[i] = t;
+                x += w;
             }
 
-            int y = navTop + names.Length * step + 8;
-            Lbl(side, L("side_sys"), 20, y, Theme.FB(8.5f), Theme.Faint);
-            LblBox(side, "user  : " + (string.IsNullOrEmpty(user.Name) ? user.Email : user.Name), 20, y + 24, 200, 18, Theme.F(9f), Theme.Muted).AutoEllipsis = true;
-            LblBox(side, "host  : " + Environment.MachineName, 20, y + 44, 200, 18, Theme.F(9f), Theme.Muted).AutoEllipsis = true;
-            Lbl(side, "admin :", 20, y + 64, Theme.F(9f), Theme.Muted);
-            Lbl(side, IsAdmin() ? L("yes") : L("no"), 86, y + 64, Theme.FB(9f), IsAdmin() ? Theme.Ok : Color.FromArgb(235, 70, 70));
-            Lbl(side, "keys  : F8 / F9", 20, y + 84, Theme.F(9f), Theme.Muted);
+            Panel line = new Panel();
+            line.SetBounds(0, TABH - 1, UIW, 1);
+            line.BackColor = Theme.Border;
+            bar.Controls.Add(line);
 
-            Panel sep = new Panel();
-            sep.SetBounds(229, 0, 1, 622);
-            sep.BackColor = Theme.Border;
-            side.Controls.Add(sep);
-
-            r.Controls.Add(side);
+            r.Controls.Add(bar);
         }
 
         void ShowPage(int index)
@@ -3473,10 +3528,30 @@ namespace ToolBox
         {
             Card c = new Card();
             c.Title = "TERMINAL";
-            c.SetBounds(254, 566, 722, 134);
+            int ty = PAGEY + PAGEH + 6;
+            c.SetBounds(PAGEX + 24, ty, PAGEW - 48, UIH - 30 - 4 - ty);
+
+            // ehemalige Seitenleisten-Infos jetzt rechts in der Terminal-Titelzeile
+            bool adm = IsAdmin();
+            InfoStrip info = new InfoStrip();
+            info.BackColor = c.BackColor;
+            info.SetBounds(150, 12, c.Width - 150 - 16, 20);
+            info.Add("user", Theme.Faint, 0);
+            info.Add(string.IsNullOrEmpty(user.Name) ? user.Email : user.Name, Theme.Muted, 6);
+            info.Add("::", Theme.Faint, 12);
+            info.Add("host", Theme.Faint, 12);
+            info.Add(Environment.MachineName, Theme.Muted, 6);
+            info.Add("::", Theme.Faint, 12);
+            info.Add("admin", Theme.Faint, 12);
+            info.Add(adm ? L("yes") : L("no"), adm ? Theme.Ok : Color.FromArgb(235, 70, 70), 6);
+            info.Add("::", Theme.Faint, 12);
+            info.Add("keys", Theme.Faint, 12);
+            info.Add("F7 / F8", Theme.Muted, 6);
+            tip.SetToolTip(info, "F7 = " + L("ck_title").ToLowerInvariant() + "   ::   F8 = " + L("mv_title").ToLowerInvariant());
+            c.Controls.Add(info);
 
             term = new RichTextBox();
-            term.SetBounds(16, 46, 690, 78);
+            term.SetBounds(16, 46, c.Width - 32, c.Height - 46 - 6);
             term.BackColor = Theme.Surface;
             term.ForeColor = Theme.Text;
             term.BorderStyle = BorderStyle.None;
