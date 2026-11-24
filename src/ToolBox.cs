@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("5.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("5.4.0.0")]
 
 namespace ToolBox
 {
@@ -429,6 +429,10 @@ namespace ToolBox
             A("intro_desc", "Zeigt beim Öffnen ein CMD-Fenster mit ASCII-Animation. Beliebige Taste = weiter.", "Shows a CMD window with an ASCII animation on startup. Any key = continue.");
             A("log_intro_on", "[ OK ] start-animation: an", "[ OK ] start animation: on");
             A("log_intro_off", "[ OK ] start-animation: aus", "[ OK ] start animation: off");
+            A("fx_title", "ANIMATIONEN", "ANIMATIONS");
+            A("fx_desc", "Gleitende Reiter, einblendende Kacheln, Lichtreflexe und Tipp-Effekt im Terminal.", "Sliding tabs, fading-in tiles, light sweeps and a typing effect in the terminal.");
+            A("log_fx_on", "[ OK ] animationen: an", "[ OK ] animations: on");
+            A("log_fx_off", "[ OK ] animationen: aus", "[ OK ] animations: off");
             A("st_title", "STATISTIK", "STATISTICS");
             A("up_title", "UPDATES", "UPDATES");
             A("up_idle", "nicht geprüft", "not checked");
@@ -758,12 +762,15 @@ namespace ToolBox
         // CMD-Start-Animation: 1 = an (Standard), 0 = aus
         public static int IntroEnabled = 1;
 
+        // Oberflächen-Animationen: 1 = an (Standard), 0 = aus
+        public static int FxEnabled = 1;
+
         public static void SavePrefs(string lastEmail, int lang, int theme)
         {
             try
             {
                 Directory.CreateDirectory(Dir);
-                File.WriteAllText(PrefFile, (lastEmail ?? "") + "\t" + lang + "\t" + theme + "\t" + StatsConsent + "\t" + IntroEnabled, Encoding.UTF8);
+                File.WriteAllText(PrefFile, (lastEmail ?? "") + "\t" + lang + "\t" + theme + "\t" + StatsConsent + "\t" + IntroEnabled + "\t" + FxEnabled, Encoding.UTF8);
             }
             catch { }
         }
@@ -780,6 +787,7 @@ namespace ToolBox
                 if (p.Length > 2) int.TryParse(p[2], out theme);
                 if (p.Length > 3) int.TryParse(p[3], out StatsConsent);
                 if (p.Length > 4) int.TryParse(p[4], out IntroEnabled);
+                if (p.Length > 5) int.TryParse(p[5], out FxEnabled);
             }
             catch { }
         }
@@ -912,12 +920,111 @@ namespace ToolBox
     }
 
     // =====================================================================
-    //  Karte mit HUD-Ecken
+    //  Animations-Takt: ein gemeinsamer 15-ms-Timer, der nur läuft,
+    //  solange gerade etwas animiert wird (im Ruhezustand keine Last).
+    // =====================================================================
+    static class Fx
+    {
+        public static bool Enabled = true;
+        static double speed = 1.0;                     // 1 = normale Geschwindigkeit
+        static readonly Timer timer = new Timer();
+        static readonly List<Func<bool>> jobs = new List<Func<bool>>();
+        static readonly Stopwatch clock = Stopwatch.StartNew();
+
+        static Fx() { timer.Interval = 15; timer.Tick += Tick; }
+
+        public static double Now { get { return clock.Elapsed.TotalMilliseconds * speed; } }
+
+        // step() liefert true, solange die Animation weiterlaufen soll
+        public static void Run(Func<bool> step)
+        {
+            if (step == null) return;
+            if (!jobs.Contains(step)) jobs.Add(step);
+            if (!timer.Enabled) timer.Start();
+        }
+
+        // Animiert 0..1 über ms Millisekunden (nach delay ms), set() bekommt den Ease-Out-Wert
+        public static void Tween(int ms, int delay, Action<double> set, Action done)
+        {
+            Tween(ms, delay, set, done, false);
+        }
+
+        public static void Tween(int ms, int delay, Action<double> set, Action done, bool linear)
+        {
+            if (!Enabled) { set(1); if (done != null) done(); return; }
+            double start = Now + delay;
+            set(0);
+            Run(delegate
+            {
+                double t = (Now - start) / ms;
+                if (t < 0) return true;
+                if (t >= 1) { set(1); if (done != null) done(); return false; }
+                set(linear ? t : EaseOut(t));
+                return true;
+            });
+        }
+
+        // bewegt v gleichmäßig Richtung target (volle Strecke in ms); true = noch unterwegs
+        public static bool Approach(ref float v, float target, float ms)
+        {
+            if (!Enabled) { v = target; return false; }
+            float step = 15f / ms;
+            if (Math.Abs(target - v) <= step) { v = target; return false; }
+            v += target > v ? step : -step;
+            return true;
+        }
+
+        static void Tick(object sender, EventArgs e)
+        {
+            Func<bool>[] snap = jobs.ToArray();
+            foreach (Func<bool> j in snap)
+            {
+                bool keep;
+                try { keep = j(); } catch { keep = false; }
+                if (!keep) jobs.Remove(j);
+            }
+            if (jobs.Count == 0) timer.Stop();
+        }
+
+        public static double EaseOut(double t) { t = Math.Max(0, Math.Min(1, t)); return 1 - Math.Pow(1 - t, 3); }
+        public static double EaseInOut(double t) { t = Math.Max(0, Math.Min(1, t)); return t < 0.5 ? 4 * t * t * t : 1 - Math.Pow(-2 * t + 2, 3) / 2; }
+
+        public static Color Mix(Color a, Color b, double t)
+        {
+            t = Math.Max(0, Math.Min(1, t));
+            return Color.FromArgb((int)(a.A + (b.A - a.A) * t), (int)(a.R + (b.R - a.R) * t),
+                                  (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+        }
+
+        // Lichtreflex, der schräg über eine Fläche huscht (p = 0..1)
+        public static void Shine(Graphics g, Rectangle r, double p, int alpha)
+        {
+            if (p <= 0 || p >= 1 || r.Width <= 0 || r.Height <= 0) return;
+            int bw = Math.Max(20, r.Width / 3);
+            int x = r.Left - bw + (int)((r.Width + 2 * bw) * EaseInOut(p));
+            Rectangle band = new Rectangle(x, r.Top, bw, r.Height);
+            using (LinearGradientBrush b = new LinearGradientBrush(band, Color.Transparent, Color.Transparent, 20f))
+            {
+                ColorBlend cb = new ColorBlend();
+                cb.Colors = new Color[] { Color.FromArgb(0, 255, 255, 255), Color.FromArgb(alpha, 255, 255, 255), Color.FromArgb(0, 255, 255, 255) };
+                cb.Positions = new float[] { 0f, 0.5f, 1f };
+                b.InterpolationColors = cb;
+                GraphicsState st = g.Save();          // kein Region-Objekt -> keine GDI-Handles
+                g.SetClip(r, CombineMode.Intersect);
+                g.FillRectangle(b, band);
+                g.Restore(st);
+            }
+        }
+    }
+
+    // =====================================================================
+    //  Karte mit HUD-Ecken (Rahmen "bootet" beim Einblenden)
     // =====================================================================
     class Card : Panel
     {
         public string Title;
         public bool Corners = true;
+        float appear = 1f;
 
         public Card()
         {
@@ -926,33 +1033,52 @@ namespace ToolBox
             BackColor = Theme.Surface;
         }
 
+        // Rahmen, Ecken, Trennlinie und Titel bauen sich nacheinander auf
+        public void PlayAppear(int delay)
+        {
+            Fx.Tween(520, delay, delegate (double t) { appear = (float)t; if (!IsDisposed) Invalidate(); }, null);
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
             int W = Width, H = Height;
+            float a = appear;
 
-            using (Pen p = new Pen(Theme.Border)) g.DrawRectangle(p, 0, 0, W - 1, H - 1);
+            using (Pen p = new Pen(Fx.Mix(Theme.Surface, Theme.Border, Math.Min(1, a * 1.6)))) g.DrawRectangle(p, 0, 0, W - 1, H - 1);
 
             if (Corners)
             {
-                int L = (int)(12 * s);
-                using (Pen p = new Pen(Theme.Accent, 2))
-                {
-                    g.DrawLine(p, 0, 1, L, 1);             g.DrawLine(p, 1, 0, 1, L);
-                    g.DrawLine(p, W - L, 1, W, 1);         g.DrawLine(p, W - 2, 0, W - 2, L);
-                    g.DrawLine(p, 0, H - 2, L, H - 2);     g.DrawLine(p, 1, H - L, 1, H);
-                    g.DrawLine(p, W - L, H - 2, W, H - 2); g.DrawLine(p, W - 2, H - L, W - 2, H);
-                }
+                // ecken wachsen aus den kanten heraus (leicht überschießend wirkt "hud-artig")
+                int L = (int)(12 * s * Math.Min(1.0, a * 1.4) + 14 * s * Math.Max(0, Math.Sin(Math.Min(1, a) * Math.PI)) * (a < 1 ? 1 : 0));
+                if (L > 0)
+                    using (Pen p = new Pen(Theme.Accent, 2))
+                    {
+                        g.DrawLine(p, 0, 1, L, 1);             g.DrawLine(p, 1, 0, 1, L);
+                        g.DrawLine(p, W - L, 1, W, 1);         g.DrawLine(p, W - 2, 0, W - 2, L);
+                        g.DrawLine(p, 0, H - 2, L, H - 2);     g.DrawLine(p, 1, H - L, 1, H);
+                        g.DrawLine(p, W - L, H - 2, W, H - 2); g.DrawLine(p, W - 2, H - L, W - 2, H);
+                    }
             }
 
             if (!string.IsNullOrEmpty(Title))
             {
+                string full = "// " + Title;
+                int shown = a >= 1 ? full.Length : (int)Math.Round(full.Length * Math.Min(1.0, a * 1.5));
+                string txt = full.Substring(0, Math.Max(0, Math.Min(full.Length, shown))) + (a < 1 && shown < full.Length ? "_" : "");
                 using (Font f = Theme.FB(10f))
-                    TextRenderer.DrawText(g, "// " + Title, f, new Point((int)(16 * s), (int)(13 * s)), Theme.Accent);
+                    TextRenderer.DrawText(g, txt, f, new Point((int)(16 * s), (int)(13 * s)), Theme.Accent);
                 int ly = (int)(40 * s);
-                using (Pen p = new Pen(Theme.Border)) g.DrawLine(p, (int)(16 * s), ly, W - (int)(16 * s), ly);
+                int x0 = (int)(16 * s), x1 = W - (int)(16 * s);
+                int xe = x0 + (int)((x1 - x0) * Math.Max(0, Math.Min(1, (a - 0.15) / 0.85)));
+                if (xe > x0)
+                    using (Pen p = new Pen(Theme.Border)) g.DrawLine(p, x0, ly, xe, ly);
+                // leuchtender "scan"-punkt an der spitze der linie, solange sie wächst
+                if (a < 1 && xe > x0)
+                    using (SolidBrush gb = new SolidBrush(Theme.Alpha(200, Theme.AccentHi)))
+                        g.FillRectangle(gb, xe - (int)(6 * s), ly - 1, (int)(6 * s), 3);
             }
         }
     }
@@ -962,6 +1088,10 @@ namespace ToolBox
     // =====================================================================
     class HackButton : Button
     {
+        bool running, link;
+        double shineT0 = -1;
+        readonly Func<bool> shineJob, pulseJob;
+
         public HackButton(string text, bool primary)
         {
             Text = text;
@@ -970,11 +1100,38 @@ namespace ToolBox
             Cursor = Cursors.Hand;
             UseVisualStyleBackColor = false;
             FlatAppearance.BorderSize = 1;
+            shineJob = delegate { if (IsDisposed) return false; Invalidate(); return Fx.Now - shineT0 < 520; };
+            pulseJob = delegate { if (IsDisposed || !running) { if (!IsDisposed) Invalidate(); return false; } Invalidate(); return true; };
             if (primary) SetPrimary(); else SetSecondary();
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            base.OnMouseEnter(e);
+            if (Fx.Enabled && !link && Enabled) { shineT0 = Fx.Now; Fx.Run(shineJob); }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            if (!Fx.Enabled || link) return;
+            Graphics g = e.Graphics;
+            float s = g.DpiX / 96f;
+            Rectangle r = new Rectangle(1, 1, Width - 2, Height - 2);
+            if (shineT0 >= 0) Fx.Shine(g, r, (Fx.Now - shineT0) / 520.0, 60);
+            if (running)
+            {
+                // "atmender" leuchtrahmen, solange die funktion läuft
+                double ph = 0.5 + 0.5 * Math.Sin(Fx.Now / 1100.0 * 2 * Math.PI);
+                int w = Math.Max(1, (int)Math.Round(2 * s));
+                using (Pen p = new Pen(Theme.Alpha((int)(70 + 150 * ph), Theme.AccentHi), w))
+                    g.DrawRectangle(p, w / 2 + 1, w / 2 + 1, Width - w - 3, Height - w - 3);
+            }
         }
 
         public void SetPrimary()
         {
+            running = false;
             BackColor = Theme.Accent;
             Color a = Theme.Accent;
             ForeColor = (0.299 * a.R + 0.587 * a.G + 0.114 * a.B) > 130 ? Color.Black : Color.White;
@@ -985,6 +1142,7 @@ namespace ToolBox
 
         public void SetSecondary()
         {
+            running = false;
             BackColor = Theme.Surface2;
             ForeColor = Theme.Text;
             FlatAppearance.BorderColor = Theme.AccentDim;
@@ -999,10 +1157,13 @@ namespace ToolBox
             FlatAppearance.BorderColor = Theme.Accent;
             FlatAppearance.MouseOverBackColor = Theme.Scale(Theme.Accent, 0.26);
             FlatAppearance.MouseDownBackColor = Theme.AccentDim;
+            running = true;
+            if (Fx.Enabled) Fx.Run(pulseJob);
         }
 
         public void SetLink()
         {
+            link = true;
             BackColor = Theme.Surface;
             ForeColor = Theme.Muted;
             FlatAppearance.BorderSize = 0;
@@ -1117,7 +1278,10 @@ namespace ToolBox
     {
         public string Index, Caption, Desc;
         public bool Warn;
-        bool hover, down;
+        bool down;
+        float hv, hvTarget, appear = 1f;     // hover 0..1, einblenden 0..1
+        double shineT0 = -1;
+        readonly Func<bool> hoverJob;
 
         public ActionTile(string index, string caption, string desc)
         {
@@ -1125,10 +1289,33 @@ namespace ToolBox
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             Cursor = Cursors.Hand;
+            hoverJob = delegate
+            {
+                if (IsDisposed) return false;
+                bool moving = Fx.Approach(ref hv, hvTarget, hvTarget > hv ? 130f : 220f);
+                Invalidate();
+                return moving || (shineT0 >= 0 && Fx.Now - shineT0 < 560);
+            };
         }
 
-        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hover = false; down = false; Invalidate(); base.OnMouseLeave(e); }
+        // Kachel gleitet mit Verz\u00F6gerung von unten herein und blendet aus dem Hintergrund auf
+        public void PlayAppear(int delay)
+        {
+            Fx.Tween(360, delay, delegate (double t) { appear = (float)t; if (!IsDisposed) Invalidate(); }, null);
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            hvTarget = 1f; shineT0 = Fx.Enabled ? Fx.Now : -1;
+            if (Fx.Enabled) Fx.Run(hoverJob); else { hv = 1f; Invalidate(); }
+            base.OnMouseEnter(e);
+        }
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            hvTarget = 0f; down = false;
+            if (Fx.Enabled) Fx.Run(hoverJob); else { hv = 0f; Invalidate(); }
+            base.OnMouseLeave(e);
+        }
         protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
 
@@ -1137,10 +1324,15 @@ namespace ToolBox
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
             int W = Width, H = Height;
-            g.Clear(down ? Theme.AccentDim : (hover ? Theme.AccentHover : Theme.Surface));
-            using (Pen p = new Pen(hover ? Theme.Accent : Theme.Border)) g.DrawRectangle(p, 0, 0, W - 1, H - 1);
-            if (hover) using (SolidBrush b = new SolidBrush(Theme.Accent)) g.FillRectangle(b, 0, 0, (int)(3 * s), H);
+            float h = hv;
+            g.Clear(down ? Theme.AccentDim : Fx.Mix(Theme.Surface, Theme.AccentHover, h));
+            using (Pen p = new Pen(Fx.Mix(Theme.Border, Theme.Accent, h))) g.DrawRectangle(p, 0, 0, W - 1, H - 1);
+            int barW = (int)Math.Round(3 * s * h);
+            if (barW > 0) using (SolidBrush b = new SolidBrush(Theme.Accent)) g.FillRectangle(b, 0, 0, barW, H);
+            if (shineT0 >= 0) Fx.Shine(g, new Rectangle(1, 1, W - 2, H - 2), (Fx.Now - shineT0) / 560.0, 38);
 
+            // beim einblenden rutscht der inhalt von unten nach oben
+            int dy = (int)Math.Round((1 - appear) * 10 * s);
             TextFormatFlags one = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
             TextFormatFlags wrap = TextFormatFlags.NoPadding | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix;
             int ix = (int)(14 * s), tx = (int)(50 * s), arrowW = (int)(30 * s);
@@ -1148,15 +1340,21 @@ namespace ToolBox
             using (Font ft = Theme.FB(9.5f))
             using (Font fs = Theme.F(8f))
             {
-                TextRenderer.DrawText(g, Index, fi, new Rectangle(ix, 0, tx - ix, H),
-                    Warn ? Theme.Warn : Theme.Accent, one | TextFormatFlags.VerticalCenter);
-                TextRenderer.DrawText(g, Caption, ft, new Rectangle(tx, (int)(9 * s), W - tx - arrowW, (int)(18 * s)),
-                    hover ? Color.White : Theme.Text, one);
-                TextRenderer.DrawText(g, Desc, fs, new Rectangle(tx, (int)(29 * s), W - tx - arrowW, H - (int)(32 * s)),
-                    hover ? Theme.Text : Theme.Muted, wrap);
-                TextRenderer.DrawText(g, "\u25B6", ft, new Rectangle(0, 0, W - (int)(12 * s), H),
-                    hover ? Theme.Accent : Theme.Faint, TextFormatFlags.VerticalCenter | TextFormatFlags.Right | TextFormatFlags.NoPadding);
+                TextRenderer.DrawText(g, Index, fi, new Rectangle(ix, dy, tx - ix, H),
+                    Warn ? Theme.Warn : Fx.Mix(Theme.Accent, Theme.AccentHi, h), one | TextFormatFlags.VerticalCenter);
+                TextRenderer.DrawText(g, Caption, ft, new Rectangle(tx, (int)(9 * s) + dy, W - tx - arrowW, (int)(18 * s)),
+                    Fx.Mix(Theme.Text, Color.White, h), one);
+                TextRenderer.DrawText(g, Desc, fs, new Rectangle(tx, (int)(29 * s) + dy, W - tx - arrowW, H - (int)(32 * s)),
+                    Fx.Mix(Theme.Muted, Theme.Text, h), wrap);
+                int nudge = (int)Math.Round(5 * s * h);   // pfeil r\u00FCckt beim hover nach rechts
+                TextRenderer.DrawText(g, "\u25B6", ft, new Rectangle(0, dy, W - (int)(12 * s) + nudge, H),
+                    Fx.Mix(Theme.Faint, Theme.Accent, h), TextFormatFlags.VerticalCenter | TextFormatFlags.Right | TextFormatFlags.NoPadding);
             }
+
+            // einblenden: hintergrundfarbe deckt die kachel anfangs ab und wird transparent
+            if (appear < 1f)
+                using (SolidBrush cover = new SolidBrush(Theme.Alpha((int)(255 * (1 - appear)), Theme.Bg)))
+                    g.FillRectangle(cover, 0, 0, W, H);
         }
     }
 
@@ -1211,13 +1409,35 @@ namespace ToolBox
     class MeterBar : Control
     {
         public string Caption = "", Detail = "";
-        public double Value;
+        double target, shown;
+        readonly Func<bool> glide;
+
+        // neuer Messwert: Anzeige gleitet weich dorthin statt zu springen
+        public double Value
+        {
+            get { return target; }
+            set
+            {
+                target = value;
+                if (!Fx.Enabled) { shown = value; Invalidate(); return; }
+                Fx.Run(glide);
+            }
+        }
 
         public MeterBar()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             BackColor = Theme.Surface;
+            glide = delegate
+            {
+                if (IsDisposed) return false;
+                double d = target - shown;
+                if (Math.Abs(d) < 0.3) { shown = target; Invalidate(); return false; }
+                shown += d * 0.14;
+                Invalidate();
+                return true;
+            };
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -1231,21 +1451,22 @@ namespace ToolBox
             using (Font f = Theme.F(8.5f))
             {
                 TextRenderer.DrawText(g, Caption, fb, new Rectangle(0, 0, capW, Height), Theme.Muted, fl);
-                string pct = ((int)Math.Round(Value)).ToString().PadLeft(3) + " %";
+                string pct = ((int)Math.Round(shown)).ToString().PadLeft(3) + " %";
                 TextRenderer.DrawText(g, pct + "   " + Detail, f, new Rectangle(Width - detW, 0, detW, Height),
-                    Value >= 85 ? Theme.AccentHi : Theme.Text, fl);
+                    shown >= 85 ? Theme.AccentHi : Theme.Text, fl);
             }
 
             int x0 = capW, x1 = Width - detW - (int)(12 * s);
             int segW = Math.Max(3, (int)(5 * s)), gap = Math.Max(1, (int)(2 * s));
             int segs = Math.Max(1, (x1 - x0 + gap) / (segW + gap));
-            int filled = (int)Math.Round(segs * Math.Max(0, Math.Min(100, Value)) / 100.0);
+            int filled = (int)Math.Round(segs * Math.Max(0, Math.Min(100, shown)) / 100.0);
             int bh = (int)(Height * 0.6), by = (Height - bh) / 2;
-            using (SolidBrush on = new SolidBrush(Value >= 85 ? Theme.AccentHi : Theme.Accent))
+            using (SolidBrush on = new SolidBrush(shown >= 85 ? Theme.AccentHi : Theme.Accent))
+            using (SolidBrush tip = new SolidBrush(Theme.Lighten(shown >= 85 ? Theme.AccentHi : Theme.Accent, 0.45)))
             using (SolidBrush off = new SolidBrush(Color.FromArgb(32, 32, 38)))
             {
                 for (int i = 0; i < segs; i++)
-                    g.FillRectangle(i < filled ? on : off, x0 + i * (segW + gap), by, segW, bh);
+                    g.FillRectangle(i < filled ? (i == filled - 1 ? tip : on) : off, x0 + i * (segW + gap), by, segW, bh);
             }
         }
     }
@@ -1259,7 +1480,14 @@ namespace ToolBox
     class TopTab : Control
     {
         public string Index, Caption;
-        bool active, hover;
+        bool active;
+        float hv, hvTarget, appear = 1f;
+        readonly Func<bool> hoverJob;
+
+        // gemeinsamer, gleitender Markierer für alle Reiter der Leiste
+        public static TopTab[] All;
+        static int indTo, gen;
+        static float indT = 1f, indStartX, indStartW;
 
         public TopTab(string index, string caption)
         {
@@ -1267,26 +1495,100 @@ namespace ToolBox
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             Cursor = Cursors.Hand;
+            hoverJob = delegate
+            {
+                if (IsDisposed) return false;
+                bool m = Fx.Approach(ref hv, hvTarget, 140f);
+                Invalidate();
+                return m;
+            };
         }
 
         public bool Active { get { return active; } set { active = value; Invalidate(); } }
 
-        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            hvTarget = 1f; if (Fx.Enabled) Fx.Run(hoverJob); else { hv = 1f; Invalidate(); }
+            base.OnMouseEnter(e);
+        }
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            hvTarget = 0f; if (Fx.Enabled) Fx.Run(hoverJob); else { hv = 0f; Invalidate(); }
+            base.OnMouseLeave(e);
+        }
+
+        // Reiter leuchten beim Start nacheinander auf
+        public void PlayAppear(int delay)
+        {
+            Fx.Tween(300, delay, delegate (double t) { appear = (float)t; if (!IsDisposed) Invalidate(); }, null);
+        }
+
+        // aktuelle Markierer-Position in Leisten-Koordinaten (aus den echten Reiter-Grenzen)
+        static void Indicator(out float x, out float w)
+        {
+            x = 0; w = 0;
+            if (All == null || indTo < 0 || indTo >= All.Length) return;
+            TopTab t = All[indTo];
+            if (indT >= 1f) { x = t.Left; w = t.Width; return; }
+            x = indStartX + (t.Left - indStartX) * indT;
+            w = indStartW + (t.Width - indStartW) * indT;
+        }
+
+        // Markierer zum Reiter 'index' gleiten lassen
+        public static void SlideTo(int index, bool animate)
+        {
+            if (All == null || index < 0 || index >= All.Length) return;
+            float x, w;
+            Indicator(out x, out w);
+            indStartX = x; indStartW = w; indTo = index;
+            int my = ++gen;
+            TopTab[] set = All;
+            if (!animate || !Fx.Enabled || w <= 0) { indT = 1f; RepaintAll(); return; }
+            Fx.Tween(320, 0, delegate (double t)
+            {
+                if (my != gen || All != set) return;
+                indT = (float)t;
+                RepaintAll();
+            }, null);
+        }
+
+        static void RepaintAll()
+        {
+            if (All == null) return;
+            foreach (TopTab t in All) if (!t.IsDisposed) t.Invalidate();
+        }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
             int W = Width, H = Height;
-            g.Clear(active ? Theme.AccentDark : (hover ? Color.FromArgb(22, 22, 28) : Theme.Side));
+            g.Clear(Fx.Mix(Theme.Side, Color.FromArgb(24, 24, 30), hv));
 
-            // feine trennlinie rechts, aktiver reiter mit akzent-unterstrich
+            // gleitender markierer: hervorgehobener block + leuchten + unterstrich
+            float ix, iw;
+            Indicator(out ix, out iw);
+            float lx = ix - Left;
+            if (iw > 0 && lx < W && lx + iw > 0)
+            {
+                using (SolidBrush b = new SolidBrush(Theme.AccentDark)) g.FillRectangle(b, lx, 0, iw, H);
+                int glowH = (int)(16 * s);
+                Rectangle gr = new Rectangle((int)lx, H - glowH - 1, Math.Max(1, (int)Math.Ceiling(iw)), glowH + 1);
+                using (LinearGradientBrush lg = new LinearGradientBrush(gr, Theme.Alpha(0, Theme.Accent), Theme.Alpha(95, Theme.Accent), 90f))
+                    g.FillRectangle(lg, lx, H - glowH, iw, glowH);
+                int bar = Math.Max(2, (int)Math.Round(3 * s));
+                using (SolidBrush b = new SolidBrush(Theme.Accent)) g.FillRectangle(b, lx, H - bar, iw, bar);
+            }
+
+            // hover: linie wächst aus der mitte
+            if (hv > 0.01f && !active)
+            {
+                int hw = (int)(W * 0.72f * hv);
+                using (SolidBrush b = new SolidBrush(Theme.Scale(Theme.Accent, 0.6))) g.FillRectangle(b, (W - hw) / 2, H - 1, hw, 1);
+            }
+
             using (Pen sep = new Pen(Theme.Border))
                 g.DrawLine(sep, W - 1, (int)(10 * s), W - 1, H - (int)(10 * s));
-            int bar = Math.Max(2, (int)Math.Round(3 * s));
-            if (active) using (SolidBrush b = new SolidBrush(Theme.Accent)) g.FillRectangle(b, 0, H - bar, W, bar);
-            else if (hover) using (SolidBrush b = new SolidBrush(Theme.Scale(Theme.Accent, 0.5))) g.FillRectangle(b, 0, H - 1, W, 1);
 
             TextFormatFlags fl = TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding |
                                  TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
@@ -1294,10 +1596,14 @@ namespace ToolBox
             using (Font fc = Theme.FB(8.5f))
             {
                 TextRenderer.DrawText(g, Index, fi, new Rectangle(0, (int)(5 * s), W, (int)(12 * s)),
-                    active ? Theme.Accent : Theme.Faint, fl);
+                    active ? Theme.Accent : Fx.Mix(Theme.Faint, Theme.Scale(Theme.Accent, 0.9), hv), fl);
                 TextRenderer.DrawText(g, Caption, fc, new Rectangle((int)(2 * s), (int)(17 * s), W - (int)(4 * s), (int)(16 * s)),
-                    active ? Color.White : (hover ? Theme.Text : Theme.Muted), fl);
+                    active ? Color.White : Fx.Mix(Theme.Muted, Theme.Text, hv), fl);
             }
+
+            if (appear < 1f)
+                using (SolidBrush cover = new SolidBrush(Theme.Alpha((int)(255 * (1 - appear)), Theme.Side)))
+                    g.FillRectangle(cover, 0, 0, W, H);
         }
     }
 
@@ -1373,8 +1679,17 @@ namespace ToolBox
             BackColor = Color.Black;
         }
 
+        int glitch, glitchCool = 50;
+
         public void Step()
         {
+            // gelegentlicher kurzer "glitch" des logos (alle ~6-13 s, ~0,2 s lang)
+            if (Fx.Enabled)
+            {
+                if (glitch > 0) glitch--;
+                else if (--glitchCool <= 0) { glitch = 2 + rnd.Next(2); glitchCool = 75 + rnd.Next(90); }
+            }
+            else glitch = 0;
             if (drops == null) return;
             for (int i = 0; i < drops.Length; i++)
             {
@@ -1437,12 +1752,28 @@ namespace ToolBox
             using (SolidBrush white = new SolidBrush(Color.White))
             using (SolidBrush muted = new SolidBrush(Theme.Muted))
             {
-                g.DrawString(">", titleFont, ab, tx, ty);
                 float gw = g.MeasureString("> ", titleFont).Width * 0.78f;
-                g.DrawString("TOOL", titleFont, white, tx + gw, ty);
                 float w2 = g.MeasureString("TOOL", titleFont).Width * 0.86f;
-                g.DrawString("BOX", titleFont, ab, tx + gw + w2, ty);
                 float w3 = g.MeasureString("BOX", titleFont).Width * 0.86f;
+                if (glitch > 0)
+                {
+                    // rgb-versatz: cyan- und magenta-geist + störlinien, logo zittert
+                    float jx = rnd.Next(-3, 4) * s;
+                    using (SolidBrush c1 = new SolidBrush(Color.FromArgb(150, 0, 240, 255)))
+                    using (SolidBrush c2 = new SolidBrush(Color.FromArgb(150, 255, 0, 110)))
+                    {
+                        float o = (2 + rnd.Next(3)) * s;
+                        g.DrawString("> TOOLBOX", titleFont, c1, tx + jx - o, ty);
+                        g.DrawString("> TOOLBOX", titleFont, c2, tx + jx + o, ty);
+                    }
+                    using (SolidBrush ln = new SolidBrush(Theme.Alpha(170, Theme.AccentHi)))
+                        for (int i = 0; i < 2; i++)
+                            g.FillRectangle(ln, tx - 6 * s, ty + rnd.Next(4, 38) * s, (gw + w2 + w3 + 40 * s), Math.Max(1f, 2 * s));
+                    tx += jx;
+                }
+                g.DrawString(">", titleFont, ab, tx, ty);
+                g.DrawString("TOOL", titleFont, white, tx + gw, ty);
+                g.DrawString("BOX", titleFont, ab, tx + gw + w2, ty);
                 if (CursorOn) g.DrawString("_", titleFont, ab, tx + gw + w2 + w3, ty);
 
                 g.DrawString("[ system utility suite ]  ::  v" + Telemetry.VERSION + "  ::  by " + Creator, subFont, muted, 27 * s, 54 * s);
@@ -1534,7 +1865,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "5.3";
+        public const string VERSION = "5.4";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -2270,6 +2601,7 @@ namespace ToolBox
             Store.LoadPrefs(out lastEmail, out lang, out theme);
             I18n.Lang = lang == 1 ? 1 : 0;
             Theme.Apply(theme);
+            Fx.Enabled = Store.FxEnabled != 0;
             ApplyIcon();
 
             moverTimer.Tick += MoverTick;
@@ -2809,6 +3141,16 @@ namespace ToolBox
                 footer.Invalidate();
             }
             if (animTick % 12 == 0) UpdateMonitor();
+            if (Fx.Enabled && liveBadges.Count > 0)
+            {
+                double ph = 0.5 + 0.5 * Math.Sin(Fx.Now / 900.0 * 2 * Math.PI);
+                Color bc = Fx.Mix(Theme.AccentDim, Theme.AccentHi, ph);
+                for (int i = liveBadges.Count - 1; i >= 0; i--)
+                {
+                    if (liveBadges[i].IsDisposed) liveBadges.RemoveAt(i);
+                    else liveBadges[i].ForeColor = bc;
+                }
+            }
             if (animTick % 750 == 0) SendHeartbeat();   // 750 x 80 ms = 60 s
             if (animTick % 375 == 0 && AdminVisible && currentPage == ADMIN_PAGE) RefreshAdmin();   // 30 s
         }
@@ -2849,6 +3191,15 @@ namespace ToolBox
             Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
             Log(L(on ? "log_st_on" : "log_st_off"), K_OK);
             SendHeartbeat();
+            BuildUi();
+        }
+
+        void SetFx(bool on)
+        {
+            Store.FxEnabled = on ? 1 : 0;
+            Fx.Enabled = on;
+            Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
+            Log(L(on ? "log_fx_on" : "log_fx_off"), K_OK);
             BuildUi();
         }
 
@@ -2911,6 +3262,11 @@ namespace ToolBox
             else BuildMain(r);
 
             r.Scale(new SizeF(k, k));
+            if (user != null && pages != null)
+            {
+                pageBaseX = new int[pages.Length];
+                for (int i = 0; i < pages.Length; i++) pageBaseX[i] = pages[i].Left;
+            }
 
             SuspendLayout();
             Panel old = root;
@@ -3006,10 +3362,14 @@ namespace ToolBox
             return b;
         }
 
+        readonly List<Label> liveBadges = new List<Label>();   // aktive badges pulsieren
+
         void SetBadge(Label b, bool on)
         {
             b.Text = on ? "\u25CF " + L("active") : "\u25CB " + L("inactive");
             b.ForeColor = on ? Theme.Accent : Theme.Faint;
+            if (on) { if (!liveBadges.Contains(b)) liveBadges.Add(b); }
+            else liveBadges.Remove(b);
         }
 
         Panel NewPage(string heading, string hint)
@@ -3019,7 +3379,7 @@ namespace ToolBox
             p.BackColor = Theme.Bg;
             p.AutoScroll = true;
             Label h1 = Lbl(p, ">", 24, 18, Theme.FB(16f), Theme.Accent);
-            Lbl(p, heading, 46, 18, Theme.FB(16f), Theme.Text);
+            Lbl(p, heading, 46, 18, Theme.FB(16f), Theme.Text).Tag = "H:" + heading;   // wird beim seitenwechsel getippt
             Lbl(p, hint, 26, 54, Theme.F(9.5f), Theme.Muted);
             h1.BringToFront();
             return p;
@@ -3072,19 +3432,85 @@ namespace ToolBox
             return kind == K_OK ? Theme.Ok : (kind == K_MUTED ? Theme.Muted : Theme.Accent);
         }
 
-        void AppendLog(KeyValuePair<string, int> line)
+        void AppendLog(KeyValuePair<string, int> line) { AppendLog(line, true); }
+
+        // ---------------- Terminal: neue Zeilen werden "getippt" ----------------
+        readonly Queue<KeyValuePair<string, int>> typeQ = new Queue<KeyValuePair<string, int>>();
+        string typeMsg;
+        int typePos;
+        Color typeColor;
+        Func<bool> typeJob;
+
+        void AppendLog(KeyValuePair<string, int> line, bool animate)
         {
             if (term == null || term.IsDisposed) return;
-            string ts = line.Key.Substring(0, 10);
-            string msg = line.Key.Substring(10);
+            if (!animate || !Fx.Enabled)
+            {
+                FlushTyping();
+                WriteLogStart(line);
+                WriteLogText(line.Key.Substring(10), KindColor(line.Value));
+                ScrollLog();
+                return;
+            }
+            typeQ.Enqueue(line);
+            if (typeJob == null) typeJob = TypeStep;
+            Fx.Run(typeJob);
+        }
+
+        void WriteLogStart(KeyValuePair<string, int> line)
+        {
             term.SelectionStart = term.TextLength;
             term.SelectionLength = 0;
             term.SelectionColor = Theme.Faint;
-            term.AppendText((term.TextLength > 0 ? "\n" : "") + ts);
-            term.SelectionColor = KindColor(line.Value);
-            term.AppendText(msg);
+            term.AppendText((term.TextLength > 0 ? "\n" : "") + line.Key.Substring(0, 10));
+        }
+
+        void WriteLogText(string txt, Color c)
+        {
+            term.SelectionStart = term.TextLength;
+            term.SelectionLength = 0;
+            term.SelectionColor = c;
+            term.AppendText(txt);
+        }
+
+        void ScrollLog()
+        {
             term.SelectionStart = term.TextLength;
             term.ScrollToCaret();
+        }
+
+        // angefangene und wartende zeilen sofort komplett ausgeben
+        void FlushTyping()
+        {
+            if (term == null || term.IsDisposed) { typeQ.Clear(); typeMsg = null; return; }
+            if (typeMsg != null) { WriteLogText(typeMsg.Substring(typePos), typeColor); typeMsg = null; }
+            while (typeQ.Count > 0)
+            {
+                KeyValuePair<string, int> l = typeQ.Dequeue();
+                WriteLogStart(l);
+                WriteLogText(l.Key.Substring(10), KindColor(l.Value));
+            }
+            ScrollLog();
+        }
+
+        bool TypeStep()
+        {
+            if (term == null || term.IsDisposed) { typeQ.Clear(); typeMsg = null; return false; }
+            if (typeMsg == null)
+            {
+                if (typeQ.Count == 0) return false;
+                KeyValuePair<string, int> l = typeQ.Dequeue();
+                WriteLogStart(l);
+                typeMsg = l.Key.Substring(10); typePos = 0; typeColor = KindColor(l.Value);
+            }
+            // bei vielen wartenden zeilen schneller tippen, damit nichts hinterherhinkt
+            int n = typeQ.Count > 10 ? typeMsg.Length : (typeQ.Count > 3 ? 6 : 3);
+            n = Math.Min(n, typeMsg.Length - typePos);
+            WriteLogText(typeMsg.Substring(typePos, n), typeColor);
+            typePos += n;
+            ScrollLog();
+            if (typePos >= typeMsg.Length) typeMsg = null;
+            return typeMsg != null || typeQ.Count > 0;
         }
 
         // =================================================================
@@ -3285,6 +3711,7 @@ namespace ToolBox
             if (remember == null) Log(L("log_auto"), K_OK);
             if (string.IsNullOrEmpty(a.RecHash)) Log(L("log_no_code"), K_ACC);
             EnsureSession();
+            fxEntrance = true;
             BuildUi();
         }
 
@@ -3460,7 +3887,14 @@ namespace ToolBox
             foreach (Panel p in pages) r.Controls.Add(p);
             BuildTabs(r);
             BuildTerminal(r);
-            ShowPage(currentPage);
+            ShowPage(currentPage, false);
+            if (fxEntrance)
+            {
+                // nach dem login: reiter leuchten nacheinander auf, seite baut sich auf
+                for (int i = 0; i < navs.Length; i++) navs[i].PlayAppear(i * 45);
+                PlayEntrance(pages[currentPage], 260);
+                fxEntrance = false;
+            }
         }
 
         // Kategorie-Leiste oben: Reiter über die volle Breite verteilt
@@ -3509,6 +3943,8 @@ namespace ToolBox
                 x += w;
             }
 
+            TopTab.All = navs;
+
             Panel line = new Panel();
             line.SetBounds(0, TABH - 1, UIW, 1);
             line.BackColor = Theme.Border;
@@ -3517,11 +3953,78 @@ namespace ToolBox
             r.Controls.Add(bar);
         }
 
-        void ShowPage(int index)
+        void ShowPage(int index) { ShowPage(index, true); }
+
+        void ShowPage(int index, bool animate)
         {
+            bool changed = index != currentPage;
             currentPage = index;
             for (int i = 0; i < navs.Length; i++) navs[i].Active = i == index;
+            TopTab.SlideTo(index, animate && changed);
             for (int i = 0; i < pages.Length; i++) pages[i].Visible = i == index;
+            if (animate && changed && index < pages.Length)
+            {
+                GlidePage(index);
+                PlayEntrance(pages[index], 0);
+            }
+        }
+
+        // ---------------- Seiten-Animationen ----------------
+        bool fxEntrance;          // true direkt nach dem Login -> "Boot"-Animation
+        int[] pageBaseX;          // ruheposition jeder seite (geräte-pixel, nach dem skalieren)
+        int glideGen;
+
+        // neue seite gleitet ein kleines stück von rechts herein
+        void GlidePage(int index)
+        {
+            if (!Fx.Enabled || pageBaseX == null || index >= pageBaseX.Length) return;
+            Panel p = pages[index];
+            int bx = pageBaseX[index], off = S(26);
+            int my = ++glideGen;
+            Fx.Tween(280, 0, delegate (double t)
+            {
+                if (p.IsDisposed) return;
+                p.Left = my == glideGen ? bx + (int)Math.Round(off * (1 - t)) : bx;
+            }, null);
+        }
+
+        // kacheln und karten erscheinen nacheinander, die überschrift wird getippt
+        void PlayEntrance(Panel page, int baseDelay)
+        {
+            if (!Fx.Enabled || page == null) return;
+            List<Control> items = new List<Control>();
+            foreach (Control c in page.Controls)
+            {
+                if (c is ActionTile || c is Card) items.Add(c);
+                Label l = c as Label;
+                string tag = l != null ? l.Tag as string : null;
+                if (tag != null && tag.StartsWith("H:")) TypeLabel(l, tag.Substring(2), baseDelay);
+            }
+            items.Sort(delegate (Control a, Control b)
+            {
+                int d = a.Top.CompareTo(b.Top);
+                return d != 0 ? d : a.Left.CompareTo(b.Left);
+            });
+            for (int i = 0; i < items.Count; i++)
+            {
+                int delay = baseDelay + 60 + Math.Min(i * 45, 450);
+                ActionTile at = items[i] as ActionTile;
+                if (at != null) at.PlayAppear(delay);
+                else ((Card)items[i]).PlayAppear(delay);
+            }
+        }
+
+        // text erscheint zeichen für zeichen mit "_"-cursor
+        void TypeLabel(Label l, string full, int delay)
+        {
+            if (!Fx.Enabled) { l.Text = full; return; }
+            int n = full.Length;
+            Fx.Tween(Math.Max(180, n * 30), delay, delegate (double t)
+            {
+                if (l.IsDisposed) return;
+                int cnt = (int)Math.Round(n * t);
+                l.Text = cnt >= n ? full : full.Substring(0, cnt) + "_";
+            }, null, true);
         }
 
         void BuildTerminal(Panel r)
@@ -3560,7 +4063,8 @@ namespace ToolBox
             term.ScrollBars = RichTextBoxScrollBars.None;   // mit dem Mausrad scrollbar, ohne helle Leiste
             term.TabStop = false;
             c.Controls.Add(term);
-            foreach (KeyValuePair<string, int> line in logLines) AppendLog(line);
+            typeQ.Clear(); typeMsg = null;
+            foreach (KeyValuePair<string, int> line in logLines) AppendLog(line, fxEntrance);   // nach login: start-meldungen tippen
 
             r.Controls.Add(c);
         }
@@ -4375,14 +4879,26 @@ namespace ToolBox
             // Start-Animation (CMD-Intro)
             Card ia = new Card();
             ia.Title = L("intro_title");
-            ia.SetBounds(24, 476, cw, 96);
+            ia.SetBounds(24, 476, cw, 112);
             p.Controls.Add(ia);
             bool ion = Store.IntroEnabled != 0;
-            LblBox(ia, L("intro_desc"), 16, 50, cw - 32 - 96, 34, Theme.F(8.5f), Theme.Muted);
+            LblBox(ia, L("intro_desc"), 16, 50, cw - 32 - 96, 52, Theme.F(8.5f), Theme.Muted);   // 3 zeilen platz
             HackButton itg = new HackButton(ion ? "● " + L("st_on") : "○ " + L("st_off"), ion);
             itg.SetBounds(cw - 16 - 84, 50, 84, 30);
             itg.Click += delegate { SetIntro(Store.IntroEnabled == 0); };
             ia.Controls.Add(itg);
+
+            // Oberflächen-Animationen
+            Card fxc = new Card();
+            fxc.Title = L("fx_title");
+            fxc.SetBounds(24 + cw + 16, 476, cw, 112);
+            p.Controls.Add(fxc);
+            bool fon = Store.FxEnabled != 0;
+            LblBox(fxc, L("fx_desc"), 16, 50, cw - 32 - 96, 52, Theme.F(8.5f), Theme.Muted);   // 3 zeilen platz
+            HackButton ftg = new HackButton(fon ? "● " + L("st_on") : "○ " + L("st_off"), fon);
+            ftg.SetBounds(cw - 16 - 84, 50, 84, 30);
+            ftg.Click += delegate { SetFx(Store.FxEnabled == 0); };
+            fxc.Controls.Add(ftg);
 
             // Design
             Card des = new Card();
