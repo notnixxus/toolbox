@@ -17,18 +17,150 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("5.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("5.2.0.0")]
 
 namespace ToolBox
 {
     static class Program
     {
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
+            // CMD-Start-Animation (abschaltbar in den Einstellungen oder mit /nointro)
+            bool noIntro = false;
+            foreach (string a in args)
+                if (string.Equals(a, "/nointro", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(a, "-nointro", StringComparison.OrdinalIgnoreCase)) noIntro = true;
+            string le; int lang, theme;
+            Store.LoadPrefs(out le, out lang, out theme);
+            if (!noIntro && Store.IntroEnabled != 0) Intro.Play(lang, theme);
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm());
+        }
+    }
+
+    // =====================================================================
+    //  CMD-Intro: ASCII-Animation in einem Konsolenfenster vor dem Start
+    //  Beliebige Taste = überspringen / fortfahren.
+    // =====================================================================
+    static class Intro
+    {
+        [DllImport("kernel32.dll")] static extern bool AllocConsole();
+        [DllImport("kernel32.dll")] static extern bool FreeConsole();
+
+        static readonly string[] Art = {
+            "########  #######   #######  ##       ########   #######  ##     ##",
+            "   ##    ##     ## ##     ## ##       ##     ## ##     ##  ##   ## ",
+            "   ##    ##     ## ##     ## ##       ##     ## ##     ##   ## ##  ",
+            "   ##    ##     ## ##     ## ##       ########  ##     ##    ###   ",
+            "   ##    ##     ## ##     ## ##       ##     ## ##     ##   ## ##  ",
+            "   ##    ##     ## ##     ## ##       ##     ## ##     ##  ##   ## ",
+            "   ##     #######   #######  ######## ########   #######  ##     ##",
+        };
+
+        public static void Play(int lang, int theme)
+        {
+            if (!AllocConsole()) return;
+            try
+            {
+                ConsoleColor acc = ConsoleColor.Red;
+                try
+                {
+                    int t = Math.Max(0, Math.Min(Theme.PsColors.Length - 1, theme));
+                    acc = (ConsoleColor)Enum.Parse(typeof(ConsoleColor), Theme.PsColors[t]);
+                }
+                catch { }
+                Render(lang != 1, acc, true);
+            }
+            catch { }
+            finally
+            {
+                try { Console.ResetColor(); } catch { }
+                FreeConsole();
+            }
+        }
+
+        static void Render(bool de, ConsoleColor acc, bool waitKey)
+        {
+            {
+                Console.Title = "C:\\Windows\\system32\\cmd.exe  -  TOOLBOX";
+                try { Console.SetWindowSize(Math.Min(92, Console.LargestWindowWidth), Math.Min(28, Console.LargestWindowHeight)); } catch { }
+                Console.BackgroundColor = ConsoleColor.Black;
+                Console.Clear();
+                try { Console.CursorVisible = false; } catch { }
+                int w = 80;
+                try { w = Console.WindowWidth; } catch { }
+
+                // 1) Banner: jede Zeile wird von links nach rechts "eingescannt"
+                Console.WriteLine();
+                Console.WriteLine();
+                int pad = Math.Max(0, (w - Art[0].Length) / 2);
+                foreach (string line in Art)
+                {
+                    Console.Write(new string(' ', pad));
+                    Console.ForegroundColor = acc;
+                    for (int i = 0; i < line.Length; i += 6)
+                    {
+                        Console.Write(line.Substring(i, Math.Min(6, line.Length - i)));
+                        Pause(4);
+                    }
+                    Console.WriteLine();
+                }
+                Console.WriteLine();
+
+                // 2) Untertitel wird getippt
+                Console.ForegroundColor = ConsoleColor.Gray;
+                Type("[ system utility suite ]  ::  v" + Telemetry.VERSION + "  ::  by notnixxus", w, 7);
+                Console.WriteLine();
+
+                // 3) Boot-Zeilen
+                string[] steps = de
+                    ? new string[] { "lade module", "pruefe system", "starte oberflaeche" }
+                    : new string[] { "loading modules", "checking system", "starting interface" };
+                int bp = Math.Max(0, (w - 48) / 2);
+                foreach (string s in steps)
+                {
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.Write(new string(' ', bp) + "> " + s + " " + new string('.', Math.Max(2, 30 - s.Length)) + " ");
+                    Pause(160);
+                    Console.ForegroundColor = acc;
+                    Console.WriteLine("[ OK ]");
+                }
+                Console.WriteLine();
+
+                // 4) Ladebalken
+                const int N = 40;
+                for (int i = 0; i <= N; i++)
+                {
+                    Console.ForegroundColor = acc;
+                    Console.Write("\r" + new string(' ', bp) + "[" + new string('#', i) + new string('-', N - i) + "] " + (i * 100 / N).ToString().PadLeft(3) + "%");
+                    Pause(16);
+                }
+                Console.WriteLine();
+                Console.WriteLine();
+
+                // 5) Weiter mit beliebiger Taste (wie "pause" in cmd)
+                Console.ForegroundColor = ConsoleColor.White;
+                string msg = de ? "Druecke eine beliebige Taste zum Fortfahren . . ." : "Press any key to continue . . .";
+                Console.Write(new string(' ', Math.Max(0, (w - msg.Length) / 2)) + msg);
+                if (waitKey) Console.ReadKey(true);
+            }
+        }
+
+        // wartet, bricht aber sofort ab, sobald eine Taste gedrückt wurde (= Intro überspringen)
+        static void Pause(int ms)
+        {
+            try { if (Console.KeyAvailable) return; } catch { }
+            System.Threading.Thread.Sleep(ms);
+        }
+
+        static void Type(string s, int w, int delay)
+        {
+            Console.Write(new string(' ', Math.Max(0, (w - s.Length) / 2)));
+            foreach (char c in s) { Console.Write(c); Pause(delay); }
+            Console.WriteLine();
         }
     }
 
@@ -295,6 +427,10 @@ namespace ToolBox
             A("log_init", "[ OK ] toolbox v{0} initialisiert  ::  9 kategorien geladen", "[ OK ] toolbox v{0} initialized  ::  9 categories loaded");
             A("log_st_on", "[ OK ] anonyme statistik: an", "[ OK ] anonymous statistics: on");
             A("log_st_off", "[ OK ] anonyme statistik: aus", "[ OK ] anonymous statistics: off");
+            A("intro_title", "START-ANIMATION", "START ANIMATION");
+            A("intro_desc", "Zeigt beim Öffnen ein CMD-Fenster mit ASCII-Animation. Beliebige Taste = weiter.", "Shows a CMD window with an ASCII animation on startup. Any key = continue.");
+            A("log_intro_on", "[ OK ] start-animation: an", "[ OK ] start animation: on");
+            A("log_intro_off", "[ OK ] start-animation: aus", "[ OK ] start animation: off");
             A("st_title", "STATISTIK", "STATISTICS");
             A("up_title", "UPDATES", "UPDATES");
             A("up_idle", "nicht geprüft", "not checked");
@@ -621,12 +757,15 @@ namespace ToolBox
         // -1 = noch nicht gefragt, 0 = nein, 1 = ja
         public static int StatsConsent = -1;
 
+        // CMD-Start-Animation: 1 = an (Standard), 0 = aus
+        public static int IntroEnabled = 1;
+
         public static void SavePrefs(string lastEmail, int lang, int theme)
         {
             try
             {
                 Directory.CreateDirectory(Dir);
-                File.WriteAllText(PrefFile, (lastEmail ?? "") + "\t" + lang + "\t" + theme + "\t" + StatsConsent, Encoding.UTF8);
+                File.WriteAllText(PrefFile, (lastEmail ?? "") + "\t" + lang + "\t" + theme + "\t" + StatsConsent + "\t" + IntroEnabled, Encoding.UTF8);
             }
             catch { }
         }
@@ -642,6 +781,7 @@ namespace ToolBox
                 if (p.Length > 1) int.TryParse(p[1], out lang);
                 if (p.Length > 2) int.TryParse(p[2], out theme);
                 if (p.Length > 3) int.TryParse(p[3], out StatsConsent);
+                if (p.Length > 4) int.TryParse(p[4], out IntroEnabled);
             }
             catch { }
         }
@@ -1353,7 +1493,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "5.1";
+        public const string VERSION = "5.2";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -1625,7 +1765,7 @@ namespace ToolBox
                     ":copy\r\n" +
                     "copy /y \"" + newExe + "\" \"" + cur + "\" >nul 2>&1 || (set /a n+=1 & timeout /t 1 /nobreak >nul & if %n% lss 10 goto copy)\r\n" +
                     "del \"" + newExe + "\" >nul 2>&1\r\n" +
-                    "start \"\" \"" + cur + "\"\r\n" +
+                    "start \"\" \"" + cur + "\" /nointro\r\n" +
                     "del \"%~f0\"\r\n";
                 File.WriteAllText(bat, script, Encoding.Default);
                 ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", "/c \"" + bat + "\"");
@@ -2661,6 +2801,14 @@ namespace ToolBox
             Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
             Log(L(on ? "log_st_on" : "log_st_off"), K_OK);
             SendHeartbeat();
+            BuildUi();
+        }
+
+        void SetIntro(bool on)
+        {
+            Store.IntroEnabled = on ? 1 : 0;
+            Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
+            Log(L(on ? "log_intro_on" : "log_intro_off"), K_OK);
             BuildUi();
         }
 
@@ -4148,6 +4296,18 @@ namespace ToolBox
             en.SetBounds(16 + half + 12, 84, half, 34);
             en.Click += delegate { if (I18n.Lang != 1) SetLanguage(1); };
             lang.Controls.Add(en);
+
+            // Start-Animation (CMD-Intro)
+            Card ia = new Card();
+            ia.Title = L("intro_title");
+            ia.SetBounds(24, 476, cw, 96);
+            p.Controls.Add(ia);
+            bool ion = Store.IntroEnabled != 0;
+            LblBox(ia, L("intro_desc"), 16, 50, cw - 32 - 96, 34, Theme.F(8.5f), Theme.Muted);
+            HackButton itg = new HackButton(ion ? "● " + L("st_on") : "○ " + L("st_off"), ion);
+            itg.SetBounds(cw - 16 - 84, 50, 84, 30);
+            itg.Click += delegate { SetIntro(Store.IntroEnabled == 0); };
+            ia.Controls.Add(itg);
 
             // Design
             Card des = new Card();
