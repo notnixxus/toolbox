@@ -31,6 +31,8 @@ Auto-Clicker · Mausbeweger · Virenscan · Systemreparatur · Netzwerk-Tools ·
 
 ## 🧰 Funktionen
 
+> **Bedienung (neu in v5.3):** Alle Kategorien stehen als **Reiter oben** unter der Kopfzeile – ein Klick wechselt die Seite. Darunter liegt der Inhalt, ganz unten das **Terminal** mit dem Protokoll. In dessen Titelzeile stehen rechts `user`, `host`, `admin` und die Hotkeys (**F7** Auto-Clicker, **F8** Mausbeweger).
+
 ### `[01]` Externe Tools
 | Tool | Beschreibung |
 |---|---|
