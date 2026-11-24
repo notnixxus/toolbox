@@ -94,6 +94,7 @@ IP-Konfiguration · Öffentliche IP · Ping-Test · Traceroute · Aktive Verbind
 - **Sprache:** Deutsch / English
 - **6 Designfarben:** Blutrot, Matrix, Cyber-Blau, Neon-Lila, Amber, Eis
 - **Anonyme Statistik** an- und ausschalten
+- **Start-Animation** *(neu in v5.2)*: Beim Öffnen erscheint zuerst ein CMD-Fenster mit animiertem ASCII-Schriftzug „TOOLBOX", Boot-Zeilen und Ladebalken in deiner Designfarbe – danach „beliebige Taste zum Fortfahren". Eine Taste während der Animation überspringt sie. Abschaltbar unter *Einstellungen → Start-Animation* oder per Startparameter `/nointro`.
 - **Updates** *(neu in v4.5)*: Die ToolBox prüft beim Start, ob auf GitHub eine neue Version liegt, und zeigt oben **▲ UPDATE VERFÜGBAR**. Unter *Einstellungen → Updates* lädt **INSTALLIEREN** die neue `ToolBox.exe`, ersetzt die alte und startet neu. Ein Klick reicht.
 
 Jede Aktion zeigt in der Kachel, **was sie bewirkt**. Fährst du mit der Maus darüber, siehst du den genauen Befehl. Befehle laufen sichtbar in einem eigenen Terminal-Fenster. Alles, was etwas löscht oder zurücksetzt, fragt vorher nach.
