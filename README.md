@@ -57,6 +57,8 @@ Auto-Clicker · Mausbeweger · Virenscan · Systemreparatur · Netzwerk-Tools ·
 | **Komplett-Check** | Update → Scan → DISM → sfc → Temp, nacheinander in einem Fenster |
 
 ### `[03]` Netzwerk
+**Geräte im Netzwerk** *(neu in v6.1)*: zeigt alle Geräte, die gerade mit deinem WLAN/LAN verbunden sind – mit IP-Adresse, Name, MAC-Adresse und Hinweis (Router, dieser PC, Handy/Tablet mit privater MAC). Durchsucht nur dein eigenes Netz und ändert nichts.
+
 IP-Konfiguration · Öffentliche IP · Ping-Test · Traceroute · Aktive Verbindungen (welches Programm mit wem) · WLAN-Profile · DNS-Cache leeren · Netzwerk zurücksetzen
 
 ### `[04]` System

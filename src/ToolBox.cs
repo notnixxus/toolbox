@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("6.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("6.1.0.0")]
 
 namespace ToolBox
 {
@@ -429,6 +429,20 @@ namespace ToolBox
             A("d_dnscf", "Stellt die Namensauflösung auf Cloudflare (1.1.1.1) um – oft schneller und datenschutzfreundlicher.", "Switches name resolution to Cloudflare (1.1.1.1) – often faster and more private.");
             A("t_speedtest", "SPEEDTEST", "SPEED TEST");
             A("d_speedtest", "Öffnet eine Webseite, die deine Internet-Geschwindigkeit misst.", "Opens a website that measures your internet speed.");
+            A("t_devices", "GERÄTE IM NETZWERK", "NETWORK DEVICES");
+            A("d_devices", "Zeigt alle Geräte, die gerade mit deinem Netzwerk verbunden sind – mit Name, IP- und MAC-Adresse.", "Shows every device currently connected to your network – with name, IP and MAC address.");
+            A("dev_none", "kein aktives netzwerk gefunden – bist du per wlan oder kabel verbunden?", "no active network found – are you connected via wi-fi or cable?");
+            A("dev_scan", "durchsuche {0} adressen im netz {1} ...", "scanning {0} addresses in {1} ...");
+            A("dev_c_ip", "IP-ADRESSE", "IP ADDRESS");
+            A("dev_c_name", "NAME", "NAME");
+            A("dev_c_mac", "MAC-ADRESSE", "MAC ADDRESS");
+            A("dev_c_type", "HINWEIS", "NOTE");
+            A("dev_router", "router", "router");
+            A("dev_self", "dieser pc", "this pc");
+            A("dev_private", "private mac (meist handy/tablet)", "private mac (usually phone/tablet)");
+            A("dev_device", "gerät", "device");
+            A("dev_found", "{0} geräte gefunden", "{0} devices found");
+            A("dev_tip", "tipp: geräte im standby antworten nicht immer – bei bedarf einfach nochmal starten.", "tip: devices in standby don't always answer – just run it again if needed.");
             A("t_ports", "OFFENE PORTS", "OPEN PORTS");
             A("d_ports", "Zeigt, welche Programme auf deinem PC auf Verbindungen aus dem Netzwerk warten.", "Shows which programs on your PC are waiting for incoming network connections.");
             A("t_events", "LETZTE FEHLER", "RECENT ERRORS");
@@ -2189,7 +2203,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "6.0";
+        public const string VERSION = "6.1";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -4936,6 +4950,7 @@ namespace ToolBox
             Panel p = NewPage(L("pg_net_h"), L("pg_net_hint"), 2);
 
             Tool[] tools = {
+                new Tool("devices", "$ ping-sweep (lokales netz)\n$ Get-NetNeighbor + DNS-Namen", false, delegate { RunInWindow(L("t_devices"), PsDevices()); }),
                 new Tool("ipconfig", "$ ipconfig /all", false,                  delegate { RunInWindow(L("t_ipconfig"), PsIpconfig()); }),
                 new Tool("pubip", "$ Invoke-RestMethod https://api.ipify.org", false, delegate { RunInWindow(L("t_pubip"), PsPubIp()); }),
                 new Tool("ping", "$ ping 8.8.8.8\n$ ping google.com", false, delegate { RunInWindow(L("t_ping"), PsPing()); }),
@@ -5479,6 +5494,94 @@ namespace ToolBox
                 "Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue |\n" +
                 "    Select-Object @{n='" + col + "';e={(Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName}}, @{n='PID';e={$_.OwningProcess}}, LocalAddress, LocalPort, RemoteAddress, RemotePort |\n" +
                 "    Sort-Object '" + col + "' | Format-Table -AutoSize\n";
+        }
+
+        // Geräte im eigenen Netz: alle Adressen des Subnetzes kurz anpingen (füllt die ARP-Tabelle),
+        // dann ARP-Tabelle + Namen auslesen. Nur lesend, nur das lokale Netz.
+        string PsDevices()
+        {
+            string s = @"$ErrorActionPreference = 'SilentlyContinue'
+$cfg = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } | Sort-Object { -not $_.NetAdapter.HardwareInterface }, { $_.NetIPv4Interface.InterfaceMetric } | Select-Object -First 1
+if (-not $cfg) { Write-Host '  §NONE§' -ForegroundColor Yellow; return }
+$a = $cfg.IPv4Address | Select-Object -First 1
+$myIp = [string]$a.IPAddress
+$prefix = [int]$a.PrefixLength
+$gw = [string](@($cfg.IPv4DefaultGateway)[0].NextHop)
+$ifx = $cfg.InterfaceIndex
+function NormMac([string]$m) { $h = ($m -replace '[^0-9A-Fa-f]', '').ToUpper(); if ($h.Length -ne 12) { return '' }; $h -replace '(..)(?!$)', '$1-' }
+$myMac = NormMac (Get-NetAdapter -InterfaceIndex $ifx).MacAddress
+
+function ToNum([string]$ip) { $b = ([System.Net.IPAddress]::Parse($ip)).GetAddressBytes(); [Array]::Reverse($b); [BitConverter]::ToUInt32($b, 0) }
+function ToIp([uint32]$n) { $b = [BitConverter]::GetBytes($n); [Array]::Reverse($b); (New-Object System.Net.IPAddress (,$b)).ToString() }
+
+if ($prefix -lt 22 -or $prefix -gt 30) { $prefix = 24 }
+$size = [uint32][math]::Pow(2, 32 - $prefix)
+$mask = [uint32]([uint64]4294967296 - $size)
+$net = [uint32]((ToNum $myIp) -band $mask)
+$targets = New-Object System.Collections.Generic.List[string]
+for ($i = 1; $i -lt ($size - 1); $i++) { $targets.Add((ToIp ([uint32]($net + $i)))) }
+Write-Host ('  ' + '§SCAN§'.Replace('{0}', [string]$targets.Count).Replace('{1}', (ToIp $net) + '/' + $prefix)) -ForegroundColor DarkGray
+Write-Host ''
+
+$alive = @{}
+for ($s = 0; $s -lt $targets.Count; $s += 256) {
+    $batch = $targets.GetRange($s, [math]::Min(256, $targets.Count - $s))
+    $jobs = foreach ($t in $batch) { $p = New-Object System.Net.NetworkInformation.Ping; [pscustomobject]@{ Ip = $t; Task = $p.SendPingAsync($t, 800) } }
+    try { [System.Threading.Tasks.Task]::WaitAll([System.Threading.Tasks.Task[]]@($jobs | ForEach-Object { $_.Task })) } catch { }
+    foreach ($j in $jobs) { if ($j.Task.Status -eq 'RanToCompletion' -and $j.Task.Result.Status -eq 'Success') { $alive[$j.Ip] = $true } }
+}
+Start-Sleep -Milliseconds 400
+
+$devs = @{}
+$last = [uint32]($net + $size - 1)
+Get-NetNeighbor -AddressFamily IPv4 -InterfaceIndex $ifx | ForEach-Object {
+    if ($_.State -eq 'Unreachable' -or $_.State -eq 'Incomplete') { return }
+    $mac = NormMac $_.LinkLayerAddress
+    if ($mac -eq '' -or $mac -eq 'FF-FF-FF-FF-FF-FF' -or $mac -eq '00-00-00-00-00-00' -or $mac -like '01-00-5E*') { return }
+    $n = ToNum $_.IPAddress
+    if (($n -band $mask) -ne $net -or $n -eq $net -or $n -eq $last) { return }
+    $devs[[string]$_.IPAddress] = $mac
+}
+foreach ($ip in $alive.Keys) { if (-not $devs.ContainsKey($ip)) { $devs[$ip] = '' } }
+$devs[$myIp] = $myMac
+
+$names = @{}
+$dt = @{}
+foreach ($ip in @($devs.Keys)) { if ($ip -ne $myIp) { $dt[$ip] = [System.Net.Dns]::GetHostEntryAsync($ip) } }
+if ($dt.Count -gt 0) { try { [void][System.Threading.Tasks.Task]::WaitAll([System.Threading.Tasks.Task[]]@($dt.Values), 5000) } catch { } }
+foreach ($ip in @($dt.Keys)) { $t = $dt[$ip]; if ($t.Status -eq 'RanToCompletion' -and $t.Result.HostName -and $t.Result.HostName -ne $ip) { $names[$ip] = [string]$t.Result.HostName } }
+$names[$myIp] = $env:COMPUTERNAME
+
+$fmt = '  {0,-16} {1,-28} {2,-18} {3}'
+Write-Host ($fmt -f '§C_IP§', '§C_NAME§', '§C_MAC§', '§C_TYPE§') -ForegroundColor DarkGray
+Write-Host ('  ' + ('-' * 84)) -ForegroundColor DarkGray
+foreach ($ip in @($devs.Keys | Sort-Object { ToNum $_ })) {
+    $mac = [string]$devs[$ip]
+    $name = [string]$names[$ip]
+    if ($name.Length -gt 27) { $name = $name.Substring(0, 25) + '..' }
+    $type = '§DEVICE§'; $col = 'Gray'
+    if ($ip -eq $gw) { $type = '§ROUTER§'; $col = 'Cyan' }
+    elseif ($ip -eq $myIp) { $type = '§SELF§'; $col = 'Green' }
+    elseif ($mac -match '^.[26AE]') { $type = '§PRIVATE§' }
+    Write-Host ($fmt -f $ip, $name, $mac, $type) -ForegroundColor $col
+}
+Write-Host ''
+Write-Host ('  ' + '§FOUND§'.Replace('{0}', [string]$devs.Count)) -ForegroundColor Green
+Write-Host '  §TIP§' -ForegroundColor DarkGray
+";
+            return Head(L("t_devices")) + s
+                .Replace("§NONE§", Q(L("dev_none")))
+                .Replace("§SCAN§", Q(L("dev_scan")))
+                .Replace("§C_IP§", Q(L("dev_c_ip")))
+                .Replace("§C_NAME§", Q(L("dev_c_name")))
+                .Replace("§C_MAC§", Q(L("dev_c_mac")))
+                .Replace("§C_TYPE§", Q(L("dev_c_type")))
+                .Replace("§DEVICE§", Q(L("dev_device")))
+                .Replace("§ROUTER§", Q(L("dev_router")))
+                .Replace("§SELF§", Q(L("dev_self")))
+                .Replace("§PRIVATE§", Q(L("dev_private")))
+                .Replace("§FOUND§", Q(L("dev_found")))
+                .Replace("§TIP§", Q(L("dev_tip")));
         }
 
         string PsWlan() { return Head(L("t_wlan")) + "netsh wlan show profiles\nWrite-Host ''\n" + Head(L("ps_wlan_cur")) + "netsh wlan show interfaces\n"; }
