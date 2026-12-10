@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("6.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("6.3.0.0")]
 // Windows-DLLs (dwmapi, uxtheme, …) nur aus System32 laden – nie eine gleichnamige DLL aus dem Ordner,
 // in dem die EXE liegt (z. B. Downloads). Schützt die mit Adminrechten laufende ToolBox.
 [assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
@@ -45,7 +45,7 @@ namespace ToolBox
     }
 
     // =====================================================================
-    //  CMD-Intro: ASCII-Animation in einem Konsolenfenster vor dem Start
+    //  Start-Animation: Schriftzug in einem Konsolenfenster vor dem Start
     //  Beliebige Taste = überspringen / fortfahren.
     // =====================================================================
     static class Intro
@@ -87,69 +87,37 @@ namespace ToolBox
 
         static void Render(bool de, ConsoleColor acc, bool waitKey)
         {
+            Console.Title = "ToolBox";
+            try { Console.SetWindowSize(Math.Min(92, Console.LargestWindowWidth), Math.Min(22, Console.LargestWindowHeight)); } catch { }
+            Console.BackgroundColor = ConsoleColor.Black;
+            Console.Clear();
+            try { Console.CursorVisible = false; } catch { }
+            int w = 80;
+            try { w = Console.WindowWidth; } catch { }
+
+            // Schriftzug Zeile für Zeile, danach Name und Version – sonst nichts
+            Console.WriteLine();
+            Console.WriteLine();
+            Console.WriteLine();
+            int pad = Math.Max(0, (w - Art[0].Length) / 2);
+            Console.ForegroundColor = acc;
+            foreach (string line in Art)
             {
-                Console.Title = "C:\\Windows\\system32\\cmd.exe  -  TOOLBOX";
-                try { Console.SetWindowSize(Math.Min(92, Console.LargestWindowWidth), Math.Min(28, Console.LargestWindowHeight)); } catch { }
-                Console.BackgroundColor = ConsoleColor.Black;
-                Console.Clear();
-                try { Console.CursorVisible = false; } catch { }
-                int w = 80;
-                try { w = Console.WindowWidth; } catch { }
-
-                // 1) Banner: jede Zeile wird von links nach rechts "eingescannt"
-                Console.WriteLine();
-                Console.WriteLine();
-                int pad = Math.Max(0, (w - Art[0].Length) / 2);
-                foreach (string line in Art)
-                {
-                    Console.Write(new string(' ', pad));
-                    Console.ForegroundColor = acc;
-                    for (int i = 0; i < line.Length; i += 6)
-                    {
-                        Console.Write(line.Substring(i, Math.Min(6, line.Length - i)));
-                        Pause(4);
-                    }
-                    Console.WriteLine();
-                }
-                Console.WriteLine();
-
-                // 2) Untertitel wird getippt
-                Console.ForegroundColor = ConsoleColor.Gray;
-                Type("[ system utility suite ]  ::  v" + Telemetry.VERSION + "  ::  by notnixxus", w, 7);
-                Console.WriteLine();
-
-                // 3) Boot-Zeilen
-                string[] steps = de
-                    ? new string[] { "lade module", "pruefe system", "starte oberflaeche" }
-                    : new string[] { "loading modules", "checking system", "starting interface" };
-                int bp = Math.Max(0, (w - 48) / 2);
-                foreach (string s in steps)
-                {
-                    Console.ForegroundColor = ConsoleColor.DarkGray;
-                    Console.Write(new string(' ', bp) + "> " + s + " " + new string('.', Math.Max(2, 30 - s.Length)) + " ");
-                    Pause(160);
-                    Console.ForegroundColor = acc;
-                    Console.WriteLine("[ OK ]");
-                }
-                Console.WriteLine();
-
-                // 4) Ladebalken
-                const int N = 40;
-                for (int i = 0; i <= N; i++)
-                {
-                    Console.ForegroundColor = acc;
-                    Console.Write("\r" + new string(' ', bp) + "[" + new string('#', i) + new string('-', N - i) + "] " + (i * 100 / N).ToString().PadLeft(3) + "%");
-                    Pause(16);
-                }
-                Console.WriteLine();
-                Console.WriteLine();
-
-                // 5) Weiter mit beliebiger Taste (wie "pause" in cmd)
-                Console.ForegroundColor = ConsoleColor.White;
-                string msg = de ? "Druecke eine beliebige Taste zum Fortfahren . . ." : "Press any key to continue . . .";
-                Console.Write(new string(' ', Math.Max(0, (w - msg.Length) / 2)) + msg);
-                if (waitKey) Console.ReadKey(true);
+                Console.WriteLine(new string(' ', pad) + line);
+                Pause(35);
             }
+            Console.WriteLine();
+            Console.WriteLine();
+            Center("ToolBox " + Telemetry.VERSION + (de ? " von notnixxus" : " by notnixxus"), w, ConsoleColor.Gray);
+            Console.WriteLine();
+            Center(de ? "Weiter mit einer beliebigen Taste ..." : "Press any key to continue ...", w, ConsoleColor.DarkGray);
+            if (waitKey) Console.ReadKey(true);
+        }
+
+        static void Center(string s, int w, ConsoleColor c)
+        {
+            Console.ForegroundColor = c;
+            Console.WriteLine(new string(' ', Math.Max(0, (w - s.Length) / 2)) + s);
         }
 
         // wartet, bricht aber sofort ab, sobald eine Taste gedrückt wurde (= Intro überspringen)
@@ -158,57 +126,105 @@ namespace ToolBox
             try { if (Console.KeyAvailable) return; } catch { }
             System.Threading.Thread.Sleep(ms);
         }
-
-        static void Type(string s, int w, int delay)
-        {
-            Console.Write(new string(' ', Math.Max(0, (w - s.Length) / 2)));
-            foreach (char c in s) { Console.Write(c); Pause(delay); }
-            Console.WriteLine();
-        }
     }
 
     // =====================================================================
-    //  Farben & Schriften (Akzentfarbe umschaltbar)
+    //  Farben & Schriften: ruhige Windows-Optik, hell oder dunkel
+    //  (wie in Windows eingestellt) und eine Akzentfarbe nach Wahl
     // =====================================================================
     static class Theme
     {
-        // "Prüfstand"-Palette: kühles Graphit wie ein Messgeräte-Gehäuse
-        public static readonly Color Bg       = Color.FromArgb(15, 18, 22);    // gehäuse (seitenfläche)
-        public static readonly Color Side     = Color.FromArgb(8, 9, 11);      // rahmen: titel- und kanalleiste
-        public static readonly Color Surface  = Color.FromArgb(22, 26, 32);    // paneel (karten, kacheln)
-        public static readonly Color Surface2 = Color.FromArgb(31, 36, 43);    // blende (eingaben, nebenknöpfe)
-        public static readonly Color Border   = Color.FromArgb(44, 51, 61);    // haarlinie
-        public static readonly Color Text     = Color.FromArgb(221, 227, 234); // phosphor
-        public static readonly Color Muted    = Color.FromArgb(130, 140, 154);
-        public static readonly Color Faint    = Color.FromArgb(76, 85, 97);
-        public static readonly Color Ok       = Color.FromArgb(51, 209, 122);
-        public static readonly Color Warn     = Color.FromArgb(255, 194, 61);
+        // Flächen, Linien und Text – werden von SetMode() für hell/dunkel gesetzt
+        public static Color Bg;                                  // fenster und seitenleiste
+        public static Color Surface, SurfaceHover, SurfacePressed; // karten, kacheln, verlauf
+        public static Color Line, LineStrong;                    // ränder
+        public static Color Control, ControlHover, ControlPressed; // nebenknöpfe
+        public static Color Field;                               // eingabefelder
+        public static Color Track;                               // leere balken
+        public static Color NavHover, NavSelected;               // seitenleiste
+        public static Color Text, Muted, Faint;                  // schrift: haupt, neben, leise
+        public static Color Ok, Warn, Danger;
+        public static bool Dark;
 
+        // Akzentfarben wie Lack auf Werkzeugkästen. Grundton: Flächen mit weißer Schrift.
         public static readonly Color[] Accents = {
-            Color.FromArgb(230, 22, 45),   // Blutrot
-            Color.FromArgb(0, 225, 110),   // Matrix
-            Color.FromArgb(35, 140, 255),  // Cyber-Blau
-            Color.FromArgb(175, 75, 255),  // Neon-Lila
-            Color.FromArgb(255, 145, 0),   // Amber
-            Color.FromArgb(0, 215, 235),   // Eis
+            Color.FromArgb(200, 55, 45),    // Rot
+            Color.FromArgb(46, 125, 79),    // Grün
+            Color.FromArgb(37, 99, 201),    // Blau
+            Color.FromArgb(112, 72, 200),   // Violett
+            Color.FromArgb(176, 86, 15),    // Orange
+            Color.FromArgb(15, 122, 122),   // Petrol
+        };
+        // hellere Töne für Schrift und Symbole auf dunklem Grund (Kontrast >= 4.5 : 1)
+        static readonly Color[] AccentsOnDark = {
+            Color.FromArgb(255, 123, 110), Color.FromArgb(92, 201, 138), Color.FromArgb(111, 168, 255),
+            Color.FromArgb(174, 147, 255), Color.FromArgb(245, 158, 76), Color.FromArgb(76, 199, 194),
         };
         public static readonly string[] PsColors = { "Red", "Green", "Blue", "Magenta", "DarkYellow", "Cyan" };
 
-        public static int Current;
-        public static Color Accent, AccentHi, AccentDim, AccentDark, AccentHover;
+        public static int Current;    // akzentfarbe (0..5)
+        public static int Mode;       // 0 = wie Windows, 1 = hell, 2 = dunkel
+        public static Color Accent;   // für schrift, symbole und balken – lesbar auf dem hintergrund
+        public static Color AccentFill, AccentFillHover, AccentFillPressed;   // knöpfe, häkchen
+        public static Color AccentTint;   // zarte akzent-fläche (z. b. status "aktiv")
 
-        static Theme() { InitFonts(); Apply(0); }
+        static Theme() { InitFonts(); SetMode(0); }
+
+        static Color Rgb(int r, int g, int b) { return Color.FromArgb(r, g, b); }
+
+        // Liest die Windows-Einstellung "Standard-App-Modus" (hell/dunkel)
+        public static bool WindowsUsesDark()
+        {
+            try
+            {
+                using (RegistryKey rk = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                {
+                    object v = rk != null ? rk.GetValue("AppsUseLightTheme") : null;
+                    return v is int && (int)v == 0;
+                }
+            }
+            catch { return false; }
+        }
+
+        public static void SetMode(int m)
+        {
+            Mode = m < 0 || m > 2 ? 0 : m;
+            Dark = Mode == 2 || (Mode == 0 && WindowsUsesDark());
+            if (Dark)
+            {
+                Bg = Rgb(32, 32, 32);
+                Surface = Rgb(43, 43, 43); SurfaceHover = Rgb(50, 50, 50); SurfacePressed = Rgb(39, 39, 39);
+                Line = Rgb(56, 56, 56); LineStrong = Rgb(74, 74, 74);
+                Control = Rgb(55, 55, 55); ControlHover = Rgb(62, 62, 62); ControlPressed = Rgb(49, 49, 49);
+                Field = Rgb(30, 30, 30); Track = Rgb(66, 66, 66);
+                NavHover = Rgb(42, 42, 42); NavSelected = Rgb(47, 47, 47);
+                Text = Rgb(242, 242, 242); Muted = Rgb(184, 184, 184); Faint = Rgb(150, 150, 150);
+                Ok = Rgb(108, 203, 95); Warn = Rgb(236, 182, 78); Danger = Rgb(255, 153, 164);
+            }
+            else
+            {
+                Bg = Rgb(243, 243, 243);
+                Surface = Rgb(255, 255, 255); SurfaceHover = Rgb(248, 248, 248); SurfacePressed = Rgb(241, 241, 241);
+                Line = Rgb(228, 228, 228); LineStrong = Rgb(206, 206, 206);
+                Control = Rgb(251, 251, 251); ControlHover = Rgb(244, 244, 244); ControlPressed = Rgb(237, 237, 237);
+                Field = Rgb(255, 255, 255); Track = Rgb(224, 224, 224);
+                NavHover = Rgb(234, 234, 234); NavSelected = Rgb(229, 229, 229);
+                Text = Rgb(27, 27, 27); Muted = Rgb(93, 93, 93); Faint = Rgb(110, 110, 110);
+                Ok = Rgb(15, 123, 15); Warn = Rgb(157, 93, 0); Danger = Rgb(196, 43, 28);
+            }
+            Apply(Current);
+        }
 
         public static void Apply(int i)
         {
             if (i < 0 || i >= Accents.Length) i = 0;
             Current = i;
             Color c = Accents[i];
-            Accent = c;
-            AccentHi = Lighten(c, 0.25);
-            AccentDim = Scale(c, 0.52);
-            AccentDark = Scale(c, 0.17);
-            AccentHover = Scale(c, 0.13);
+            AccentFill = c;
+            AccentFillHover = Dark ? Lighten(c, 0.10) : Scale(c, 0.91);
+            AccentFillPressed = Dark ? Scale(c, 0.88) : Scale(c, 0.82);
+            Accent = Dark ? AccentsOnDark[i] : c;
+            AccentTint = Mix(Surface, Accent, Dark ? 0.16 : 0.10);
         }
 
         public static Color Scale(Color c, double f)
@@ -221,17 +237,18 @@ namespace ToolBox
             return Color.FromArgb(c.R + (int)((255 - c.R) * f), c.G + (int)((255 - c.G) * f), c.B + (int)((255 - c.B) * f));
         }
 
+        public static Color Mix(Color a, Color b, double t)
+        {
+            t = Math.Max(0, Math.Min(1, t));
+            return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+        }
+
         public static Color Alpha(int a, Color c) { return Color.FromArgb(a, c.R, c.G, c.B); }
 
-        // Maschinen-Ausgabe (Terminal, Werte, Uhr): Consolas
-        public const string Mono = "Consolas";
-        public static Font F(float size)  { return new Font(Mono, size); }
-        public static Font FB(float size) { return new Font(Mono, size, FontStyle.Bold); }
-
-        // Oberflächen-Sprache: Bahnschrift (DIN) -> Segoe UI -> Consolas
-        static string dispReg = Mono, dispSemi = Mono, dispLight = Mono;
-        static bool semiBold = true;
-        public static bool HasDin;
+        // ---- Schriften: Segoe UI für alles, Bahnschrift nur für den Schriftzug "ToolBox" ----
+        public const string Mono = "Consolas";   // nur für echte Befehle und den Wiederherstellungscode
+        static string ui = "Segoe UI", uiSemi = "Segoe UI Semibold", brand = "Bahnschrift SemiBold";
+        static bool uiSemiAsBold, brandAsBold;
 
         static void InitFonts()
         {
@@ -240,51 +257,138 @@ namespace ToolBox
                 HashSet<string> have = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 using (InstalledFontCollection fc = new InstalledFontCollection())
                     foreach (FontFamily ff in fc.Families) have.Add(ff.Name);
-                string[][] pref = {
-                    new string[] { "Bahnschrift", "Bahnschrift SemiBold", "Bahnschrift Light" },
-                    new string[] { "Segoe UI", "Segoe UI Semibold", "Segoe UI Light" } };
-                foreach (string[] f in pref)
+                if (!have.Contains("Segoe UI")) ui = have.Contains("Tahoma") ? "Tahoma" : FontFamily.GenericSansSerif.Name;
+                if (!have.Contains("Segoe UI Semibold")) { uiSemi = ui; uiSemiAsBold = true; }
+                if (!have.Contains("Bahnschrift SemiBold"))
                 {
-                    if (!have.Contains(f[0])) continue;
-                    dispReg = f[0];
-                    if (have.Contains(f[1])) { dispSemi = f[1]; semiBold = false; } else { dispSemi = f[0]; semiBold = true; }
-                    dispLight = have.Contains(f[2]) ? f[2] : f[0];
-                    HasDin = f[0] == "Bahnschrift";
-                    break;
+                    if (have.Contains("Bahnschrift")) { brand = "Bahnschrift"; brandAsBold = true; }
+                    else { brand = uiSemi; brandAsBold = uiSemiAsBold; }
                 }
             }
             catch { }
         }
 
-        public static Font D(float size)  { return new Font(dispReg, size); }
-        public static Font DB(float size) { return semiBold ? new Font(dispSemi, size, FontStyle.Bold) : new Font(dispSemi, size); }
-        public static Font DL(float size) { return new Font(dispLight, size); }
+        public static Font Ui(float size) { return new Font(ui, size); }
+        public static Font UiSemi(float size) { return uiSemiAsBold ? new Font(uiSemi, size, FontStyle.Bold) : new Font(uiSemi, size); }
+        public static Font Brand(float size) { return brandAsBold ? new Font(brand, size, FontStyle.Bold) : new Font(brand, size); }
+        public static Font Code(float size, bool bold = false) { return bold ? new Font(Mono, size, FontStyle.Bold) : new Font(Mono, size); }
 
-        // Fläche mit abgeschrägter Ecke oben rechts (wie eine gefräste Frontblende)
-        public static GraphicsPath Bevel(RectangleF r, float c)
+        // ---- abgerundete Flächen ----
+        public static GraphicsPath Round(RectangleF r, float rad)
         {
             GraphicsPath p = new GraphicsPath();
-            c = Math.Max(0, Math.Min(c, Math.Min(r.Width, r.Height) / 2));
-            p.AddPolygon(new PointF[] { new PointF(r.Left, r.Top), new PointF(r.Right - c, r.Top),
-                new PointF(r.Right, r.Top + c), new PointF(r.Right, r.Bottom), new PointF(r.Left, r.Bottom) });
+            float d = Math.Min(rad * 2, Math.Min(r.Width, r.Height));
+            if (d < 1f) { p.AddRectangle(r); return p; }
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
             return p;
         }
 
-        // Ecke einer Fläche in Hintergrundfarbe "ausschneiden"
-        public static void CutCorner(Graphics g, int W, int c, Color bg)
+        // gefüllte, abgerundete Fläche mit Rand (edge.A == 0 -> ohne Rand)
+        public static void RoundRect(Graphics g, RectangleF r, float rad, Color fill, Color edge)
         {
-            if (c <= 0) return;
-            using (SolidBrush b = new SolidBrush(bg))
-                g.FillPolygon(b, new Point[] { new Point(W - c - 1, -1), new Point(W + 1, -1), new Point(W + 1, c + 1) });
+            SmoothingMode sm = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            if (fill.A > 0)
+                using (GraphicsPath gp = Round(r, rad))
+                using (SolidBrush b = new SolidBrush(fill)) g.FillPath(b, gp);
+            if (edge.A > 0)
+                using (GraphicsPath gp = Round(new RectangleF(r.X + 0.5f, r.Y + 0.5f, r.Width - 1, r.Height - 1), Math.Max(0, rad - 0.5f)))
+                using (Pen p = new Pen(edge)) g.DrawPath(p, gp);
+            g.SmoothingMode = sm;
         }
-    }
+
+        // Schrift weiß oder dunkel – je nachdem, was auf der Fläche besser lesbar ist
+        public static Color OnColor(Color fill)
+        {
+            return (0.299 * fill.R + 0.587 * fill.G + 0.114 * fill.B) > 160 ? Rgb(20, 20, 20) : Color.White;
+        }
+
+        // App-Symbol: Werkzeugkasten auf einer Fläche in der Akzentfarbe (mehrere Größen in einer .ico)
+        public static void DrawMark(Graphics g, float x, float y, float size, Color fill, Color ink)
+        {
+            SmoothingMode sm = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (GraphicsPath bg = Round(new RectangleF(x, y, size, size), size * 0.22f))
+            using (SolidBrush b = new SolidBrush(fill)) g.FillPath(b, bg);
+            Glyph.Draw(g, Glyph.Box, new RectangleF(x + size * 0.16f, y + size * 0.16f, size * 0.68f, size * 0.68f), ink, Math.Max(1.4f, size * 0.075f));
+            g.SmoothingMode = sm;
+        }
+
+        public static Icon MakeIcon(Color fill)
+        {
+            return new Icon(new MemoryStream(MakeIconBytes(fill)));
+        }
+
+        // .ico mit mehreren Größen: klassische 32-Bit-Bitmaps bis 64 px, 256 px als PNG (wie bei Windows üblich)
+        public static byte[] MakeIconBytes(Color fill)
+        {
+            int[] sizes = { 16, 20, 24, 32, 40, 48, 64, 256 };
+            List<byte[]> data = new List<byte[]>();
+            foreach (int sz in sizes)
+                using (Bitmap bmp = new Bitmap(sz, sz, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+                {
+                    using (Graphics g = Graphics.FromImage(bmp))
+                    {
+                        g.Clear(Color.Transparent);
+                        DrawMark(g, 0, 0, sz, fill, OnColor(fill));
+                    }
+                    if (sz >= 256)
+                        using (MemoryStream ms = new MemoryStream()) { bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png); data.Add(ms.ToArray()); }
+                    else data.Add(DibEntry(bmp));
+                }
+            MemoryStream ico = new MemoryStream();
+            BinaryWriter w = new BinaryWriter(ico);
+            w.Write((ushort)0); w.Write((ushort)1); w.Write((ushort)sizes.Length);
+            int offset = 6 + 16 * sizes.Length;
+            for (int i = 0; i < sizes.Length; i++)
+            {
+                w.Write((byte)(sizes[i] >= 256 ? 0 : sizes[i])); w.Write((byte)(sizes[i] >= 256 ? 0 : sizes[i]));
+                w.Write((byte)0); w.Write((byte)0); w.Write((ushort)1); w.Write((ushort)32);
+                w.Write((uint)data[i].Length); w.Write((uint)offset);
+                offset += data[i].Length;
+            }
+            foreach (byte[] d in data) w.Write(d);
+            w.Flush();
+            return ico.ToArray();
+        }
+
+        // ein Icon-Eintrag als Bitmap: Kopf, Farbpunkte (von unten nach oben, BGRA) und 1-Bit-Maske
+        static byte[] DibEntry(Bitmap bmp)
+        {
+            int n = bmp.Width, stride = n * 4, maskStride = ((n + 31) / 32) * 4;
+            MemoryStream ms = new MemoryStream();
+            BinaryWriter w = new BinaryWriter(ms);
+            w.Write(40); w.Write(n); w.Write(n * 2); w.Write((ushort)1); w.Write((ushort)32);
+            w.Write(0); w.Write(stride * n + maskStride * n); w.Write(0); w.Write(0); w.Write(0); w.Write(0);
+            byte[] px = new byte[stride * n];
+            System.Drawing.Imaging.BitmapData bd = bmp.LockBits(new Rectangle(0, 0, n, n), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            try
+            {
+                for (int y = 0; y < n; y++)
+                    Marshal.Copy(new IntPtr(bd.Scan0.ToInt64() + (long)y * bd.Stride), px, (n - 1 - y) * stride, stride);
+            }
+            finally { bmp.UnlockBits(bd); }
+            w.Write(px);
+            byte[] mask = new byte[maskStride * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                    if (px[y * stride + x * 4 + 3] == 0) mask[y * maskStride + x / 8] |= (byte)(0x80 >> (x % 8));
+            w.Write(mask);
+            w.Flush();
+            return ms.ToArray();
+        }    }
 
     // =====================================================================
-    //  Piktogramme der Kategorien (Linien-Symbole wie auf Messgeräten)
+    //  Linien-Symbole (Seitenleiste, Kacheln, App-Symbol)
     // =====================================================================
     static class Glyph
     {
         public const int Tools = 0, Shield = 1, Net = 2, Chip = 3, Gauge = 4, Keys = 5, File = 6, Eye = 7, Gear = 8, Key = 9;
+        public const int Open = 20, Warning = 21, Box = 22, Lock = 23, Check = 24;
 
         public static void Draw(Graphics g, int kind, RectangleF r, Color c, float sw)
         {
@@ -339,7 +443,7 @@ namespace ToolBox
                         g.FillEllipse(b, C(.5, .70, .08));
                         break;
                     case Keys:    // tastatur
-                        g.DrawRectangle(p, x + .06f * w, y + .26f * h, .88f * w, .50f * h);
+                        using (GraphicsPath gp = Theme.Round(new RectangleF(x + .06f * w, y + .26f * h, .88f * w, .50f * h), .08f * w)) g.DrawPath(p, gp);
                         for (int i = 0; i < 5; i++) { g.FillRectangle(b, x + (.16f + i * .155f) * w, y + .38f * h, .07f * w, .07f * h); g.FillRectangle(b, x + (.16f + i * .155f) * w, y + .51f * h, .07f * w, .07f * h); }
                         g.DrawLine(p, P(.30, .66), P(.70, .66));
                         break;
@@ -372,6 +476,36 @@ namespace ToolBox
                         g.DrawEllipse(p, C(.30, .5, .17));
                         g.DrawLine(p, P(.47, .5), P(.92, .5)); g.DrawLine(p, P(.76, .5), P(.76, .68)); g.DrawLine(p, P(.88, .5), P(.88, .63));
                         break;
+                    case Open:    // "öffnet ein eigenes fenster": rahmen mit pfeil nach außen
+                        g.DrawLines(p, new PointF[] { P(.46, .14), P(.14, .14), P(.14, .86), P(.86, .86), P(.86, .54) });
+                        g.DrawLine(p, P(.42, .58), P(.86, .14));
+                        g.DrawLines(p, new PointF[] { P(.58, .14), P(.86, .14), P(.86, .42) });
+                        break;
+                    case Warning: // dreieck mit ausrufezeichen
+                        using (GraphicsPath gp = new GraphicsPath())
+                        {
+                            gp.AddLines(new PointF[] { P(.5, .08), P(.95, .90), P(.05, .90) });
+                            gp.CloseFigure();
+                            g.DrawPath(p, gp);
+                        }
+                        g.DrawLine(p, P(.5, .38), P(.5, .60));
+                        g.FillEllipse(b, C(.5, .74, .055));
+                        break;
+                    case Box:     // werkzeugkasten (app-symbol)
+                        using (GraphicsPath gp = Theme.Round(new RectangleF(x + .02f * w, y + .34f * h, .96f * w, .58f * h), .10f * w)) g.DrawPath(p, gp);
+                        g.DrawLine(p, P(.02, .55), P(.98, .55));
+                        g.DrawLines(p, new PointF[] { P(.32, .34), P(.32, .12), P(.68, .12), P(.68, .34) });
+                        g.FillRectangle(b, x + .42f * w, y + .48f * h, .16f * w, .16f * h);
+                        break;
+                    case Lock:    // vorhängeschloss
+                        using (GraphicsPath gp = Theme.Round(new RectangleF(x + .16f * w, y + .44f * h, .68f * w, .50f * h), .08f * w)) g.DrawPath(p, gp);
+                        g.DrawArc(p, C(.5, .40, .22), 180, 180);
+                        g.DrawLine(p, P(.28, .40), P(.28, .44)); g.DrawLine(p, P(.72, .40), P(.72, .44));
+                        g.DrawLine(p, P(.5, .62), P(.5, .76));
+                        break;
+                    case Check:   // häkchen
+                        g.DrawLines(p, new PointF[] { P(.12, .52), P(.40, .80), P(.90, .22) });
+                        break;
                 }
             }
             g.SmoothingMode = sm;
@@ -396,377 +530,365 @@ namespace ToolBox
         static I18n()
         {
             // ---- Allgemein ----
-            A("nav_tools", "Externe Tools", "External Tools");
+            A("nav_tools", "Externe Tools", "External tools");
             A("nav_sec", "Sicherheit", "Security");
             A("nav_net", "Netzwerk", "Network");
             A("nav_sys", "System", "System");
             A("nav_opt", "Optimierung", "Optimize");
-            A("nav_kbd", "Maus & Tastatur", "Mouse & Keyboard");
+            A("nav_kbd", "Maus & Tastatur", "Mouse & keyboard");
             A("nav_set", "Einstellungen", "Settings");
             A("pg_kbd_h", "Maus- & Tastatursperre", "Mouse & keyboard lock");
             A("pg_kbd_hint", "Sperrt Maus oder Tastatur zum Reinigen. Entsperren per Taste, Zeitablauf oder Strg+Alt+Entf.", "Locks mouse or keyboard for cleaning. Unlock with a key, the timer or Ctrl+Alt+Del.");
-            A("kbd_title", "TASTATUR-SPERRE", "KEYBOARD LOCK");
+            A("kbd_title", "Tastatursperre", "Keyboard lock");
             A("kbd_desc", "Sperrt vorübergehend alle Tasten, damit du die Tastatur abwischen kannst, ohne versehentlich etwas einzugeben. Die Maus bleibt nutzbar.", "Temporarily blocks all keys so you can wipe the keyboard without typing anything by accident. The mouse stays usable.");
-            A("kbd_seconds", "automatisch entsperren nach (sekunden)", "auto-unlock after (seconds)");
-            A("kbd_lock", "TASTATUR SPERREN", "LOCK KEYBOARD");
-            A("kbd_unlock", "TASTATUR ENTSPERREN", "UNLOCK KEYBOARD");
-            A("kbd_locked", "\u25CF GESPERRT", "\u25CF LOCKED");
-            A("kbd_ready", "\u25CF BEREIT", "\u25CF READY");
-            A("kbd_remain", "automatische entsperrung in {0} s", "auto-unlock in {0} s");
+            A("kbd_seconds", "Automatisch entsperren nach (Sekunden)", "Unlock automatically after (seconds)");
+            A("kbd_lock", "Tastatur sperren", "Lock keyboard");
+            A("kbd_unlock", "Tastatur entsperren", "Unlock keyboard");
+            A("kbd_locked", "Gesperrt", "Locked");
+            A("kbd_ready", "Bereit", "Ready");
+            A("kbd_remain", "Wird in {0} s entsperrt", "Unlocks in {0} s");
             A("kbd_safe", "Zum Entsperren den Knopf anklicken (Maus) oder Strg+Alt+Entf drücken.", "To unlock, click the button (mouse) or press Ctrl+Alt+Del.");
-            A("kbd_info_t", "SICHERHEIT", "SAFETY");
-            A("kbd_info", "So funktioniert es:\n\n\u2022  Sperren blockiert alle Tasten – die Maus bleibt aktiv.\n\u2022  Entsperren: den Knopf anklicken (Maus) oder Strg+Alt+Entf.\n\u2022  Nach Ablauf der eingestellten Zeit wird automatisch entsperrt.\n\u2022  Beim Schließen der ToolBox wird die Sperre sofort aufgehoben.\n\nStrg+Alt+Entf kann Windows nie blockieren – das ist immer dein Notausgang.", "How it works:\n\n\u2022  Locking blocks all keys – the mouse stays active.\n\u2022  Unlock: click the button (mouse) or press Ctrl+Alt+Del.\n\u2022  After the set time it unlocks automatically.\n\u2022  Closing ToolBox lifts the lock immediately.\n\nWindows can never block Ctrl+Alt+Del – that is always your way out.");
-            A("log_kbd_on", "[ !! ] tastatur gesperrt  ::  auto-entsperrung in {0}s", "[ !! ] keyboard locked  ::  auto-unlock in {0}s");
-            A("log_kbd_off", "[ OK ] tastatur entsperrt", "[ OK ] keyboard unlocked");
-            A("log_kbd_auto", "[ OK ] tastatur automatisch entsperrt", "[ OK ] keyboard auto-unlocked");
-            A("log_kbd_fail", "[ !! ] tastatur-sperre fehlgeschlagen", "[ !! ] keyboard lock failed");
+            A("kbd_info_t", "So funktioniert die Sperre", "How the lock works");
+            A("kbd_info", "•  Die Tastatursperre blockiert alle Tasten, die Maussperre alle Mausbewegungen und Klicks.\n•  Entsperren: Knopf anklicken (Tastatursperre), Strg+Umschalt+M (Maussperre) oder Strg+Alt+Entf.\n•  Nach Ablauf der eingestellten Zeit wird automatisch entsperrt.\n•  Beim Schließen der ToolBox wird jede Sperre sofort aufgehoben.\n\nStrg+Alt+Entf kann Windows nie blockieren – das ist immer dein Notausgang.", "•  The keyboard lock blocks all keys, the mouse lock all mouse movement and clicks.\n•  Unlock: click the button (keyboard lock), Ctrl+Shift+M (mouse lock) or Ctrl+Alt+Del.\n•  When the set time is up, it unlocks automatically.\n•  Closing ToolBox lifts every lock immediately.\n\nWindows can never block Ctrl+Alt+Del – that is always your way out.");
+            A("log_kbd_on", "Tastatur gesperrt – wird nach {0} s automatisch entsperrt", "Keyboard locked – unlocks automatically after {0} s");
+            A("log_kbd_off", "Tastatur entsperrt", "Keyboard unlocked");
+            A("log_kbd_auto", "Tastatur automatisch entsperrt", "Keyboard unlocked automatically");
+            A("log_kbd_fail", "Tastatursperre fehlgeschlagen", "Keyboard lock failed");
             A("nav_files", "Dateien", "Files");
             A("nav_priv", "Privatsphäre", "Privacy");
             A("pg_files_h", "Dateien", "Files");
             A("pg_files_hint", "Prüfsummen berechnen, doppelte Dateien finden und Dateien sicher löschen.", "Calculate checksums, find duplicate files and delete files securely.");
             A("pg_priv_h", "Privatsphäre", "Privacy");
             A("pg_priv_hint", "Weniger Datensammlung: Telemetrie, Nutzungsspuren und Werbe-ID.", "Less data collection: telemetry, usage traces and advertising ID.");
-            A("t_wlanpw", "WLAN-PASSWÖRTER", "WIFI PASSWORDS");
+            A("t_wlanpw", "WLAN-Passwörter", "Wi-Fi passwords");
             A("d_wlanpw", "Zeigt die Passwörter der WLAN-Netzwerke, die auf diesem PC gespeichert sind.", "Shows the passwords of the Wi-Fi networks saved on this PC.");
-            A("t_dnscf", "DNS: CLOUDFLARE", "DNS: CLOUDFLARE");
+            A("t_dnscf", "Cloudflare-DNS einstellen", "Use Cloudflare DNS");
             A("d_dnscf", "Stellt den DNS-Server – das „Telefonbuch“ für Webadressen – auf Cloudflare (1.1.1.1) um. Oft schneller und datenschutzfreundlicher.", "Switches the DNS server – the 'phone book' for web addresses – to Cloudflare (1.1.1.1). Often faster and more private.");
-            A("t_speedtest", "SPEEDTEST", "SPEED TEST");
+            A("t_speedtest", "Speedtest", "Speed test");
             A("d_speedtest", "Öffnet eine Webseite, die deine Internet-Geschwindigkeit misst.", "Opens a website that measures your internet speed.");
-            A("t_devices", "GERÄTE IM NETZWERK", "NETWORK DEVICES");
+            A("t_devices", "Geräte im Netzwerk", "Network devices");
             A("d_devices", "Zeigt alle Geräte, die gerade mit deinem Netzwerk verbunden sind – mit Name, IP- und MAC-Adresse.", "Shows every device currently connected to your network – with name, IP and MAC address.");
-            A("dev_none", "kein aktives netzwerk gefunden – bist du per wlan oder kabel verbunden?", "no active network found – are you connected via wi-fi or cable?");
-            A("dev_scan", "durchsuche {0} adressen im netz {1} ...", "scanning {0} addresses in {1} ...");
-            A("dev_c_ip", "IP-ADRESSE", "IP ADDRESS");
-            A("dev_c_name", "NAME", "NAME");
-            A("dev_c_mac", "MAC-ADRESSE", "MAC ADDRESS");
-            A("dev_c_type", "HINWEIS", "NOTE");
-            A("dev_router", "router", "router");
-            A("dev_self", "dieser pc", "this pc");
-            A("dev_private", "private mac (meist handy/tablet)", "private mac (usually phone/tablet)");
-            A("dev_device", "gerät", "device");
-            A("dev_found", "{0} geräte gefunden", "{0} devices found");
-            A("dev_tip", "tipp: geräte im standby antworten nicht immer – bei bedarf einfach nochmal starten.", "tip: devices in standby don't always answer – just run it again if needed.");
-            A("t_ports", "OFFENE PORTS", "OPEN PORTS");
+            A("dev_none", "Kein aktives Netzwerk gefunden. Bist du per WLAN oder Kabel verbunden?", "No active network found. Are you connected via Wi-Fi or cable?");
+            A("dev_scan", "Durchsuche {0} Adressen im Netz {1} ...", "Scanning {0} addresses in {1} ...");
+            A("dev_c_ip", "IP-Adresse", "IP address");
+            A("dev_c_name", "Name", "Name");
+            A("dev_c_mac", "MAC-Adresse", "MAC address");
+            A("dev_c_type", "Hinweis", "Note");
+            A("dev_router", "Router", "Router");
+            A("dev_self", "Dieser PC", "This PC");
+            A("dev_private", "Private MAC (meist Handy/Tablet)", "Private MAC (usually phone/tablet)");
+            A("dev_device", "Gerät", "Device");
+            A("dev_found", "{0} Geräte gefunden", "{0} devices found");
+            A("dev_tip", "Tipp: Geräte im Standby antworten nicht immer – starte die Suche bei Bedarf einfach noch einmal.", "Tip: devices in standby don't always answer – just run the search again if needed.");
+            A("t_ports", "Offene Ports", "Open ports");
             A("d_ports", "Zeigt, welche Programme auf deinem PC auf Verbindungen aus dem Netzwerk warten.", "Shows which programs on your PC are waiting for incoming network connections.");
-            A("t_events", "LETZTE FEHLER", "RECENT ERRORS");
+            A("t_events", "Letzte Fehler", "Recent errors");
             A("d_events", "Zeigt die letzten Fehlermeldungen von Windows und Programmen – hilft beim Finden von Problemen.", "Shows the latest error messages from Windows and programs – helps to find problems.");
-            A("t_hosts", "HOSTS-DATEI", "HOSTS FILE");
+            A("t_hosts", "Hosts-Datei", "Hosts file");
             A("d_hosts", "Zeigt eine Windows-Datei, die einzelne Webadressen umleiten kann (eher für Fortgeschrittene).", "Shows a Windows file that can redirect individual web addresses (for advanced users).");
-            A("t_bigfiles", "GROSSE DATEIEN", "LARGE FILES");
+            A("t_bigfiles", "Große Dateien", "Large files");
             A("d_bigfiles", "Sucht die größten Dateien in deinem persönlichen Ordner – praktisch, um Speicherplatz zu finden.", "Finds the largest files in your personal folder – useful to reclaim disk space.");
-            A("t_winkey", "WINDOWS-SCHLÜSSEL", "WINDOWS KEY");
+            A("t_winkey", "Windows-Produktschlüssel", "Windows product key");
             A("d_winkey", "Zeigt den Windows-Produktschlüssel, der im BIOS des PCs hinterlegt ist – meist bei PCs mit vorinstalliertem Windows.", "Shows the Windows product key stored in the PC's BIOS – usually on PCs that came with Windows.");
-            A("t_envvars", "UMGEBUNGSVARIABLEN", "ENVIRONMENT VARS");
+            A("t_envvars", "Umgebungsvariablen", "Environment variables");
             A("d_envvars", "Zeigt technische Windows-Einstellungen, die Programmen den Weg zu Ordnern weisen (für Fortgeschrittene).", "Shows technical Windows settings that point programs to folders (for advanced users).");
-            A("t_startupmgr", "AUTOSTART VERWALTEN", "MANAGE STARTUP");
+            A("t_startupmgr", "Autostart verwalten", "Manage startup apps");
             A("d_startupmgr", "Öffnet die Übersicht der Autostart-Programme, um sie ein- oder auszuschalten.", "Opens the list of startup programs to switch them on or off.");
-            A("t_ramclean", "RAM FREIGEBEN", "FREE RAM");
+            A("t_ramclean", "Arbeitsspeicher freigeben", "Free up memory");
             A("d_ramclean", "Gibt Arbeitsspeicher frei, den Programme gerade nicht aktiv brauchen – hilft kurzfristig, wenn der RAM knapp ist.", "Frees memory that programs aren't actively using – a short-term help when RAM is running low.");
-            A("t_hash", "DATEI-HASH", "FILE HASH");
+            A("t_hash", "Prüfsumme berechnen", "Calculate checksum");
             A("d_hash", "Berechnet den digitalen Fingerabdruck einer Datei – damit prüfst du, ob ein Download echt und unverändert ist.", "Calculates a file's digital fingerprint – lets you verify a download is genuine and unchanged.");
-            A("t_dupes", "DOPPELTE DATEIEN", "DUPLICATE FILES");
+            A("t_dupes", "Doppelte Dateien finden", "Find duplicate files");
             A("d_dupes", "Findet doppelt vorhandene Dateien in einem Ordner und zeigt, wie viel Platz frei werden könnte. Gelöscht wird nichts.", "Finds duplicate files in a folder and shows how much space could be freed. Nothing is deleted.");
             A("dup_pick", "Welchen Ordner soll ich durchsuchen? Am besten einen bestimmten Ordner wie Bilder, Downloads oder Dokumente.", "Which folder should be searched? Ideally a specific one like Pictures, Downloads or Documents.");
-            A("dup_folder", "ordner: {0}", "folder: {0}");
-            A("dup_nofolder", "ordner nicht gefunden.", "folder not found.");
-            A("dup_drive", "ganzes laufwerk gewählt – das kann eine weile dauern.", "whole drive selected – this can take a while.");
-            A("dup_collect", "{0} dateien gefunden ...", "{0} files found ...");
-            A("dup_compare", "vergleiche {0} von {1} dateien mit gleicher größe ...", "comparing {0} of {1} files with the same size ...");
-            A("dup_none", "keine doppelten dateien gefunden.", "no duplicate files found.");
-            A("dup_order", "sortiert nach größe – die größten stehen ganz unten.", "sorted by size – the biggest are at the bottom.");
-            A("dup_group", "{0}x dieselbe datei · je {1}", "{0}x the same file · {1} each");
-            A("dup_found", "{0} doppelte dateien in {1} gruppen – {2} könnten frei werden.", "{0} duplicate files in {1} groups – {2} could be freed.");
-            A("dup_cloud", "{0} dateien liegen nur in der cloud (z. b. onedrive) und wurden übersprungen, damit nichts heruntergeladen wird.", "{0} files are cloud-only (e.g. onedrive) and were skipped so nothing gets downloaded.");
-            A("dup_tip", "tipp: behalte von jeder gruppe eine datei und lösche die anderen selbst im explorer. es wird nichts automatisch gelöscht, leere dateien zählen nicht mit.", "tip: keep one file of each group and delete the others yourself in explorer. nothing is deleted automatically, empty files are not counted.");
-            A("hash_file", "datei: {0}", "file: {0}");
-            A("hash_tip", "tipp: vergleiche den SHA256-wert mit dem auf der download-seite – sind beide gleich, ist die datei echt und unverändert.", "tip: compare the SHA256 value with the one on the download page – if both match, the file is genuine and unchanged.");
-            A("sh_done", "datei überschrieben und gelöscht.", "file overwritten and deleted.");
-            A("sh_fail", "konnte nicht gelöscht werden:", "could not be deleted:");
-            A("sh_notfound", "datei nicht gefunden.", "file not found.");
-            A("wg_missing", "winget fehlt auf diesem pc – installiere „App-Installer“ aus dem Microsoft Store und starte die funktion dann erneut.", "winget is missing on this pc – install \"App Installer\" from the Microsoft Store and run this again.");
-            A("wpw_none", "(keine wlan-profile gefunden)", "(no wi-fi profiles found)");
-            A("wpw_open", "(kein passwort gespeichert)", "(no password saved)");
-            A("dcf_set", "dns auf 1.1.1.1 / 1.0.0.1 (cloudflare) gesetzt – adapter: {0}", "dns set to 1.1.1.1 / 1.0.0.1 (cloudflare) – adapter: {0}");
-            A("dcf_undo", "zurück auf automatisch: netzwerkadapter > eigenschaften > IPv4 > dns-server automatisch beziehen.", "back to automatic: network adapter > properties > IPv4 > obtain dns server automatically.");
-            A("dcf_none", "kein aktiver netzwerkadapter mit internet gefunden.", "no active network adapter with internet found.");
-            A("dcf_fail", "dns konnte nicht geändert werden:", "dns could not be changed:");
+            A("dup_folder", "Ordner: {0}", "Folder: {0}");
+            A("dup_nofolder", "Ordner nicht gefunden.", "Folder not found.");
+            A("dup_drive", "Ganzes Laufwerk gewählt – das kann eine Weile dauern.", "Whole drive selected – this can take a while.");
+            A("dup_collect", "{0} Dateien gefunden ...", "{0} files found ...");
+            A("dup_compare", "Vergleiche {0} von {1} Dateien mit gleicher Größe ...", "Comparing {0} of {1} files with the same size ...");
+            A("dup_none", "Keine doppelten Dateien gefunden.", "No duplicate files found.");
+            A("dup_order", "Sortiert nach Größe – die größten stehen ganz unten.", "Sorted by size – the largest are at the bottom.");
+            A("dup_group", "{0} gleiche Dateien, je {1}", "{0} identical files, {1} each");
+            A("dup_found", "{0} doppelte Dateien in {1} Gruppen – {2} könnten frei werden.", "{0} duplicate files in {1} groups – {2} could be freed.");
+            A("dup_cloud", "{0} Dateien liegen nur in der Cloud (z. B. OneDrive) und wurden übersprungen, damit nichts heruntergeladen wird.", "{0} files are cloud-only (e.g. OneDrive) and were skipped so nothing gets downloaded.");
+            A("dup_tip", "Tipp: Behalte von jeder Gruppe eine Datei und lösche die anderen selbst im Explorer. Es wird nichts automatisch gelöscht, leere Dateien zählen nicht mit.", "Tip: keep one file of each group and delete the others yourself in Explorer. Nothing is deleted automatically, empty files are not counted.");
+            A("hash_file", "Datei: {0}", "File: {0}");
+            A("hash_tip", "Tipp: Vergleiche den SHA256-Wert mit dem auf der Download-Seite. Sind beide gleich, ist die Datei echt und unverändert.", "Tip: compare the SHA256 value with the one on the download page. If both match, the file is genuine and unchanged.");
+            A("sh_done", "Datei überschrieben und gelöscht.", "File overwritten and deleted.");
+            A("sh_fail", "Konnte nicht gelöscht werden:", "Could not be deleted:");
+            A("sh_notfound", "Datei nicht gefunden.", "File not found.");
+            A("wg_missing", "winget fehlt auf diesem PC. Installiere „App-Installer“ aus dem Microsoft Store und starte die Funktion dann erneut.", "winget is missing on this PC. Install \"App Installer\" from the Microsoft Store and run this again.");
+            A("wpw_none", "(keine WLAN-Profile gefunden)", "(no Wi-Fi profiles found)");
+            A("wpw_open", "(kein Passwort gespeichert)", "(no password saved)");
+            A("dcf_set", "DNS auf 1.1.1.1 / 1.0.0.1 (Cloudflare) gesetzt – Adapter: {0}", "DNS set to 1.1.1.1 / 1.0.0.1 (Cloudflare) – adapter: {0}");
+            A("dcf_undo", "Zurück auf automatisch: Netzwerkadapter > Eigenschaften > IPv4 > DNS-Serveradresse automatisch beziehen.", "Back to automatic: network adapter > Properties > IPv4 > Obtain DNS server address automatically.");
+            A("dcf_none", "Kein aktiver Netzwerkadapter mit Internet gefunden.", "No active network adapter with internet found.");
+            A("dcf_fail", "DNS konnte nicht geändert werden:", "DNS could not be changed:");
             A("col_msg", "Meldung", "Message");
             A("col_time", "Zeit", "Time");
-            A("big_search", "suche die größten dateien in {0} – das kann einen moment dauern ...", "searching the biggest files in {0} – this can take a moment ...");
-            A("wk_found", "im bios gespeicherter windows-schlüssel:", "windows key stored in the bios:");
-            A("wk_none", "kein windows-schlüssel im bios gespeichert – bei einer digitalen lizenz ist das normal.", "no windows key stored in the bios – that is normal with a digital license.");
-            A("ram_done", "arbeitsspeicher von {0} programmen freigegeben.", "freed memory of {0} programs.");
-            A("tel_done", "telemetrie reduziert: AllowTelemetry=0 gesetzt und dienst DiagTrack abgeschaltet.", "telemetry reduced: AllowTelemetry=0 set and DiagTrack service disabled.");
-            A("tr_done", "temp-dateien, prefetch, zuletzt verwendet und zwischenablage geleert.", "temp files, prefetch, recent items and clipboard cleared.");
-            A("adid_done", "werbe-id ist jetzt ausgeschaltet.", "advertising id is now turned off.");
-            A("t_shred", "SICHER LÖSCHEN", "SECURE DELETE");
+            A("big_search", "Suche die größten Dateien in {0} – das kann einen Moment dauern ...", "Searching the largest files in {0} – this can take a moment ...");
+            A("wk_found", "Im BIOS gespeicherter Windows-Schlüssel:", "Windows key stored in the BIOS:");
+            A("wk_none", "Kein Windows-Schlüssel im BIOS gespeichert – bei einer digitalen Lizenz ist das normal.", "No Windows key stored in the BIOS – that is normal with a digital license.");
+            A("ram_done", "Arbeitsspeicher von {0} Programmen freigegeben.", "Freed memory of {0} programs.");
+            A("tel_done", "Telemetrie reduziert: AllowTelemetry=0 gesetzt und Dienst DiagTrack abgeschaltet.", "Telemetry reduced: AllowTelemetry=0 set and DiagTrack service disabled.");
+            A("tr_done", "Temp-Dateien, Prefetch, „Zuletzt verwendet“ und Zwischenablage geleert.", "Temp files, prefetch, recent items and clipboard cleared.");
+            A("adid_done", "Die Werbe-ID ist jetzt ausgeschaltet.", "The advertising ID is now turned off.");
+            A("t_shred", "Datei sicher löschen", "Securely delete a file");
             A("d_shred", "Überschreibt eine Datei mit Zufallsdaten und löscht sie dann endgültig. Auf SSDs, USB-Sticks und in Cloud-Ordnern (z. B. OneDrive) ist das nicht 100 % sicher.", "Overwrites a file with random data, then deletes it for good. On SSDs, USB sticks and in cloud folders (e.g. OneDrive) this is not 100% guaranteed.");
-            A("t_telemetry", "TELEMETRIE AUS", "TELEMETRY OFF");
+            A("t_telemetry", "Telemetrie ausschalten", "Turn off telemetry");
             A("d_telemetry", "Verringert, wie viele Nutzungsdaten Windows automatisch an Microsoft sendet.", "Reduces how much usage data Windows automatically sends to Microsoft.");
-            A("t_traces", "SPUREN LÖSCHEN", "CLEAR TRACES");
+            A("t_traces", "Nutzungsspuren löschen", "Clear usage traces");
             A("d_traces", "Entfernt Nutzungsspuren: temporäre Dateien, die Liste zuletzt geöffneter Dateien und den Inhalt der Zwischenablage.", "Removes usage traces: temporary files, the list of recently opened files and the clipboard contents.");
-            A("t_adid", "WERBE-ID AUS", "AD-ID OFF");
+            A("t_adid", "Werbe-ID ausschalten", "Turn off advertising ID");
             A("d_adid", "Schaltet die Werbe-Kennung ab, mit der Windows personalisierte Werbung anzeigt.", "Turns off the advertising ID Windows uses to show personalized ads.");
-            A("t_lockscreen", "BILDSCHIRM SPERREN", "LOCK SCREEN");
+            A("t_lockscreen", "Bildschirm sperren", "Lock screen");
             A("d_lockscreen", "Sperrt den PC sofort – zum Weiterarbeiten ist wieder die Anmeldung nötig.", "Locks the PC immediately – signing in is required to continue.");
             A("c_dnscf", "Der DNS-Server wird auf 1.1.1.1 / 1.0.0.1 (Cloudflare) umgestellt. Fortfahren?", "The DNS server will be set to 1.1.1.1 / 1.0.0.1 (Cloudflare). Continue?");
             A("c_ramclean", "Ungenutzter Arbeitsspeicher wird freigegeben. Das kann kurz hängen. Fortfahren?", "Unused memory will be freed. It may briefly hang. Continue?");
             A("c_telemetry", "Die Windows-Telemetrie wird reduziert und der Dienst DiagTrack deaktiviert. Fortfahren?", "Windows telemetry will be reduced and the DiagTrack service disabled. Continue?");
             A("c_traces", "Temp, Prefetch, 'zuletzt verwendet' und die Zwischenablage werden geleert. Fortfahren?", "Temp, prefetch, recent items and the clipboard will be cleared. Continue?");
             A("c_shred", "Diese Datei wird überschrieben und unwiederbringlich gelöscht:\n\n{0}\n\nWirklich fortfahren?", "This file will be overwritten and deleted beyond recovery:\n\n{0}\n\nReally continue?");
-            A("ms_title", "MAUS-SPERRE", "MOUSE LOCK");
+            A("ms_title", "Maussperre", "Mouse lock");
             A("ms_desc", "Sperrt vorübergehend die Maus (Klicks und Bewegung), damit du sie reinigen kannst. Die Tastatur bleibt nutzbar.", "Temporarily blocks the mouse (clicks and movement) so you can clean it. The keyboard stays usable.");
-            A("ms_lock", "MAUS SPERREN", "LOCK MOUSE");
-            A("ms_unlock", "MAUS ENTSPERREN", "UNLOCK MOUSE");
-            A("ms_remain", "automatische entsperrung in {0} s", "auto-unlock in {0} s");
-            A("ms_safe", "Entsperren: Strg+Umschalt+M, Auto-Zeit oder Strg+Alt+Entf.", "Unlock: Ctrl+Shift+M, auto-time or Ctrl+Alt+Del.");
-            A("log_ms_on", "[ !! ] maus gesperrt  ::  strg+umschalt+m zum entsperren ({0}s)", "[ !! ] mouse locked  ::  ctrl+shift+m to unlock ({0}s)");
-            A("log_ms_off", "[ OK ] maus entsperrt", "[ OK ] mouse unlocked");
-            A("log_ms_auto", "[ OK ] maus automatisch entsperrt", "[ OK ] mouse auto-unlocked");
-            A("log_ms_fail", "[ !! ] maus-sperre fehlgeschlagen", "[ !! ] mouse lock failed");
-            A("log_lockscreen", "[ OK ] bildschirm gesperrt", "[ OK ] screen locked");
+            A("ms_lock", "Maus sperren", "Lock mouse");
+            A("ms_unlock", "Maus entsperren", "Unlock mouse");
+            A("ms_remain", "Wird in {0} s entsperrt", "Unlocks in {0} s");
+            A("ms_safe", "Entsperren mit Strg+Umschalt+M, nach Ablauf der Zeit oder mit Strg+Alt+Entf.", "Unlock with Ctrl+Shift+M, when the time is up or with Ctrl+Alt+Del.");
+            A("log_ms_on", "Maus gesperrt – entsperren mit Strg+Umschalt+M (automatisch nach {0} s)", "Mouse locked – unlock with Ctrl+Shift+M (automatically after {0} s)");
+            A("log_ms_off", "Maus entsperrt", "Mouse unlocked");
+            A("log_ms_auto", "Maus automatisch entsperrt", "Mouse unlocked automatically");
+            A("log_ms_fail", "Maussperre fehlgeschlagen", "Mouse lock failed");
+            A("log_lockscreen", "Bildschirm gesperrt", "Screen locked");
             A("nav_admin", "Admin", "Admin");
-            A("ad_nav_tip", "live-statistik \u00b7 für freigeschaltete nutzer", "live stats \u00b7 for enabled users");
-            A("ad_manage", "ZUGRIFF VERWALTEN", "MANAGE ACCESS");
-            A("ad_manage_tip", "festlegen, wer den admin-reiter sehen darf", "choose who may see the admin tab");
-            A("acc_title", "ADMIN-ZUGRIFF", "ADMIN ACCESS");
-            A("acc_intro", "Schalte pro Nutzer frei, wer den Admin-Reiter sehen darf. Neue Nutzer stehen auf AUS. Oben stehen die, die gerade online sind.", "Enable per user who may see the admin tab. New users start OFF. Online users are listed first.");
-            A("acc_none", "noch keine nutzer vorhanden", "no users yet");
-            A("acc_online", "online", "online");
-            A("acc_offline", "offline", "offline");
-            A("close", "SCHLIESSEN", "CLOSE");
-            A("log_ad_grant", "[ OK ] admin-reiter freigeschaltet: {0}", "[ OK ] admin tab enabled: {0}");
-            A("log_ad_revoke", "[ OK ] admin-reiter entzogen: {0}", "[ OK ] admin tab disabled: {0}");
-            A("log_ad_granted", "[ OK ] du wurdest für den admin-reiter freigeschaltet", "[ OK ] you were enabled for the admin tab");
-            A("log_ad_revoked", "[ !! ] dein admin-zugriff wurde entzogen", "[ !! ] your admin access was removed");
+            A("ad_nav_tip", "Live-Statistik für freigeschaltete Nutzer", "Live stats for enabled users");
+            A("ad_manage", "Zugriff verwalten", "Manage access");
+            A("ad_manage_tip", "Festlegen, wer den Admin-Bereich sehen darf", "Choose who may see the admin section");
+            A("acc_title", "Admin-Zugriff", "Admin access");
+            A("acc_intro", "Lege pro Nutzer fest, wer den Admin-Bereich sehen darf. Neue Nutzer haben keinen Zugriff. Wer gerade online ist, steht oben.", "Choose per user who may see the admin section. New users have no access. Users who are online are listed first.");
+            A("acc_none", "Noch keine Nutzer vorhanden.", "No users yet.");
+            A("acc_online", "Online", "Online");
+            A("acc_offline", "Offline", "Offline");
+            A("close", "Schließen", "Close");
+            A("log_ad_grant", "Admin-Bereich freigegeben für {0}", "Admin section enabled for {0}");
+            A("log_ad_revoke", "Admin-Bereich entzogen für {0}", "Admin section disabled for {0}");
+            A("log_ad_granted", "Du wurdest für den Admin-Bereich freigeschaltet", "You were enabled for the admin section");
+            A("log_ad_revoked", "Dein Admin-Zugriff wurde entzogen", "Your admin access was removed");
             A("pg_ad_h", "Admin", "Admin");
             A("pg_ad_hint", "Nur für dich sichtbar. Live-Daten aus Supabase.", "Visible only to you. Live data from Supabase.");
-            A("ad_unlock_t", "ADMIN FREISCHALTEN", "UNLOCK ADMIN");
+            A("ad_unlock_t", "Admin freischalten", "Unlock admin");
             A("ad_unlock_intro", "Admin-Passwort eingeben. Es wird auf dem Server geprüft und verschlüsselt auf diesem PC gespeichert.", "Enter the admin password. It is checked on the server and stored encrypted on this PC.");
-            A("ad_pw", "ADMIN-PASSWORT", "ADMIN PASSWORD");
-            A("ad_unlock_ok", "FREISCHALTEN", "UNLOCK");
+            A("ad_pw", "Admin-Passwort", "Admin password");
+            A("ad_unlock_ok", "Freischalten", "Unlock");
             A("ad_e_wrong", "Passwort falsch.", "Wrong password.");
-            A("ad_e_net", "keine verbindung zum server", "no connection to the server");
-            A("ad_lock", "SPERREN", "LOCK");
-            A("ad_refresh", "\u27F3 AKTUALISIEREN", "\u27F3 REFRESH");
-            A("ad_loading", "lade ...", "loading ...");
-            A("ad_k_online", "ONLINE", "ONLINE");
-            A("ad_k_inst", "INSTALLATIONEN", "INSTALLS");
-            A("ad_k_active", "AKTIV HEUTE", "ACTIVE TODAY");
-            A("ad_k_dl", "DOWNLOADS", "DOWNLOADS");
-            A("ad_s_online", "eingeloggt: {0}", "logged in: {0}");
-            A("ad_s_online0", "user mit lebenszeichen", "users with heartbeat");
-            A("ad_s_inst", "+{0} heute  ::  {1} starts", "+{0} today  ::  {1} launches");
-            A("ad_s_active", "7 t: {0}  ::  30 t: {1}", "7 d: {0}  ::  30 d: {1}");
-            A("ad_s_dl", "tool-aufrufe 30 t: {0}", "tool uses 30 d: {0}");
-            A("ad_sess", "SITZUNGEN  ::  7 TAGE", "SESSIONS  ::  7 DAYS");
-            A("ad_sess_head", "name          login         dauer  version tools", "name          login         time   version tools");
-            A("ad_no_sess", "noch keine sitzungen", "no sessions yet");
-            A("ad_no_sess_fn", "sitzungs-funktion fehlt (supabase-update-v4.3.sql)", "session function missing (supabase-update-v4.3.sql)");
-            A("ad_tools", "TOP TOOLS  ::  30 TAGE", "TOP TOOLS  ::  30 DAYS");
-            A("ad_no_tools", "noch keine daten", "no data yet");
-            A("ad_today", "heute", "today");
-            A("ad_yesterday", "gestern", "yest.");
-            A("log_ad_on", "[ OK ] admin-bereich freigeschaltet", "[ OK ] admin area unlocked");
-            A("log_ad_off", "[ OK ] admin-bereich gesperrt", "[ OK ] admin area locked");
-            A("log_ad_wrong", "[ !! ] admin-passwort ungültig  ::  bereich gesperrt", "[ !! ] admin password invalid  ::  area locked");
-            A("yes", "JA", "YES");
-            A("no", "NEIN", "NO");
-            A("creator", "ersteller :: ", "creator :: ");
-            A("ready", "bereit", "ready");
-            A("not_signed_in", "nicht angemeldet  ::  bitte einloggen", "not signed in  ::  please log in");
-            A("tip_click", "klick = ausführen", "click = run");
+            A("ad_e_net", "Keine Verbindung zum Server.", "No connection to the server.");
+            A("ad_lock", "Sperren", "Lock");
+            A("ad_refresh", "Aktualisieren", "Refresh");
+            A("ad_loading", "Wird geladen ...", "Loading ...");
+            A("ad_k_online", "Online", "Online");
+            A("ad_k_inst", "Installationen", "Installs");
+            A("ad_k_active", "Aktiv heute", "Active today");
+            A("ad_k_dl", "Downloads", "Downloads");
+            A("ad_s_online", "Angemeldet: {0}", "Signed in: {0}");
+            A("ad_s_online0", "Nutzer mit Lebenszeichen", "Users with a heartbeat");
+            A("ad_s_inst", "+{0} heute, {1} Starts", "+{0} today, {1} launches");
+            A("ad_s_active", "7 Tage: {0}, 30 Tage: {1}", "7 days: {0}, 30 days: {1}");
+            A("ad_s_dl", "Tool-Aufrufe (30 Tage): {0}", "Tool uses (30 days): {0}");
+            A("ad_sess", "Sitzungen der letzten 7 Tage", "Sessions in the last 7 days");
+            A("ad_no_sess", "Noch keine Sitzungen.", "No sessions yet.");
+            A("ad_no_sess_fn", "Sitzungsfunktion fehlt (supabase-update-v4.3.sql).", "Session function missing (supabase-update-v4.3.sql).");
+            A("ad_tools", "Beliebteste Tools (30 Tage)", "Top tools (30 days)");
+            A("ad_no_tools", "Noch keine Daten.", "No data yet.");
+            A("ad_today", "Heute", "Today");
+            A("ad_yesterday", "Gestern", "Yesterday");
+            A("log_ad_on", "Admin-Bereich freigeschaltet", "Admin section unlocked");
+            A("log_ad_off", "Admin-Bereich gesperrt", "Admin section locked");
+            A("log_ad_wrong", "Admin-Passwort ungültig – Bereich gesperrt", "Admin password invalid – section locked");
 
             // ---- Externe Tools ----
-            A("pg_tools_h", "Externe Tools", "External Tools");
+            A("pg_tools_h", "Externe Tools", "External tools");
             A("pg_tools_hint", "Auto-Clicker und Mausbeweger. Beide laufen auch im Hintergrund weiter – Start und Stopp per F7 und F8.", "Auto clicker and mouse mover. Both keep running in the background – start and stop with F7 and F8.");
-            A("mv_title", "MAUSBEWEGER", "MOUSE MOVER");
+            A("mv_title", "Mausbeweger", "Mouse mover");
             A("mv_desc", "Bewegt den Mauszeiger automatisch im eingestellten Takt – so geht der PC nicht in den Ruhemodus und du wirst nicht als abwesend angezeigt.", "Automatically moves the mouse cursor at the set interval – keeps the PC awake and stops you from appearing away.");
-            A("mv_interval", "INTERVALL [SEKUNDEN]", "INTERVAL [SECONDS]");
-            A("mv_mode", "MODUS", "MODE");
+            A("mv_interval", "Intervall in Sekunden", "Interval in seconds");
+            A("mv_mode", "Modus", "Mode");
             A("mv_mode0", "Zufällige Position auf dem Bildschirm", "Random position on the screen");
             A("mv_mode1", "Kleine Bewegung (± 50 Pixel)", "Small movement (± 50 pixels)");
-            A("mv_moves", "bewegungen : ", "moves      : ");
-            A("mv_lastpos", "letzte_pos : ", "last_pos   : ");
-            A("start", "START", "START");
-            A("stop", "STOPP", "STOP");
-            A("active", "AKTIV", "ACTIVE");
-            A("inactive", "INAKTIV", "INACTIVE");
-            A("ck_title", "AUTO-CLICKER", "AUTO CLICKER");
+            A("mv_moves", "{0} Bewegungen", "{0} moves");
+            A("mv_lastpos", "Letzte Position: {0}", "Last position: {0}");
+            A("start", "Starten", "Start");
+            A("stop", "Stoppen", "Stop");
+            A("active", "Aktiv", "Active");
+            A("inactive", "Aus", "Off");
+            A("ck_title", "Auto-Clicker", "Auto clicker");
             A("ck_desc", "Klickt automatisch in einem einstellbaren Takt – Taste, Tempo, Anzahl und Zielpunkt frei wählbar. Start und Stopp auch per Taste F7.", "Automatically clicks at an adjustable rate – button, speed, count and target point are freely selectable. Start and stop also with the F7 key.");
-            A("ck_interval", "KLICK-INTERVALL", "CLICK INTERVAL");
-            A("ck_u_h", "std", "hrs");
-            A("ck_u_m", "min", "min");
-            A("ck_u_s", "sek", "sec");
+            A("ck_interval", "Klick-Intervall", "Click interval");
+            A("ck_u_h", "Std.", "hrs");
+            A("ck_u_m", "Min.", "min");
+            A("ck_u_s", "Sek.", "sec");
             A("ck_u_ms", "ms", "ms");
-            A("ck_button", "MAUSTASTE", "MOUSE BUTTON");
+            A("ck_button", "Maustaste", "Mouse button");
             A("ck_left", "Links", "Left");
             A("ck_right", "Rechts", "Right");
             A("ck_middle", "Mitte", "Middle");
-            A("ck_type", "KLICK-TYP", "CLICK TYPE");
+            A("ck_type", "Klick-Art", "Click type");
             A("ck_single", "Einfach", "Single");
             A("ck_double", "Doppelt", "Double");
-            A("ck_rep", "WIEDERHOLUNG", "REPEAT");
+            A("ck_rep", "Wiederholen", "Repeat");
             A("ck_rep_n", "mal", "times");
-            A("ck_rep_until", "bis gestoppt", "until stopped");
-            A("ck_pos", "ZIEL-POSITION", "TARGET POSITION");
-            A("ck_pos_cur", "aktueller mauszeiger", "current cursor");
-            A("ck_pos_fix", "fester punkt", "fixed point");
-            A("ck_pick", "punkt wählen", "pick point");
-            A("ck_pick_hint", "Klicke den Zielpunkt an.  (Esc = abbrechen)", "Click the target point.  (Esc = cancel)");
-            A("ck_clicks", "klicks     : ", "clicks     : ");
-            A("ck_rate", "rate       : ~", "rate       : ~");
-            A("ck_per_s", " klicks/sek", " clicks/sec");
+            A("ck_rep_until", "Bis zum Stoppen", "Until stopped");
+            A("ck_pos", "Position", "Position");
+            A("ck_pos_cur", "Aktuelle Mausposition", "Current cursor position");
+            A("ck_pos_fix", "Fester Punkt", "Fixed point");
+            A("ck_pick", "Punkt wählen", "Pick point");
+            A("ck_pick_hint", "Klicke auf den Zielpunkt. Mit Esc brichst du ab.", "Click the target point. Press Esc to cancel.");
+            A("ck_clicks", "{0} Klicks", "{0} clicks");
+            A("ck_rate", "ca. {0} Klicks pro Sekunde", "about {0} clicks per second");
 
             // ---- Log ----
-            A("log_init", "[ OK ] toolbox v{0} initialisiert  ::  9 kategorien geladen", "[ OK ] toolbox v{0} initialized  ::  9 categories loaded");
-            A("log_st_on", "[ OK ] anonyme statistik: an", "[ OK ] anonymous statistics: on");
-            A("log_st_off", "[ OK ] anonyme statistik: aus", "[ OK ] anonymous statistics: off");
-            A("intro_title", "START-ANIMATION", "START ANIMATION");
-            A("intro_desc", "Zeigt beim Öffnen ein CMD-Fenster mit ASCII-Animation. Beliebige Taste = weiter.", "Shows a CMD window with an ASCII animation on startup. Any key = continue.");
-            A("log_intro_on", "[ OK ] start-animation: an", "[ OK ] start animation: on");
-            A("log_intro_off", "[ OK ] start-animation: aus", "[ OK ] start animation: off");
-            A("fx_title", "ANIMATIONEN", "ANIMATIONS");
-            A("term_title", "TERMINAL", "TERMINAL");
-            A("fx_desc", "Gleitende Reiter, Raster-Scan beim Seitenwechsel und Tipp-Effekt im Terminal.", "Sliding tabs, a raster scan when switching pages and a typing effect in the terminal.");
-            A("log_fx_on", "[ OK ] animationen: an", "[ OK ] animations: on");
-            A("log_fx_off", "[ OK ] animationen: aus", "[ OK ] animations: off");
-            A("st_title", "STATISTIK", "STATISTICS");
-            A("up_title", "UPDATES", "UPDATES");
-            A("up_idle", "nicht geprüft", "not checked");
-            A("up_checking", "prüfe ...", "checking ...");
-            A("up_ok", "\u2713 aktuell", "\u2713 up to date");
-            A("up_new", "\u25B2 v{0} verfügbar", "\u25B2 v{0} available");
-            A("up_err", "GitHub nicht erreichbar", "GitHub unreachable");
-            A("up_dl", "download {0}%", "download {0}%");
-            A("up_btn_check", "PRÜFEN", "CHECK");
-            A("up_btn_install", "INSTALLIEREN", "INSTALL");
-            A("up_btn_open", "DOWNLOAD", "DOWNLOAD");
-            A("up_notice", "\u25B2 UPDATE v{0} VERFÜGBAR", "\u25B2 UPDATE v{0} AVAILABLE");
+            A("log_init", "ToolBox {0} gestartet", "ToolBox {0} started");
+            A("log_st_on", "Anonyme Statistik eingeschaltet", "Anonymous statistics turned on");
+            A("log_st_off", "Anonyme Statistik ausgeschaltet", "Anonymous statistics turned off");
+            A("intro_title", "Start-Animation", "Start animation");
+            A("intro_desc", "Zeigt beim Öffnen kurz ein Konsolenfenster mit dem ToolBox-Schriftzug. Eine beliebige Taste geht weiter.", "Briefly shows a console window with the ToolBox logo on startup. Press any key to continue.");
+            A("log_intro_on", "Start-Animation eingeschaltet", "Start animation turned on");
+            A("log_intro_off", "Start-Animation ausgeschaltet", "Start animation turned off");
+            A("fx_title", "Animationen", "Animations");
+            A("term_title", "Verlauf", "Activity");
+            A("fx_desc", "Weiche Übergänge in der Seitenleiste und bei den Auslastungsbalken.", "Smooth transitions in the sidebar and the usage bars.");
+            A("log_fx_on", "Animationen eingeschaltet", "Animations turned on");
+            A("log_fx_off", "Animationen ausgeschaltet", "Animations turned off");
+            A("st_title", "Statistik", "Statistics");
+            A("up_title", "Updates", "Updates");
+            A("up_idle", "Noch nicht geprüft", "Not checked yet");
+            A("up_checking", "Suche nach Updates ...", "Checking for updates ...");
+            A("up_ok", "Du hast die neueste Version.", "You're up to date.");
+            A("up_new", "Version {0} ist verfügbar.", "Version {0} is available.");
+            A("up_err", "GitHub ist nicht erreichbar.", "GitHub can't be reached.");
+            A("up_dl", "Wird heruntergeladen: {0} %", "Downloading: {0}%");
+            A("up_btn_check", "Nach Updates suchen", "Check for updates");
+            A("up_btn_install", "Jetzt installieren", "Install now");
+            A("up_btn_open", "Zur Download-Seite", "Go to download page");
+            A("up_notice", "Update auf {0} verfügbar", "Update to {0} available");
             A("up_ask_title", "Update verfügbar", "Update available");
-            A("up_ask", "ToolBox v{0} ist verfügbar (du hast v{1}).\n\nJetzt herunterladen und installieren?\nDie ToolBox startet danach automatisch neu.", "ToolBox v{0} is available (you have v{1}).\n\nDownload and install now?\nToolBox will restart automatically afterwards.");
-            A("log_up_new", "[ !! ] update verfügbar: v{0}  ::  einstellungen -> updates", "[ !! ] update available: v{0}  ::  settings -> updates");
-            A("log_up_ok", "[ OK ] toolbox ist aktuell (v{0})", "[ OK ] toolbox is up to date (v{0})");
-            A("log_up_err", "[ -- ] update-prüfung fehlgeschlagen (keine verbindung)", "[ -- ] update check failed (no connection)");
-            A("log_up_dl", "[ .. ] lade v{0} herunter ...", "[ .. ] downloading v{0} ...");
-            A("log_up_fail", "[ !! ] update fehlgeschlagen: {0}", "[ !! ] update failed: {0}");
-            A("log_up_restart", "[ OK ] update geladen  ::  toolbox startet neu ...", "[ OK ] update downloaded  ::  toolbox restarting ...");
+            A("up_ask", "ToolBox {0} ist verfügbar (du hast {1}).\n\nJetzt herunterladen und installieren?\nDie ToolBox startet danach automatisch neu.", "ToolBox {0} is available (you have {1}).\n\nDownload and install now?\nToolBox will restart automatically afterwards.");
+            A("log_up_new", "Update verfügbar: Version {0} (unter Einstellungen > Updates)", "Update available: version {0} (see Settings > Updates)");
+            A("log_up_ok", "ToolBox ist aktuell (Version {0})", "ToolBox is up to date (version {0})");
+            A("log_up_err", "Update-Prüfung fehlgeschlagen (keine Verbindung)", "Update check failed (no connection)");
+            A("log_up_dl", "Lade Version {0} herunter ...", "Downloading version {0} ...");
+            A("log_up_fail", "Update fehlgeschlagen: {0}", "Update failed: {0}");
+            A("log_up_restart", "Update geladen – ToolBox startet neu ...", "Update downloaded – ToolBox is restarting ...");
             A("st_on_desc", "Anonyme Nutzungsdaten werden gesendet (Online-Zähler).", "Anonymous usage data is sent (online counter).");
             A("st_off_desc", "Es werden keine Nutzungsdaten gesendet.", "No usage data is sent.");
             A("st_nocfg", "Kein Statistik-Server eingerichtet – es wird nichts gesendet.", "No statistics server set up – nothing is sent.");
-            A("st_on", "AN", "ON");
-            A("st_off", "AUS", "OFF");
             A("consent_title", "Anonyme Statistik", "Anonymous statistics");
-            A("consent_text", "Darf die ToolBox anonyme Nutzungsstatistiken senden?\n\nGesendet werden nur:\n•  eine zufällige Installations-ID\n•  dein frei gewählter Benutzername\n•  Programm- und Windows-Version\n•  Sprache und Design\n•  welche Tools benutzt werden\n•  Login- und Logout-Zeitpunkte (Sitzungen)\n\nKeine E-Mail, kein Passwort, keine Dateien.\nDu kannst das jederzeit unter Einstellungen ändern.",
-                                  "May the ToolBox send anonymous usage statistics?\n\nOnly this is sent:\n•  a random installation ID\n•  your freely chosen username\n•  program and Windows version\n•  language and theme\n•  which tools are used\n•  sign-in and sign-out times (sessions)\n\nNo email, no password, no files.\nYou can change this anytime in Settings.");
-            A("log_admin_ok", "[ OK ] administratorrechte aktiv", "[ OK ] administrator rights active");
-            A("log_admin_no", "[WARN] keine administratorrechte - sfc / dism / temp eingeschränkt", "[WARN] no administrator rights - sfc / dism / temp limited");
-            A("log_hk_ok", "[ OK ] hotkey {0} -> {1}", "[ OK ] hotkey {0} -> {1}");
-            A("log_hk_fail", "[WARN] {0} ist bereits von einem anderen programm belegt", "[WARN] {0} is already used by another program");
-            A("log_login", "[ OK ] angemeldet als {0}", "[ OK ] signed in as {0}");
-            A("log_register", "[ OK ] neues konto erstellt: {0}", "[ OK ] new account created: {0}");
-            A("log_mv_start", "mausbeweger gestartet  ::  intervall {0} s", "mouse mover started  ::  interval {0} s");
-            A("log_mv_stop", "mausbeweger gestoppt  ({0} bewegungen)", "mouse mover stopped  ({0} moves)");
-            A("log_ck_start", "auto-clicker gestartet  ::  {0} ms  ::  {1} / {2}", "auto clicker started  ::  {0} ms  ::  {1} / {2}");
-            A("log_ck_stop", "auto-clicker gestoppt  ({0} klicks)", "auto clicker stopped  ({0} clicks)");
-            A("log_started", "gestartet: {0}", "started: {0}");
-            A("log_opened", "geöffnet: {0}", "opened: {0}");
-            A("log_error", "[FEHLER] {0}: {1}", "[ERROR] {0}: {1}");
-            A("log_cancel", "{0} abgebrochen", "{0} cancelled");
-            A("log_lang", "[ OK ] sprache: deutsch", "[ OK ] language: english");
-            A("log_theme", "[ OK ] design: {0}", "[ OK ] theme: {0}");
+            A("consent_text", "Darf die ToolBox anonyme Nutzungsstatistiken senden?\n\nGesendet werden nur:\n•  eine zufällige Installations-ID\n•  dein frei gewählter Benutzername\n•  Programm- und Windows-Version\n•  Sprache und Akzentfarbe\n•  welche Tools benutzt werden\n•  Anmelde- und Abmeldezeiten (Sitzungen)\n\nKeine E-Mail, kein Passwort, keine Dateien.\nDu kannst das jederzeit unter Einstellungen ändern.",
+                                  "May ToolBox send anonymous usage statistics?\n\nOnly this is sent:\n•  a random installation ID\n•  your freely chosen username\n•  program and Windows version\n•  language and accent color\n•  which tools are used\n•  sign-in and sign-out times (sessions)\n\nNo email, no password, no files.\nYou can change this anytime in Settings.");
+            A("log_admin_no", "Ohne Adminrechte gestartet – SFC, DISM und das Löschen temporärer Dateien sind eingeschränkt", "Started without administrator rights – SFC, DISM and deleting temporary files are limited");
+            A("log_hk_fail", "{0} ist schon von einem anderen Programm belegt", "{0} is already used by another program");
+            A("log_login", "Angemeldet als {0}", "Signed in as {0}");
+            A("log_register", "Neues Konto erstellt: {0}", "New account created: {0}");
+            A("log_mv_start", "Mausbeweger gestartet (alle {0} s)", "Mouse mover started (every {0} s)");
+            A("log_mv_stop", "Mausbeweger gestoppt ({0} Bewegungen)", "Mouse mover stopped ({0} moves)");
+            A("log_ck_start", "Auto-Clicker gestartet (alle {0} ms, {1}, {2})", "Auto clicker started (every {0} ms, {1}, {2})");
+            A("log_ck_stop", "Auto-Clicker gestoppt ({0} Klicks)", "Auto clicker stopped ({0} clicks)");
+            A("log_started", "Gestartet: {0}", "Started: {0}");
+            A("log_opened", "Geöffnet: {0}", "Opened: {0}");
+            A("log_error", "Fehler bei {0}: {1}", "Error in {0}: {1}");
+            A("log_cancel", "Abgebrochen: {0}", "Cancelled: {0}");
+            A("log_lang", "Sprache: Deutsch", "Language: English");
+            A("log_theme", "Akzentfarbe: {0}", "Accent color: {0}");
 
             // ---- Sicherheit ----
             A("pg_sec_h", "Sicherheit", "Security");
             A("pg_sec_hint", "Virenschutz, Updates und Systemreparatur. Jede Aktion öffnet ein eigenes Fenster.", "Antivirus, updates and system repair. Each action opens its own window.");
-            A("t_winget", "PROGRAMME AKTUALISIEREN", "UPDATE PROGRAMS");
+            A("t_winget", "Programme aktualisieren", "Update programs");
             A("d_winget", "Sucht für alle installierten Programme neuere Versionen und aktualisiert sie automatisch.", "Checks all installed programs for newer versions and updates them automatically.");
-            A("t_quick", "VIRENSCAN // SCHNELL", "VIRUS SCAN // QUICK");
+            A("t_quick", "Virenscan (schnell)", "Virus scan (quick)");
             A("d_quick", "Durchsucht die wichtigsten Bereiche des PCs schnell nach Viren und Schadsoftware.", "Quickly scans the most important areas of the PC for viruses and malware.");
-            A("t_full", "VIRENSCAN // VOLLSTÄNDIG", "VIRUS SCAN // FULL");
+            A("t_full", "Virenscan (vollständig)", "Virus scan (full)");
             A("d_full", "Durchsucht wirklich alle Dateien gründlich nach Viren – sehr sorgfältig, dauert aber länger.", "Thoroughly scans every file for viruses – very careful, but takes longer.");
-            A("t_defender", "DEFENDER-STATUS", "DEFENDER STATUS");
+            A("t_defender", "Defender-Status", "Defender status");
             A("d_defender", "Zeigt, ob der Windows-Virenschutz aktiv ist und ob zuletzt Bedrohungen gefunden wurden.", "Shows whether Windows virus protection is active and if any threats were found recently.");
-            A("t_sfc", "SYSTEMDATEIEN PRÜFEN", "CHECK SYSTEM FILES");
+            A("t_sfc", "Systemdateien prüfen", "Check system files");
             A("d_sfc", "Prüft wichtige Windows-Dateien auf Beschädigungen und repariert sie automatisch – hilft bei Fehlern.", "Checks important Windows files for damage and repairs them automatically – helps with errors.");
-            A("t_dism", "WINDOWS-ABBILD REPARIEREN", "REPAIR WINDOWS IMAGE");
+            A("t_dism", "Windows-Abbild reparieren", "Repair Windows image");
             A("d_dism", "Repariert die Windows-Grunddateien, falls die normale Reparatur (sfc) nicht ausreicht.", "Repairs the core Windows files if the normal repair (sfc) is not enough.");
-            A("t_firewall", "FIREWALL-STATUS", "FIREWALL STATUS");
+            A("t_firewall", "Firewall-Status", "Firewall status");
             A("d_firewall", "Zeigt, ob die Windows-Firewall – der Schutz vor Angriffen aus dem Netzwerk – überall aktiv ist.", "Shows whether the Windows firewall – protection against network attacks – is active everywhere.");
-            A("t_temp", "TEMPORÄRE DATEIEN LÖSCHEN", "DELETE TEMPORARY FILES");
+            A("t_temp", "Temporäre Dateien löschen", "Delete temporary files");
             A("d_temp", "Entfernt überflüssige temporäre Dateien von Windows und Programmen und schafft so Speicherplatz.", "Removes unnecessary temporary files from Windows and programs to free up disk space.");
-            A("all_btn", "\u25B6  KOMPLETT-CHECK:  UPDATE + SCAN + DISM + SFC + TEMP", "\u25B6  FULL CHECK:  UPDATE + SCAN + DISM + SFC + TEMP");
-            A("all_desc", "führt 01 → 02 → 06 → 05 → 08 nacheinander in einem fenster aus", "runs 01 → 02 → 06 → 05 → 08 one after another in one window");
+            A("all_btn", "Komplett-Check starten", "Run full check");
+            A("all_desc", "Führt nacheinander aus: Programme aktualisieren, Virenscan (schnell), Windows-Abbild reparieren, Systemdateien prüfen und temporäre Dateien löschen.", "Runs one after another: update programs, quick virus scan, repair Windows image, check system files and delete temporary files.");
             A("all_title", "Komplett-Check", "Full check");
 
             // ---- Netzwerk ----
             A("pg_net_h", "Netzwerk", "Network");
             A("pg_net_hint", "Verbindung prüfen, Adressen anzeigen und Netzwerkprobleme beheben.", "Check the connection, show addresses and fix network problems.");
-            A("t_ipconfig", "IP-KONFIGURATION", "IP CONFIGURATION");
+            A("t_ipconfig", "IP-Konfiguration", "IP configuration");
             A("d_ipconfig", "Zeigt die Netzwerk-Adressen deines PCs, zum Beispiel IP-Adresse und Router.", "Shows your PC's network addresses, such as IP address and router.");
-            A("t_pubip", "ÖFFENTLICHE IP", "PUBLIC IP");
+            A("t_pubip", "Öffentliche IP-Adresse", "Public IP address");
             A("d_pubip", "Zeigt die Adresse, unter der dein PC im Internet nach außen sichtbar ist.", "Shows the address your PC is visible under on the internet.");
-            A("t_ping", "PING-TEST", "PING TEST");
+            A("t_ping", "Ping-Test", "Ping test");
             A("d_ping", "Prüft, ob die Internetverbindung funktioniert und wie schnell sie antwortet.", "Checks whether the internet connection works and how fast it responds.");
-            A("t_tracert", "TRACEROUTE", "TRACEROUTE");
+            A("t_tracert", "Traceroute", "Traceroute");
             A("d_tracert", "Zeigt den Weg deiner Daten ins Internet mit allen Zwischenstationen.", "Shows the path your data takes to the internet, with every hop along the way.");
-            A("t_conn", "AKTIVE VERBINDUNGEN", "ACTIVE CONNECTIONS");
+            A("t_conn", "Aktive Verbindungen", "Active connections");
             A("d_conn", "Zeigt, welche Programme gerade aktiv mit dem Internet verbunden sind.", "Shows which programs are currently connected to the internet.");
-            A("t_wlan", "WLAN-PROFILE", "WI-FI PROFILES");
+            A("t_wlan", "WLAN-Profile", "Wi-Fi profiles");
             A("d_wlan", "Zeigt deine gespeicherten WLAN-Netzwerke und Infos zur aktuellen Verbindung.", "Shows your saved Wi-Fi networks and details about the current connection.");
-            A("t_dns", "DNS-CACHE LEEREN", "FLUSH DNS CACHE");
+            A("t_dns", "DNS-Cache leeren", "Flush DNS cache");
             A("d_dns", "Leert den Zwischenspeicher für Webadressen – hilft, wenn Webseiten nicht richtig laden.", "Clears the web address cache – helps when websites do not load correctly.");
-            A("t_netreset", "NETZWERK ZURÜCKSETZEN", "RESET NETWORK");
+            A("t_netreset", "Netzwerk zurücksetzen", "Reset network");
             A("d_netreset", "Setzt alle Netzwerk-Einstellungen auf Standard zurück – der letzte Ausweg bei Internetproblemen.", "Resets all network settings to default – a last resort for stubborn internet problems.");
 
             // ---- System ----
             A("pg_sys_h", "System", "System");
             A("pg_sys_hint", "Live-Auslastung, Systeminfos und die wichtigsten Windows-Werkzeuge.", "Live usage, system info and the key Windows tools.");
-            A("monitor", "LIVE-MONITOR", "LIVE MONITOR");
-            A("threads", " threads", " threads");
-            A("t_sysinfo", "SYSTEMINFO", "SYSTEM INFO");
+            A("monitor", "Auslastung", "Usage");
+            A("threads", " Threads", " threads");
+            A("t_sysinfo", "Systeminformationen", "System information");
             A("d_sysinfo", "Zeigt eine Übersicht über deinen PC: Hardware, Windows-Version und Installationsdatum.", "Shows an overview of your PC: hardware, Windows version and install date.");
-            A("t_programs", "PROGRAMME", "PROGRAMS");
+            A("t_programs", "Installierte Programme", "Installed programs");
             A("d_programs", "Zeigt eine Liste aller auf dem PC installierten Programme.", "Shows a list of all programs installed on the PC.");
-            A("t_autostart", "AUTOSTART", "STARTUP");
+            A("t_autostart", "Autostart-Programme", "Startup programs");
             A("d_autostart", "Zeigt, welche Programme mit Windows automatisch starten (nur Anzeige – ändern unter Optimierung).", "Shows which programs start automatically with Windows (view only – change them under Optimize).");
-            A("t_battery", "AKKUBERICHT", "BATTERY REPORT");
+            A("t_battery", "Akkubericht", "Battery report");
             A("d_battery", "Erstellt bei Laptops einen Bericht über den Zustand des Akkus.", "Creates a report about the battery's health (for laptops).");
-            A("t_cleanmgr", "DATENTRÄGER-CLEANUP", "DISK CLEANUP");
+            A("t_cleanmgr", "Datenträgerbereinigung", "Disk cleanup");
             A("d_cleanmgr", "Öffnet das Windows-Werkzeug, mit dem du unnötige Dateien entfernst und Speicher freigibst.", "Opens the Windows tool to remove unnecessary files and free up space.");
-            A("t_recycle", "PAPIERKORB LEEREN", "EMPTY RECYCLE BIN");
+            A("t_recycle", "Papierkorb leeren", "Empty recycle bin");
             A("d_recycle", "Leert den Papierkorb und löscht die enthaltenen Dateien endgültig.", "Empties the recycle bin and deletes its files permanently.");
-            A("t_taskmgr", "TASK-MANAGER", "TASK MANAGER");
+            A("t_taskmgr", "Task-Manager", "Task Manager");
             A("d_taskmgr", "Öffnet den Task-Manager: zeigt laufende Programme und wie stark der PC ausgelastet ist.", "Opens Task Manager: shows running programs and how busy the PC is.");
-            A("t_devmgr", "GERÄTE-MANAGER", "DEVICE MANAGER");
+            A("t_devmgr", "Geräte-Manager", "Device Manager");
             A("d_devmgr", "Öffnet den Geräte-Manager, um angeschlossene Hardware und Treiber zu verwalten.", "Opens Device Manager to manage connected hardware and drivers.");
-            A("t_services", "DIENSTE", "SERVICES");
+            A("t_services", "Dienste", "Services");
             A("d_services", "Öffnet die Windows-Dienste – Hintergrundprogramme, die man starten oder stoppen kann.", "Opens Windows Services – background programs you can start or stop.");
 
             // ---- Optimierung ----
             A("pg_opt_h", "Optimierung", "Optimization");
             A("pg_opt_hint", "Windows aufräumen und beschleunigen. Erstelle vorher einen Wiederherstellungspunkt.", "Clean up and speed up Windows. Create a restore point first.");
-            A("t_winutil", "CHRIS TITUS WINUTIL", "CHRIS TITUS WINUTIL");
+            A("t_winutil", "Chris Titus WinUtil", "Chris Titus WinUtil");
             A("d_winutil", "Startet ein bekanntes Zusatz-Werkzeug (Chris Titus), um Windows aufzuräumen, unnötige Apps zu entfernen und Einstellungen zu verbessern.", "Launches a well-known extra tool (Chris Titus) to clean up Windows, remove unneeded apps and improve settings.");
-            A("t_restore", "WIEDERHERSTELLUNGSPUNKT", "CREATE RESTORE POINT");
+            A("t_restore", "Wiederherstellungspunkt erstellen", "Create restore point");
             A("d_restore", "Legt einen Sicherungspunkt an, zu dem du Windows später zurücksetzen kannst, falls etwas schiefgeht.", "Creates a restore point you can roll Windows back to later if something goes wrong.");
-            A("t_rstrui", "SYSTEMWIEDERHERSTELLUNG", "SYSTEM RESTORE");
+            A("t_rstrui", "Systemwiederherstellung", "System restore");
             A("d_rstrui", "Öffnet die Windows-Funktion, mit der du den PC auf einen früheren, funktionierenden Zustand zurücksetzt.", "Opens the Windows feature to restore the PC to an earlier, working state.");
-            A("t_ultimate", "ULTIMATIVE LEISTUNG", "ULTIMATE PERFORMANCE");
+            A("t_ultimate", "Ultimative Leistung", "Ultimate performance");
             A("d_ultimate", "Aktiviert einen versteckten Energieplan für maximale Leistung (verbraucht etwas mehr Strom).", "Enables a hidden power plan for maximum performance (uses a bit more energy).");
-            A("t_powercfg", "ENERGIEOPTIONEN", "POWER OPTIONS");
+            A("t_powercfg", "Energieoptionen", "Power options");
             A("d_powercfg", "Öffnet die Energieoptionen, um zwischen Stromsparen und Leistung zu wechseln.", "Opens the power options to switch between saving energy and performance.");
-            A("t_optimize", "LAUFWERK OPTIMIEREN", "OPTIMIZE DRIVE");
+            A("t_optimize", "Laufwerk optimieren", "Optimize drive");
             A("d_optimize", "Optimiert das Windows-Laufwerk C: (Festplatte oder SSD), damit es zuverlässig schnell bleibt.", "Optimizes the Windows drive C: (hard drive or SSD) so it stays reliably fast.");
-            A("t_wucache", "UPDATE-CACHE LEEREN", "CLEAR UPDATE CACHE");
+            A("t_wucache", "Update-Cache leeren", "Clear update cache");
             A("d_wucache", "Löscht bereits heruntergeladene Update-Dateien – hilft, wenn Windows-Updates hängen bleiben.", "Deletes already downloaded update files – helps when Windows updates get stuck.");
-            A("t_visualfx", "VISUELLE EFFEKTE", "VISUAL EFFECTS");
+            A("t_visualfx", "Visuelle Effekte", "Visual effects");
             A("d_visualfx", "Öffnet die Leistungsoptionen von Windows. Dort schaltest du Animationen und optische Effekte ab – ältere PCs laufen dann flüssiger.", "Opens the Windows performance options. Turn off animations and visual effects there – older PCs then run smoother.");
-            A("opt_info_t", "HINWEIS ZU WINUTIL", "ABOUT WINUTIL");
-            A("opt_info", "Open-Source-Tool von Chris Titus Tech (github.com/ChrisTitusTech/winutil) – wird bei jedem Start frisch geladen und mit Admin-Rechten ausgeführt. Vorher Kachel 02 nutzen!",
-                          "Open-source tool by Chris Titus Tech (github.com/ChrisTitusTech/winutil) – downloaded fresh on every start and run with admin rights. Use tile 02 first!");
-            A("c_winutil", "Chris Titus WinUtil wird jetzt aus dem Internet geladen (christitus.com/win) und mit Administratorrechten ausgeführt.\n\nEs ist ein Open-Source-Tool eines Drittanbieters. Es kann Programme installieren oder entfernen und viele Windows-Einstellungen ändern.\n\nTipp: Vorher einen Wiederherstellungspunkt erstellen (Kachel 02).\n\nFortfahren?",
-                             "Chris Titus WinUtil will now be downloaded (christitus.com/win) and run with administrator rights.\n\nIt is a third-party open-source tool. It can install or remove programs and change many Windows settings.\n\nTip: create a restore point first (tile 02).\n\nContinue?");
+            A("opt_info_t", "Hinweis zu WinUtil", "About WinUtil");
+            A("opt_info", "Open-Source-Tool von Chris Titus Tech (github.com/ChrisTitusTech/winutil). Es wird bei jedem Start frisch geladen und mit Adminrechten ausgeführt – erstelle vorher einen Wiederherstellungspunkt.",
+                          "Open-source tool by Chris Titus Tech (github.com/ChrisTitusTech/winutil). It is downloaded fresh on every start and runs with admin rights – create a restore point first.");
+            A("c_winutil", "Chris Titus WinUtil wird jetzt aus dem Internet geladen (christitus.com/win) und mit Administratorrechten ausgeführt.\n\nEs ist ein Open-Source-Tool eines Drittanbieters. Es kann Programme installieren oder entfernen und viele Windows-Einstellungen ändern.\n\nTipp: Erstelle vorher einen Wiederherstellungspunkt (Optimierung > Wiederherstellungspunkt erstellen).\n\nFortfahren?",
+                             "Chris Titus WinUtil will now be downloaded (christitus.com/win) and run with administrator rights.\n\nIt is a third-party open-source tool. It can install or remove programs and change many Windows settings.\n\nTip: create a restore point first (Optimize > Create restore point).\n\nContinue?");
             A("c_wucache", "Die Windows-Update-Dienste werden kurz gestoppt und alle heruntergeladenen Update-Dateien gelöscht.\nWindows lädt benötigte Updates danach neu herunter.\n\nFortfahren?",
                            "The Windows Update services will be stopped briefly and all downloaded update files deleted.\nWindows will download required updates again afterwards.\n\nContinue?");
             A("ps_rp_ok", "Wiederherstellungspunkt erstellt.", "Restore point created.");
@@ -784,44 +906,40 @@ namespace ToolBox
 
             // ---- Einstellungen ----
             A("pg_set_h", "Einstellungen", "Settings");
-            A("pg_set_hint", "Konto, Sprache, Design und Updates. Alles wird für dein Konto gespeichert.", "Account, language, theme and updates. Everything is saved to your account.");
-            A("acc", "KONTO", "ACCOUNT");
-            A("acc_name", "name     : ", "name     : ");
-            A("acc_email", "e-mail   : ", "email    : ");
-            A("name_none", "(keiner)", "(none)");
-            A("name_edit", "ÄNDERN", "EDIT");
-            A("chname", "BENUTZERNAME ÄNDERN", "CHANGE USERNAME");
+            A("pg_set_hint", "Konto, Sprache, Darstellung und Updates.", "Account, language, appearance and updates.");
+            A("acc", "Konto", "Account");
+            A("name_none", "Kein Name festgelegt", "No name set");
+            A("name_edit", "Ändern", "Edit");
+            A("chname", "Benutzernamen ändern", "Change username");
             A("chname_intro", "Dein Anzeigename (2–24 Zeichen). Bei eingeschalteter Statistik sieht ihn auch der Ersteller.", "Your display name (2–24 characters). With statistics on, the creator can see it too.");
-            A("chname_ok", "SPEICHERN", "SAVE");
-            A("log_name", "[ OK ] benutzername geändert", "[ OK ] username changed");
-            A("acc_created", "erstellt : ", "created  : ");
-            A("acc_store", "speicher : lokal (dieser pc)", "storage  : local (this pc)");
-            A("logout", "\u23FB  ABMELDEN", "\u23FB  SIGN OUT");
-            A("lang", "SPRACHE", "LANGUAGE");
-            A("lang_desc", "Sprache der gesamten Oberfläche und der Terminal-Fenster.", "Language of the entire interface and terminal windows.");
-            A("design", "DESIGN", "THEME");
-            A("design_desc", "Akzentfarbe für das gesamte Programm.", "Accent color for the entire program.");
-            A("th0", "BLUTROT", "BLOOD RED");
-            A("th1", "MATRIX", "MATRIX");
-            A("th2", "CYBER-BLAU", "CYBER BLUE");
-            A("th3", "NEON-LILA", "NEON PURPLE");
-            A("th4", "AMBER", "AMBER");
-            A("th5", "EIS", "ICE");
+            A("chname_ok", "Speichern", "Save");
+            A("log_name", "Benutzername geändert", "Username changed");
+            A("acc_created", "Erstellt am", "Created on");
+            A("logout", "Abmelden", "Sign out");
+            A("lang", "Sprache", "Language");
+            A("lang_desc", "Gilt für die ganze Oberfläche und die PowerShell-Fenster.", "Applies to the whole interface and the PowerShell windows.");
+            A("design", "Darstellung", "Appearance");
+            A("th0", "Rot", "Red");
+            A("th1", "Grün", "Green");
+            A("th2", "Blau", "Blue");
+            A("th3", "Violett", "Violet");
+            A("th4", "Orange", "Orange");
+            A("th5", "Petrol", "Teal");
 
             // ---- Login / Registrierung ----
-            A("login_title", "LOGIN", "SIGN IN");
-            A("reg_title", "KONTO ERSTELLEN", "CREATE ACCOUNT");
+            A("login_title", "Anmelden", "Sign in");
+            A("reg_title", "Konto erstellen", "Create account");
             A("login_sub", "Melde dich an, um die ToolBox zu nutzen.", "Sign in to use the ToolBox.");
-            A("reg_sub", "Lege ein Konto mit Benutzername, E-Mail und Passwort an.", "Create an account with username, email and password.");
-            A("f_email", "E-MAIL", "EMAIL");
-            A("f_pw", "PASSWORT", "PASSWORD");
-            A("f_name", "BENUTZERNAME", "USERNAME");
-            A("f_pw2", "PASSWORT WIEDERHOLEN", "REPEAT PASSWORD");
-            A("btn_login", "\u25B6  ANMELDEN", "\u25B6  SIGN IN");
-            A("btn_reg", "\u25B6  KONTO ERSTELLEN", "\u25B6  CREATE ACCOUNT");
-            A("to_reg", "Noch kein Konto?  Jetzt registrieren  →", "No account yet?  Register now  →");
-            A("to_login", "Schon ein Konto?  Zur Anmeldung  →", "Already have an account?  Sign in  →");
-            A("local_note", "Konto nur lokal auf diesem PC  ::  Passwort als sicherer Hash", "Account stored locally on this PC  ::  password as secure hash");
+            A("reg_sub", "Lege ein Konto mit E-Mail, Benutzername und Passwort an.", "Create an account with email, username and password.");
+            A("f_email", "E-Mail", "Email");
+            A("f_pw", "Passwort", "Password");
+            A("f_name", "Benutzername", "Username");
+            A("f_pw2", "Passwort wiederholen", "Repeat password");
+            A("btn_login", "Anmelden", "Sign in");
+            A("btn_reg", "Konto erstellen", "Create account");
+            A("to_reg", "Noch kein Konto? Jetzt registrieren", "No account yet? Register now");
+            A("to_login", "Schon ein Konto? Zur Anmeldung", "Already have an account? Sign in");
+            A("local_note", "Dein Konto wird nur auf diesem PC gespeichert, das Passwort nur als sicherer Hash.", "Your account is stored only on this PC, the password only as a secure hash.");
             A("e_email", "Bitte eine gültige E-Mail-Adresse eingeben.", "Please enter a valid email address.");
             A("e_name", "Der Benutzername muss 2 bis 24 Zeichen lang sein.", "Username must be 2 to 24 characters long.");
             A("e_pw_len", "Das Passwort muss mindestens 8 Zeichen lang sein.", "Password must be at least 8 characters long.");
@@ -833,47 +951,47 @@ namespace ToolBox
             // ---- Anmeldung merken / Passwort zurücksetzen ----
             A("remember", "Anmeldung merken", "Remember me");
             A("forgot_link", "Passwort vergessen?", "Forgot password?");
-            A("forgot_title", "PASSWORT ZURÜCKSETZEN", "RESET PASSWORD");
+            A("forgot_title", "Passwort zurücksetzen", "Reset password");
             A("forgot_sub", "Neues Passwort mit deinem Wiederherstellungscode setzen.", "Set a new password with your recovery code.");
-            A("f_code", "WIEDERHERSTELLUNGSCODE", "RECOVERY CODE");
-            A("f_newpw", "NEUES PASSWORT", "NEW PASSWORD");
-            A("f_oldpw", "AKTUELLES PASSWORT", "CURRENT PASSWORD");
-            A("btn_reset", "▶  PASSWORT ZURÜCKSETZEN", "▶  RESET PASSWORD");
-            A("back_login", "←  Zurück zur Anmeldung", "←  Back to sign in");
+            A("f_code", "Wiederherstellungscode", "Recovery code");
+            A("f_newpw", "Neues Passwort", "New password");
+            A("f_oldpw", "Aktuelles Passwort", "Current password");
+            A("btn_reset", "Passwort zurücksetzen", "Reset password");
+            A("back_login", "Zurück zur Anmeldung", "Back to sign in");
             A("e_nocode", "Für dieses Konto gibt es keinen Wiederherstellungscode.", "This account has no recovery code.");
             A("e_code", "E-Mail oder Wiederherstellungscode ist falsch.", "Wrong email or recovery code.");
             A("e_oldpw", "Das aktuelle Passwort ist falsch.", "The current password is wrong.");
-            A("rc_title", "WIEDERHERSTELLUNGSCODE", "RECOVERY CODE");
+            A("rc_title", "Wiederherstellungscode", "Recovery code");
             A("rc_text", "Mit diesem Code kannst du dein Passwort zurücksetzen, falls du es vergisst. Er wird nur jetzt angezeigt – schreib ihn auf oder speichere ihn sicher.",
                          "Use this code to reset your password if you forget it. It is shown only now – write it down or store it somewhere safe.");
-            A("rc_hint", "Ohne diesen Code kann ein vergessenes Passwort nicht zurückgesetzt werden. Einen neuen Code bekommst du jederzeit unter Einstellungen → Konto.",
-                         "Without this code a forgotten password cannot be reset. You can create a new code anytime under Settings → Account.");
-            A("rc_copy", "KOPIEREN", "COPY");
-            A("rc_copied", "KOPIERT ✓", "COPIED ✓");
-            A("rc_ok", "GESPEICHERT", "SAVED");
-            A("cancel", "ABBRECHEN", "CANCEL");
-            A("chpw", "PASSWORT ÄNDERN", "CHANGE PASSWORD");
+            A("rc_hint", "Ohne diesen Code kann ein vergessenes Passwort nicht zurückgesetzt werden. Einen neuen Code bekommst du jederzeit unter Einstellungen > Konto.",
+                         "Without this code a forgotten password cannot be reset. You can create a new code anytime under Settings > Account.");
+            A("rc_copy", "Kopieren", "Copy");
+            A("rc_copied", "Kopiert", "Copied");
+            A("rc_ok", "Ich habe ihn gesichert", "I've saved it");
+            A("cancel", "Abbrechen", "Cancel");
+            A("chpw", "Passwort ändern", "Change password");
             A("chpw_intro", "Gib dein aktuelles Passwort und zweimal dein neues Passwort ein.", "Enter your current password and your new password twice.");
-            A("chpw_ok", "ÄNDERN", "CHANGE");
-            A("newcode_t", "NEUER WIEDERHERSTELLUNGSCODE", "NEW RECOVERY CODE");
-            A("newcode_btn", "NEUER CODE", "NEW CODE");
-            A("newcode_btn0", "CODE ERSTELLEN", "CREATE CODE");
+            A("chpw_ok", "Ändern", "Change");
+            A("newcode_t", "Neuer Wiederherstellungscode", "New recovery code");
+            A("newcode_btn", "Neuer Code", "New code");
+            A("newcode_btn0", "Code erstellen", "Create code");
             A("newcode_intro", "Erstellt einen neuen Wiederherstellungscode. Ein alter Code wird damit ungültig.", "Creates a new recovery code. Any old code stops working.");
-            A("newcode_ok", "ERSTELLEN", "CREATE");
-            A("acc_remember", "merken   : ", "remember : ");
-            A("acc_code", "code     : ", "code     : ");
-            A("on", "an", "on");
-            A("off", "aus", "off");
-            A("code_yes", "vorhanden", "set up");
-            A("code_no", "fehlt!", "missing!");
-            A("log_auto", "[ OK ] automatisch angemeldet (anmeldung gemerkt)", "[ OK ] signed in automatically (remembered)");
-            A("log_no_code", "[WARN] kein wiederherstellungscode - unter einstellungen erstellen", "[WARN] no recovery code - create one in settings");
-            A("log_pw_changed", "[ OK ] passwort geändert", "[ OK ] password changed");
-            A("log_pw_reset", "[ OK ] passwort zurückgesetzt  ::  neuer wiederherstellungscode erstellt", "[ OK ] password reset  ::  new recovery code created");
-            A("log_code_new", "[ OK ] neuer wiederherstellungscode erstellt", "[ OK ] new recovery code created");
+            A("newcode_ok", "Erstellen", "Create");
+            A("acc_remember", "Anmeldung merken", "Remember sign-in");
+            A("acc_code", "Wiederherstellungscode", "Recovery code");
+            A("on", "An", "On");
+            A("off", "Aus", "Off");
+            A("code_yes", "Vorhanden", "Set up");
+            A("code_no", "Fehlt", "Missing");
+            A("log_auto", "Automatisch angemeldet (Anmeldung gemerkt)", "Signed in automatically (remembered)");
+            A("log_no_code", "Kein Wiederherstellungscode – erstelle einen unter Einstellungen > Konto", "No recovery code – create one under Settings > Account");
+            A("log_pw_changed", "Passwort geändert", "Password changed");
+            A("log_pw_reset", "Passwort zurückgesetzt, neuer Wiederherstellungscode erstellt", "Password reset, new recovery code created");
+            A("log_code_new", "Neuer Wiederherstellungscode erstellt", "New recovery code created");
 
             // ---- Texte in den Terminal-Fenstern ----
-            A("ps_done", "[ OK ] Fertig. Dieses Fenster kann geschlossen werden.", "[ OK ] Done. You can close this window.");
+            A("ps_done", "Fertig. Du kannst dieses Fenster jetzt schließen.", "Done. You can close this window now.");
             A("ps_sig", "Virendefinitionen aktualisieren", "Updating virus definitions");
             A("ps_long", "kann lange dauern", "may take a long time");
             A("ps_threats", "Erkannte Bedrohungen (Verlauf)", "Detected threats (history)");
@@ -891,6 +1009,37 @@ namespace ToolBox
             A("ps_battery_file", "akkubericht.html", "battery-report.html");
             A("ps_nobattery", "Kein Akku gefunden oder Bericht fehlgeschlagen.", "No battery found or report failed.");
             A("ps_recycled", "Papierkorb wurde geleert.", "Recycle bin has been emptied.");
+
+            // v6.3: neue Oberfläche (Seitenleiste, hell/dunkel)
+            A("mode_lbl", "Modus", "Mode");
+            A("mode0", "Wie Windows", "System");
+            A("mode1", "Hell", "Light");
+            A("mode2", "Dunkel", "Dark");
+            A("accent_lbl", "Akzentfarbe", "Accent color");
+            A("log_mode", "Darstellung: {0}", "Appearance: {0}");
+            A("credit", "ToolBox {0} von {1}", "ToolBox {0} by {1}");
+            A("no_admin", "Ohne Adminrechte", "No admin rights");
+            A("online_n", "{0} online", "{0} online");
+            A("mv_nopos", "Noch keine Bewegung", "No moves yet");
+            A("mon_os", "Windows", "Windows");
+            A("mon_cpu", "Prozessor", "Processor");
+            A("mon_up", "Läuft seit", "Uptime");
+            A("mon_up_d", "{0} T. {1} Std.", "{0} d {1} h");
+            A("mon_up_h", "{0} Std. {1} Min.", "{0} h {1} min");
+            A("ad_c_name", "Name", "Name");
+            A("ad_c_start", "Anmeldung", "Signed in");
+            A("ad_c_dur", "Dauer", "Duration");
+            A("ad_c_ver", "Version", "Version");
+            A("ad_c_tools", "Tools", "Tools");
+            A("ad_live", "Aktualisiert um {0}", "Updated at {0}");
+            A("log_hk_ck", "F7 startet und stoppt den Auto-Clicker", "F7 starts and stops the auto clicker");
+            A("log_hk_mv", "F8 startet und stoppt den Mausbeweger", "F8 starts and stops the mouse mover");
+            A("nav_key", "Strg+{0}", "Ctrl+{0}");
+            A("acc_tip", "Konto und Einstellungen", "Account and settings");
+            A("up_tip", "Zu den Updates", "Go to updates");
+            A("name_set", "Name festlegen", "Set name");
+            A("up_ver", "Installiert: Version {0}", "Installed: version {0}");
+            A("fx_card", "Effekte", "Effects");
         }
     }
 
@@ -962,13 +1111,15 @@ namespace ToolBox
 
         // Oberflächen-Animationen: 1 = an (Standard), 0 = aus
         public static int FxEnabled = 1;
+        // Darstellung: 0 = wie Windows, 1 = hell, 2 = dunkel
+        public static int Mode = 0;
 
         public static void SavePrefs(string lastEmail, int lang, int theme)
         {
             try
             {
                 Directory.CreateDirectory(Dir);
-                File.WriteAllText(PrefFile, (lastEmail ?? "") + "\t" + lang + "\t" + theme + "\t" + StatsConsent + "\t" + IntroEnabled + "\t" + FxEnabled, Encoding.UTF8);
+                File.WriteAllText(PrefFile, (lastEmail ?? "") + "\t" + lang + "\t" + theme + "\t" + StatsConsent + "\t" + IntroEnabled + "\t" + FxEnabled + "\t" + Mode, Encoding.UTF8);
             }
             catch { }
         }
@@ -986,6 +1137,7 @@ namespace ToolBox
                 if (p.Length > 3) int.TryParse(p[3], out StatsConsent);
                 if (p.Length > 4) int.TryParse(p[4], out IntroEnabled);
                 if (p.Length > 5) int.TryParse(p[5], out FxEnabled);
+                if (p.Length > 6) int.TryParse(p[6], out Mode);
             }
             catch { }
         }
@@ -1196,13 +1348,12 @@ namespace ToolBox
     }
 
     // =====================================================================
-    //  Paneel mit abgeschrägter Ecke; baut sich per Raster-Scan auf
+    //  Karte: abgerundete Fläche mit Überschrift
     // =====================================================================
     class Card : Panel
     {
         public string Title;
-        public bool Corners = true;      // abgeschrägte ecke oben rechts
-        float appear = 1f;
+        public bool Flat;          // ohne rundung und rand (z. b. als dialog-fläche)
 
         public Card()
         {
@@ -1211,163 +1362,108 @@ namespace ToolBox
             BackColor = Theme.Surface;
         }
 
-        // Raster-Scan: eine Linie läuft von oben nach unten, darüber ist das Paneel fertig.
-        // Bedienelemente erscheinen, sobald die Linie sie erreicht.
-        public void PlayAppear(int delay)
-        {
-            if (!Fx.Enabled) return;
-            List<Control> kids = new List<Control>();
-            foreach (Control c in Controls) if (c.Visible) kids.Add(c);
-            foreach (Control c in kids) c.Visible = false;
-            Fx.Tween(420, delay, delegate (double t)
-            {
-                if (IsDisposed) return;
-                appear = (float)t;
-                int ry = (int)(Height * t);
-                foreach (Control c in kids) if (!c.IsDisposed && !c.Visible && c.Top < ry) c.Visible = true;
-                Invalidate();
-            }, delegate { foreach (Control c in kids) if (!c.IsDisposed) c.Visible = true; }, true);
-        }
-
         protected override void OnPaint(PaintEventArgs e)
         {
-            base.OnPaint(e);
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
-            int W = Width, H = Height;
-            Color pb = Parent != null ? Parent.BackColor : Theme.Bg;
-            int c = Corners ? (int)Math.Round(14 * s) : 0;
-
-            Theme.CutCorner(g, W, c, pb);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (GraphicsPath gp = Theme.Bevel(new RectangleF(0.5f, 0.5f, W - 1, H - 1), c))
-            using (Pen p = new Pen(Theme.Border)) g.DrawPath(p, gp);
-            if (c > 0)   // die abgeschrägte kante trägt die akzentfarbe
-                using (Pen p = new Pen(Theme.Accent, Math.Max(1.5f, 2f * s)))
-                    g.DrawLine(p, W - c - 0.5f, 0.5f, W - 0.5f, c + 0.5f);
-            g.SmoothingMode = SmoothingMode.None;
-
+            if (!Flat)
+            {
+                g.Clear(Parent != null ? Parent.BackColor : Theme.Bg);
+                Theme.RoundRect(g, new RectangleF(0, 0, Width, Height), 8 * s, BackColor, Theme.Line);
+            }
             if (!string.IsNullOrEmpty(Title))
-            {
-                using (Font f = Theme.DB(10.5f))
+                using (Font f = Theme.UiSemi(10.5f))
                     TextRenderer.DrawText(g, Title, f, new Point((int)(16 * s), (int)(12 * s)), Theme.Text, TextFormatFlags.NoPrefix);
-                int ly = (int)(40 * s);
-                using (Pen p = new Pen(Theme.Border)) g.DrawLine(p, (int)(16 * s), ly, W - (int)(16 * s), ly);
-            }
-
-            if (appear < 1f)
-            {
-                int ry = (int)(H * appear);
-                using (SolidBrush cover = new SolidBrush(pb)) g.FillRectangle(cover, 0, ry, W, H - ry);
-                ScanLine(g, 0, ry, W, s);
-            }
-        }
-
-        // leuchtende abtastlinie (auch von den kacheln benutzt)
-        public static void ScanLine(Graphics g, int x, int y, int w, float s)
-        {
-            int gh = (int)(14 * s);
-            if (y > 1)
-                using (LinearGradientBrush lg = new LinearGradientBrush(new Rectangle(x, y - gh - 1, Math.Max(1, w), gh + 1),
-                           Theme.Alpha(0, Theme.Accent), Theme.Alpha(70, Theme.Accent), 90f))
-                    g.FillRectangle(lg, x, Math.Max(0, y - gh), w, Math.Min(gh, y));
-            using (SolidBrush b = new SolidBrush(Theme.AccentHi)) g.FillRectangle(b, x, y - 1, w, Math.Max(1, (int)Math.Round(2 * s)));
+            base.OnPaint(e);
         }
     }
 
     // =====================================================================
-    //  Buttons
+    //  Knopf: Hauptaktion (Akzentfarbe), Nebenaktion, läuft gerade (Stopp), Link
     // =====================================================================
     class HackButton : Button
     {
-        int mode;                 // 0 = primär, 1 = neben, 2 = läuft, 3 = link
-        bool down;
-        float hv, hvTarget;
-        readonly Func<bool> hoverJob, pulseJob;
+        int mode;                 // 0 = haupt, 1 = neben, 2 = läuft (stopp), 3 = link
+        bool down, hover;
 
         public HackButton(string text, bool primary)
         {
             Text = text;
             FlatStyle = FlatStyle.Flat;
-            Font = Theme.FB(10f);
+            Font = Theme.UiSemi(9.5f);
             Cursor = Cursors.Hand;
             UseVisualStyleBackColor = false;
-            FlatAppearance.BorderSize = 1;
+            FlatAppearance.BorderSize = 0;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
-            hoverJob = delegate { if (IsDisposed) return false; bool m = Fx.Approach(ref hv, hvTarget, 110f); Invalidate(); return m; };
-            pulseJob = delegate { if (IsDisposed || mode != 2) { if (!IsDisposed) Invalidate(); return false; } Invalidate(); return true; };
             if (primary) SetPrimary(); else SetSecondary();
         }
 
         public void SetPrimary()   { mode = 0; Invalidate(); }
         public void SetSecondary() { mode = 1; Invalidate(); }
-        public void SetRunning()   { mode = 2; Invalidate(); if (Fx.Enabled) Fx.Run(pulseJob); }
-        public void SetLink()      { mode = 3; Font = Theme.F(9f); Invalidate(); }
+        public void SetRunning()   { mode = 2; Invalidate(); }
+        public void SetLink()      { mode = 3; Invalidate(); }
 
-        protected override void OnMouseEnter(EventArgs e) { hvTarget = 1f; if (Fx.Enabled) Fx.Run(hoverJob); else { hv = 1f; Invalidate(); } base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hvTarget = 0f; down = false; if (Fx.Enabled) Fx.Run(hoverJob); else { hv = 0f; Invalidate(); } base.OnMouseLeave(e); }
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; down = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
         protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
             int W = Width, H = Height;
-            Color pb = Parent != null ? Parent.BackColor : Theme.Surface;
-            g.Clear(pb);
-            TextFormatFlags tf = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
-                                 TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+            g.Clear(Parent != null ? Parent.BackColor : Theme.Surface);
+            TextFormatFlags tf = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+            if (TextAlign == ContentAlignment.MiddleRight) tf |= TextFormatFlags.Right;
+            else if (TextAlign == ContentAlignment.MiddleLeft) tf |= TextFormatFlags.Left;
+            else tf |= TextFormatFlags.HorizontalCenter;
 
-            if (mode == 3)   // link: nur text
+            if (mode == 3)   // link: nur text, unterstrichen beim darüberfahren
             {
-                using (Font f = Theme.D(Font.SizeInPoints + 0.5f))
-                    TextRenderer.DrawText(g, Text, f, new Rectangle(0, 0, W, H), Fx.Mix(Theme.Muted, Theme.Accent, hv), tf);
+                using (Font f = new Font(Theme.Ui(Font.SizeInPoints), hover ? FontStyle.Underline : FontStyle.Regular))
+                    TextRenderer.DrawText(g, Text, f, new Rectangle(0, 0, W, H), Enabled ? Theme.Accent : Theme.Faint, tf);
+                if (Focused && ShowFocusCues) FocusRing(g, s);
                 return;
             }
 
             Color fill, edge, txt;
-            Color a = Theme.Accent;
-            bool bright = (0.299 * a.R + 0.587 * a.G + 0.114 * a.B) > 130;
-            if (!Enabled) { fill = Theme.Surface2; edge = Theme.Border; txt = Theme.Faint; }
+            if (!Enabled) { fill = Theme.Control; edge = Theme.Line; txt = Theme.Faint; }
             else if (mode == 0)
             {
-                fill = down ? Theme.AccentDim : Fx.Mix(a, Theme.AccentHi, hv * 0.7);
-                edge = fill; txt = bright ? Color.Black : Color.White;
-            }
-            else if (mode == 2)
-            {
-                fill = down ? Theme.AccentDim : Fx.Mix(Theme.AccentDark, Theme.Scale(a, 0.28), hv);
-                double ph = Fx.Enabled ? 0.5 + 0.5 * Math.Sin(Fx.Now / 1100.0 * 2 * Math.PI) : 1;
-                edge = Fx.Mix(Theme.AccentDim, Theme.AccentHi, ph); txt = Theme.AccentHi;
+                fill = down ? Theme.AccentFillPressed : (hover ? Theme.AccentFillHover : Theme.AccentFill);
+                edge = Color.Empty; txt = Theme.OnColor(Theme.AccentFill);
             }
             else
             {
-                fill = down ? Theme.AccentDark : Fx.Mix(Theme.Surface2, Theme.Lighten(Theme.Surface2, 0.06), hv);
-                edge = Fx.Mix(Theme.Border, a, hv); txt = Fx.Mix(Theme.Text, Color.White, hv);
+                fill = down ? Theme.ControlPressed : (hover ? Theme.ControlHover : Theme.Control);
+                edge = mode == 2 ? Theme.Accent : Theme.LineStrong; txt = Theme.Text;
             }
+            Theme.RoundRect(g, new RectangleF(0, 0, W, H), 4 * s, fill, edge);
 
-            int c = (int)Math.Round(7 * s);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (GraphicsPath gp = Theme.Bevel(new RectangleF(0, 0, W, H), c))
-            using (SolidBrush b = new SolidBrush(fill)) g.FillPath(b, gp);
-            using (GraphicsPath gp = Theme.Bevel(new RectangleF(0.5f, 0.5f, W - 1, H - 1), c))
-            using (Pen p = new Pen(edge, mode == 2 ? Math.Max(1f, 1.6f * s) : 1f)) g.DrawPath(p, gp);
-            g.SmoothingMode = SmoothingMode.None;
-
-            Rectangle tr = new Rectangle(0, 0, W, H);
-            if (mode == 2)   // laufend: pulsierende status-led vor dem text
+            Rectangle tr = new Rectangle((int)(10 * s), 0, W - (int)(20 * s), H);
+            if (mode == 2 && Enabled)   // läuft: kleines stopp-quadrat vor dem text
             {
-                double ph = Fx.Enabled ? 0.5 + 0.5 * Math.Sin(Fx.Now / 1100.0 * 2 * Math.PI) : 1;
-                int d = (int)Math.Round(7 * s), lx = (int)(14 * s), ly = (H - d) / 2;
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (SolidBrush gl = new SolidBrush(Theme.Alpha((int)(50 + 70 * ph), Theme.AccentHi))) g.FillEllipse(gl, lx - d / 2f, ly - d / 2f, d * 2f, d * 2f);
-                using (SolidBrush led = new SolidBrush(Fx.Mix(Theme.Accent, Theme.Lighten(Theme.AccentHi, 0.4), ph))) g.FillEllipse(led, lx, ly, d, d);
-                g.SmoothingMode = SmoothingMode.None;
+                int tw = TextRenderer.MeasureText(g, Text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+                int q = (int)Math.Round(9 * s), gap = (int)(8 * s);
+                int x0 = Math.Max((int)(10 * s), (W - (tw + q + gap)) / 2);
+                Theme.RoundRect(g, new RectangleF(x0, (H - q) / 2f, q, q), 1.5f * s, Theme.Accent, Color.Empty);
+                tr = new Rectangle(x0 + q + gap, 0, W - x0 - q - gap - (int)(6 * s), H);
+                tf = (tf & ~TextFormatFlags.HorizontalCenter) | TextFormatFlags.Left | TextFormatFlags.NoPadding;
             }
-            using (Font f = Theme.DB(Font.SizeInPoints + 0.5f))
-                TextRenderer.DrawText(g, Text, f, tr, txt, tf);
+            TextRenderer.DrawText(g, Text, Font, tr, txt, tf);
+            if (Focused && ShowFocusCues) FocusRing(g, s);
+        }
+
+        void FocusRing(Graphics g, float s)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (GraphicsPath gp = Theme.Round(new RectangleF(1, 1, Width - 2, Height - 2), 4 * s))
+            using (Pen p = new Pen(Theme.Text, Math.Max(1f, 1.5f * s))) g.DrawPath(p, gp);
+            g.SmoothingMode = SmoothingMode.None;
         }
     }
 
@@ -1401,67 +1497,76 @@ namespace ToolBox
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
             g.Clear(Parent != null ? Parent.BackColor : Theme.Surface);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            int box = (int)(16 * s), y = (Height - box) / 2, c = (int)Math.Round(4 * s);
-            using (GraphicsPath gp = Theme.Bevel(new RectangleF(0, y, box, box), c))
-            using (SolidBrush b = new SolidBrush(chk ? Theme.Accent : Theme.Surface2)) g.FillPath(b, gp);
-            using (GraphicsPath gp = Theme.Bevel(new RectangleF(0.5f, y + 0.5f, box - 1, box - 1), c))
-            using (Pen p = new Pen(chk || hover || Focused ? Theme.Accent : Theme.Border)) g.DrawPath(p, gp);
+            int box = (int)(18 * s), y = (Height - box) / 2;
+            RectangleF br = new RectangleF(0, y, box, box);
             if (chk)
             {
-                Color a = Theme.Accent;
-                Color mark = (0.299 * a.R + 0.587 * a.G + 0.114 * a.B) > 130 ? Color.Black : Color.White;
-                using (Pen p = new Pen(mark, 2 * s))
-                    g.DrawLines(p, new PointF[] { new PointF(3.5f * s, y + 8 * s), new PointF(6.5f * s, y + 11.5f * s), new PointF(12.5f * s, y + 4.5f * s) });
+                Theme.RoundRect(g, br, 4 * s, hover ? Theme.AccentFillHover : Theme.AccentFill, Color.Empty);
+                Glyph.Draw(g, Glyph.Check, new RectangleF(br.X + 4 * s, br.Y + 4 * s, box - 8 * s, box - 8 * s), Theme.OnColor(Theme.AccentFill), Math.Max(1.4f, 1.6f * s));
             }
+            else Theme.RoundRect(g, br, 4 * s, hover ? Theme.ControlHover : Theme.Field, hover ? Theme.Muted : Theme.Faint);
+            if (Focused && ShowFocusCues)
+                using (Pen p = new Pen(Theme.Text)) { g.SmoothingMode = SmoothingMode.AntiAlias; using (GraphicsPath gp = Theme.Round(new RectangleF(-0.5f + 0.5f, y - 2.5f * s, box + 2 * s, box + 4 * s), 5 * s)) g.DrawPath(p, gp); }
             g.SmoothingMode = SmoothingMode.None;
-            using (Font f = Theme.D(9.5f))
-                TextRenderer.DrawText(g, Text, f, new Rectangle(box + (int)(9 * s), 0, Width, Height),
-                    chk || hover ? Theme.Text : Theme.Muted, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+            using (Font f = Theme.Ui(9.5f))
+                TextRenderer.DrawText(g, Text, f, new Rectangle(box + (int)(8 * s), 0, Width, Height),
+                    Theme.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
         }
     }
 
     // =====================================================================
-    //  Fensterknopf (minimieren / schließen) für die randlosen Fenster
+    //  Schalter (An/Aus) wie in den Windows-Einstellungen
     // =====================================================================
-    class WinButton : Control
+    class Toggle : Control
     {
-        public const int Min = 0, Close = 1;
-        readonly int kind;
+        public bool On;
+        public string OnText = "", OffText = "";
         bool hover;
 
-        public WinButton(int kind)
+        public Toggle()
         {
-            this.kind = kind;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             Cursor = Cursors.Hand;
+            TabStop = true;
         }
 
         protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Space) OnClick(EventArgs.Empty); base.OnKeyDown(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
-            Color bg = Parent != null ? Parent.BackColor : Theme.Side;
-            g.Clear(hover ? (kind == Close ? Color.FromArgb(196, 43, 43) : Theme.Surface2) : bg);
-            float m = 5 * s, cx = Width / 2f, cy = Height / 2f;
+            g.Clear(Parent != null ? Parent.BackColor : Theme.Surface);
+            float tw = 40 * s, th = 20 * s, tx = Width - tw - 1, ty = (Height - th) / 2f;
+            RectangleF tr = new RectangleF(tx, ty, tw, th);
+            float kd = (On ? 12 : 10) * s, kx = On ? tr.Right - 4 * s - kd : tr.X + 5 * s, ky = ty + (th - kd) / 2f;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (Pen p = new Pen(hover ? Color.White : Theme.Muted, Math.Max(1f, 1.3f * s)))
-            {
-                if (kind == Close) { g.DrawLine(p, cx - m, cy - m, cx + m, cy + m); g.DrawLine(p, cx - m, cy + m, cx + m, cy - m); }
-                else g.DrawLine(p, cx - m, cy, cx + m, cy);
-            }
+            if (On) Theme.RoundRect(g, tr, th / 2, hover ? Theme.AccentFillHover : Theme.AccentFill, Color.Empty);
+            else Theme.RoundRect(g, tr, th / 2, hover ? Theme.ControlHover : Theme.Field, hover ? Theme.Muted : Theme.Faint);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (SolidBrush b = new SolidBrush(On ? Theme.OnColor(Theme.AccentFill) : (hover ? Theme.Text : Theme.Muted))) g.FillEllipse(b, kx, ky, kd, kd);
+            if (Focused && ShowFocusCues)
+                using (GraphicsPath gp = Theme.Round(new RectangleF(tx - 3 * s, ty - 3 * s, tw + 6 * s - 1, th + 6 * s - 1), th / 2 + 3 * s))
+                using (Pen p = new Pen(Theme.Text)) g.DrawPath(p, gp);
+            g.SmoothingMode = SmoothingMode.None;
+            using (Font f = Theme.Ui(9.5f))
+                TextRenderer.DrawText(g, On ? OnText : OffText, f, new Rectangle(0, 0, (int)(tx - 10 * s), Height), Theme.Text,
+                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
         }
     }
 
     // =====================================================================
-    //  Status-LED mit kurzem Text ("aktiv" / "inaktiv")
+    //  Statusanzeige als kleine Plakette ("Aktiv" / "Aus"), rechtsbündig
     // =====================================================================
     class LedChip : Label
     {
+        public bool On;
+
         public LedChip()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
@@ -1472,67 +1577,55 @@ namespace ToolBox
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
             g.Clear(BackColor);
-            bool on = Text.StartsWith("\u25CF");
-            string t = Text.TrimStart('\u25CF', '\u25CB', ' ');
-            using (Font f = Theme.DB(9f))
+            using (Font f = Theme.UiSemi(9f))
             {
                 TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
-                int tw = TextRenderer.MeasureText(g, t, f, Size.Empty, fl).Width;
-                int x = Width - tw - 2;
-                TextRenderer.DrawText(g, t, f, new Rectangle(x, 0, tw + 2, Height), on ? Theme.Text : Theme.Faint, fl);
-                int d = (int)Math.Round(7 * s), lx = x - d - (int)(8 * s), ly = (Height - d) / 2;
+                int tw = TextRenderer.MeasureText(g, Text, f, Size.Empty, fl).Width;
+                int d = (int)Math.Round(6 * s), padL = (int)(10 * s), padR = (int)(10 * s), gap = (int)(6 * s);
+                int pw = padL + d + gap + tw + padR, ph = Math.Min(Height, (int)(22 * s));
+                int px = Width - pw, py = (Height - ph) / 2;
+                Theme.RoundRect(g, new RectangleF(px, py, pw, ph), ph / 2f, On ? Theme.AccentTint : Color.Empty, On ? Color.Empty : Theme.Line);
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                if (on)
-                {
-                    using (SolidBrush gl = new SolidBrush(Theme.Alpha(70, ForeColor))) g.FillEllipse(gl, lx - d * 0.6f, ly - d * 0.6f, d * 2.2f, d * 2.2f);
-                    using (SolidBrush b = new SolidBrush(ForeColor)) g.FillEllipse(b, lx, ly, d, d);
-                }
-                else using (Pen p = new Pen(Theme.Faint, Math.Max(1f, 1.2f * s))) g.DrawEllipse(p, lx, ly, d, d);
+                using (SolidBrush b = new SolidBrush(On ? Theme.Accent : Theme.Faint)) g.FillEllipse(b, px + padL, py + (ph - d) / 2f, d, d);
+                g.SmoothingMode = SmoothingMode.None;
+                TextRenderer.DrawText(g, Text, f, new Rectangle(px + padL + d + gap, py, tw + 2, ph), On ? Theme.Accent : Theme.Muted, fl);
             }
         }
     }
 
     // =====================================================================
-    //  Dialogfenster im gleichen Stil (randlos, verschiebbar, Esc schließt)
+    //  Dialogfenster mit normaler Windows-Titelleiste
     // =====================================================================
     class DarkDialog : Form
     {
-        [DllImport("user32.dll")] static extern bool ReleaseCapture();
-        [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wp, IntPtr lp);
-
         public Card Root;
         readonly float k;
+        readonly int w0, h0;
+        const int TOP_CUT = 36;   // die inhalte waren für eine eigene titelzeile ausgelegt
 
         public DarkDialog(string title, int w, int h, float k)
         {
-            this.k = k;
+            this.k = k; w0 = w; h0 = h;
             AutoScaleMode = AutoScaleMode.None;
-            FormBorderStyle = FormBorderStyle.None;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MinimizeBox = false; MaximizeBox = false; ShowIcon = false;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
-            Text = "TOOLBOX  //  " + title;
-            BackColor = Theme.Side;
+            Text = title;
+            BackColor = Theme.Bg;
             ForeColor = Theme.Text;
-            Font = Theme.F(10f);
+            Font = Theme.Ui(9.5f);
             KeyPreview = true;
-            ClientSize = new Size((int)Math.Round(w * k), (int)Math.Round(h * k));
             Root = new Card();
-            Root.Title = title;
+            Root.Flat = true;
+            Root.BackColor = Theme.Bg;
             Root.SetBounds(0, 0, w, h);
-            Root.MouseDown += delegate (object sn, MouseEventArgs e)
-            {
-                if (e.Button != MouseButtons.Left || e.Y > 40 * k) return;
-                try { ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); } catch { }
-            };
-            WinButton x = new WinButton(WinButton.Close);
-            x.SetBounds(w - 16 - 14 - 26, 8, 26, 26);
-            x.Click += delegate { DialogResult = DialogResult.Cancel; Close(); };
-            Root.Controls.Add(x);
         }
 
-        protected override CreateParams CreateParams
+        protected override void OnHandleCreated(EventArgs e)
         {
-            get { CreateParams cp = base.CreateParams; cp.ClassStyle |= 0x20000; return cp; }   // schatten
+            base.OnHandleCreated(e);
+            MainForm.DarkTitleBar(this);
         }
 
         protected override bool ProcessDialogKey(Keys keyData)
@@ -1543,127 +1636,66 @@ namespace ToolBox
 
         public void Finish()
         {
+            foreach (Control c in Root.Controls) c.Top -= TOP_CUT;
+            Root.SetBounds(0, 0, w0, h0 - TOP_CUT);
             Root.Scale(new SizeF(k, k));
+            ClientSize = new Size((int)Math.Round(w0 * k), (int)Math.Round((h0 - TOP_CUT) * k));
             Controls.Add(Root);
         }
     }
 
     // =====================================================================
-    //  Anklickbare Aktions-Kachel mit Beschreibung
+    //  Anklickbare Kachel: Name, kurze Beschreibung, Symbol "öffnet ein Fenster"
     // =====================================================================
     class ActionTile : Control
     {
-        public string Index, Caption, Desc;
+        public string Caption, Desc;
         public bool Warn;
-        bool down;
-        float hv, hvTarget, appear = 1f, flash;
-        readonly Func<bool> hoverJob;
+        public int Icon = Glyph.Open;
+        bool down, hover;
 
-        public ActionTile(string index, string caption, string desc)
+        // Maße (logische Pixel) – AddTiles misst damit die nötige Höhe
+        public const int PadX = 16, TitleY = 12, DescY = 34, IconRoom = 40, PadBottom = 14;
+
+        public ActionTile(string caption, string desc)
         {
-            Index = index; Caption = caption; Desc = desc;
+            Caption = caption; Desc = desc;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             Cursor = Cursors.Hand;
-            hoverJob = delegate
-            {
-                if (IsDisposed) return false;
-                bool m = Fx.Approach(ref hv, hvTarget, hvTarget > hv ? 90f : 170f);
-                Invalidate();
-                return m;
-            };
         }
 
-        // Raster-Scan beim Seitenwechsel
-        public void PlayAppear(int delay)
-        {
-            Fx.Tween(300, delay, delegate (double t) { appear = (float)t; if (!IsDisposed) Invalidate(); }, null, true);
-        }
-
-        // kurzer Lichtblitz als Rückmeldung beim Starten
-        void Flash()
-        {
-            if (!Fx.Enabled) return;
-            Fx.Tween(450, 0, delegate (double t) { flash = (float)(1 - t); if (!IsDisposed) Invalidate(); }, null);
-        }
-
-        protected override void OnMouseEnter(EventArgs e)
-        {
-            hvTarget = 1f; if (Fx.Enabled) Fx.Run(hoverJob); else { hv = 1f; Invalidate(); }
-            base.OnMouseEnter(e);
-        }
-        protected override void OnMouseLeave(EventArgs e)
-        {
-            hvTarget = 0f; down = false; if (Fx.Enabled) Fx.Run(hoverJob); else { hv = 0f; Invalidate(); }
-            base.OnMouseLeave(e);
-        }
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; down = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
-        protected override void OnClick(EventArgs e) { Flash(); base.OnClick(e); }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
             int W = Width, H = Height;
-            float h = hv;
-            Color pb = Parent != null ? Parent.BackColor : Theme.Bg;
-            Color mark = Warn ? Theme.Warn : Theme.Accent;
-            int c = (int)Math.Round(10 * s);
-            g.Clear(pb);
+            g.Clear(Parent != null ? Parent.BackColor : Theme.Bg);
+            Theme.RoundRect(g, new RectangleF(0, 0, W, H), 6 * s,
+                down ? Theme.SurfacePressed : (hover ? Theme.SurfaceHover : Theme.Surface), hover ? Theme.LineStrong : Theme.Line);
 
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            Color fill = down ? Theme.AccentDark : Fx.Mix(Theme.Surface, Fx.Mix(Theme.Surface, Theme.AccentHover, 0.85), h);
-            using (GraphicsPath gp = Theme.Bevel(new RectangleF(0, 0, W, H), c))
-            using (SolidBrush b = new SolidBrush(fill)) g.FillPath(b, gp);
-            if (flash > 0)
-                using (GraphicsPath gp = Theme.Bevel(new RectangleF(0, 0, W, H), c))
-                using (SolidBrush b = new SolidBrush(Theme.Alpha((int)(110 * flash), mark))) g.FillPath(b, gp);
-            using (GraphicsPath gp = Theme.Bevel(new RectangleF(0.5f, 0.5f, W - 1, H - 1), c))
-            using (Pen p = new Pen(Fx.Mix(Theme.Border, Theme.Scale(mark, 0.85), h))) g.DrawPath(p, gp);
-            using (Pen p = new Pen(Fx.Mix(Theme.Faint, mark, Math.Max(h, 0.35f)), Math.Max(1.5f, 2f * s)))
-                g.DrawLine(p, W - c - 0.5f, 0.5f, W - 0.5f, c + 0.5f);   // abgeschrägte kante leuchtet beim hover
-
-            // steckplatz mit der nummer
-            int sx = (int)(12 * s), sy = (int)(10 * s), sz = (int)(28 * s);
-            using (Pen p = new Pen(Fx.Mix(Theme.Border, mark, 0.35 + 0.65 * h))) g.DrawRectangle(p, sx + 0.5f, sy + 0.5f, sz - 1, sz - 1);
-            g.SmoothingMode = SmoothingMode.None;
-
+            int px = (int)(PadX * s), tx = px, right = (int)(IconRoom * s);
+            if (Warn)   // vorsicht: löscht oder ändert etwas
+            {
+                float ws = 14 * s;
+                Glyph.Draw(g, Glyph.Warning, new RectangleF(px, TitleY * s + 2 * s, ws, ws), Theme.Warn, Math.Max(1.2f, 1.4f * s));
+                tx += (int)(20 * s);
+            }
             TextFormatFlags one = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
             TextFormatFlags wrap = TextFormatFlags.NoPadding | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix;
-            int tx = (int)(52 * s), arrowW = (int)(30 * s);
-            float capSize = 10.5f;
-            using (Font probe = Theme.DB(10.5f))
+            using (Font ft = Theme.UiSemi(10f))
+            using (Font fs = Theme.Ui(9f))
             {
-                int room = W - tx - arrowW;
-                int need = TextRenderer.MeasureText(g, Caption, probe, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
-                if (need > room) capSize = Math.Max(8f, 10.5f * room / (float)need - 0.1f);   // passend verkleinern statt "…"
+                TextRenderer.DrawText(g, Caption, ft, new Rectangle(tx, (int)(TitleY * s), W - tx - right, (int)(20 * s)), Theme.Text, one);
+                TextRenderer.DrawText(g, Desc, fs, new Rectangle(px, (int)(DescY * s), W - px - right, H - (int)(DescY * s) - (int)(6 * s)), Theme.Muted, wrap);
             }
-            using (Font fi = Theme.FB(9.5f))
-            using (Font ft = Theme.DB(capSize))
-            using (Font fs = Theme.D(9f))
-            {
-                TextRenderer.DrawText(g, Index, fi, new Rectangle(sx, sy, sz, sz), mark,
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
-                TextRenderer.DrawText(g, Caption, ft, new Rectangle(tx, (int)(9 * s), W - tx - arrowW, (int)(20 * s)),
-                    Fx.Mix(Theme.Text, Color.White, h), one);
-                TextRenderer.DrawText(g, Desc, fs, new Rectangle(tx, (int)(29 * s), W - tx - arrowW, H - (int)(32 * s)),
-                    Fx.Mix(Theme.Muted, Theme.Text, h * 0.7), wrap);
-            }
-
-            // pfeil (zwei striche), rückt beim hover nach rechts
-            float ax = W - 18 * s + 4 * s * h, ay = H / 2f, ar = 4.5f * s;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (Pen p = new Pen(Fx.Mix(Theme.Faint, mark, h), Math.Max(1.2f, 1.6f * s)))
-                g.DrawLines(p, new PointF[] { new PointF(ax - ar * 0.7f, ay - ar), new PointF(ax + ar * 0.3f, ay), new PointF(ax - ar * 0.7f, ay + ar) });
-            g.SmoothingMode = SmoothingMode.None;
-
-            if (appear < 1f)
-            {
-                int ry = (int)(H * appear);
-                using (SolidBrush cover = new SolidBrush(pb)) g.FillRectangle(cover, 0, ry, W, H - ry);
-                Card.ScanLine(g, 0, ry, W, s);
-            }
+            float isz = 13 * s;
+            Glyph.Draw(g, Icon, new RectangleF(W - 16 * s - isz, TitleY * s + 3 * s, isz, isz), hover ? Theme.Accent : Theme.Faint, Math.Max(1.1f, 1.3f * s));
         }
     }
 
@@ -1693,33 +1725,22 @@ namespace ToolBox
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
             int W = Width, H = Height;
-            int c = (int)Math.Round(7 * s);
             g.Clear(Parent != null ? Parent.BackColor : Theme.Surface);
+            Theme.RoundRect(g, new RectangleF(0, 0, W, H), 4 * s, hover && !Active ? Theme.SurfaceHover : Color.Empty, Active ? Theme.Text : (hover ? Theme.LineStrong : Theme.Line));
+            float d = 16 * s, dx = 12 * s, dy = (H - d) / 2f;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (GraphicsPath gp = Theme.Bevel(new RectangleF(0, 0, W, H), c))
-            using (SolidBrush b0 = new SolidBrush(Active ? Theme.Scale(C, 0.16) : (hover ? Theme.Lighten(Theme.Surface2, 0.05) : Theme.Surface2))) g.FillPath(b0, gp);
-            using (GraphicsPath gp = Theme.Bevel(new RectangleF(0.5f, 0.5f, W - 1, H - 1), c))
-            using (Pen p = new Pen(Active ? C : (hover ? Theme.Scale(C, 0.6) : Theme.Border), Active ? 1.6f * s : 1f)) g.DrawPath(p, gp);
-
-            // farbmuster als leuchtende led
-            int sq = (int)(12 * s), sx = (int)(16 * s), sy = (H - sq) / 2;
-            using (SolidBrush glow = new SolidBrush(Theme.Alpha(Active ? 90 : 50, C))) g.FillEllipse(glow, sx - sq * 0.5f, sy - sq * 0.5f, sq * 2f, sq * 2f);
-            using (SolidBrush b = new SolidBrush(C)) g.FillEllipse(b, sx, sy, sq, sq);
+            using (SolidBrush b = new SolidBrush(C)) g.FillEllipse(b, dx, dy, d, d);
             g.SmoothingMode = SmoothingMode.None;
-
-            TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
-            using (Font f = Theme.DB(10f))
-            {
-                TextRenderer.DrawText(g, Caption, f, new Rectangle(sx + sq + (int)(16 * s), 0, W, H),
-                    Active ? Color.White : Theme.Muted, fl);
-                if (Active)
-                    TextRenderer.DrawText(g, "\u2713", f, new Rectangle(0, 0, W - (int)(14 * s), H), C, fl | TextFormatFlags.Right);
-            }
+            TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+            using (Font f = Active ? Theme.UiSemi(9.5f) : Theme.Ui(9.5f))
+                TextRenderer.DrawText(g, Caption, f, new Rectangle((int)(dx + d + 10 * s), 0, W, H), Theme.Text, fl);
+            if (Active && W >= 130 * s)   // schmale felder: rahmen und fette schrift reichen als markierung
+                Glyph.Draw(g, Glyph.Check, new RectangleF(W - 26 * s, (H - 12 * s) / 2f, 12 * s, 12 * s), Theme.Text, Math.Max(1.3f, 1.6f * s));
         }
     }
 
     // =====================================================================
-    //  Segment-Balken für den Live-Monitor
+    //  Balken für die Auslastung (CPU, RAM, Laufwerk)
     // =====================================================================
     class MeterBar : Control
     {
@@ -1760,118 +1781,121 @@ namespace ToolBox
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
             g.Clear(BackColor);
-            int capW = (int)(48 * s), detW = (int)(160 * s);
-            TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
-            using (Font fb = Theme.DB(9.5f))
-            using (Font f = Theme.F(8.5f))
+            int capW = (int)(56 * s), pctW = (int)(44 * s), detW = (int)(118 * s);
+            TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+            bool high = shown >= 85;
+            using (Font f = Theme.Ui(9.5f))
+            using (Font fb = Theme.UiSemi(9.5f))
             {
-                TextRenderer.DrawText(g, Caption, fb, new Rectangle(0, 0, capW, Height), Theme.Muted, fl);
-                string pct = ((int)Math.Round(shown)).ToString().PadLeft(3) + " %";
-                TextRenderer.DrawText(g, pct + "   " + Detail, f, new Rectangle(Width - detW, 0, detW, Height),
-                    shown >= 85 ? Theme.AccentHi : Theme.Text, fl);
+                TextRenderer.DrawText(g, Caption, f, new Rectangle((int)(2 * s), 0, capW - (int)(2 * s), Height), Theme.Muted, fl);
+                TextRenderer.DrawText(g, ((int)Math.Round(shown)) + " %", fb, new Rectangle(Width - detW - pctW, 0, pctW - (int)(8 * s), Height), high ? Theme.Warn : Theme.Text, fl | TextFormatFlags.Right);
+                TextRenderer.DrawText(g, Detail, f, new Rectangle(Width - detW + (int)(4 * s), 0, detW - (int)(4 * s), Height), Theme.Muted, fl | TextFormatFlags.EndEllipsis);
             }
-
-            int x0 = capW, x1 = Width - detW - (int)(12 * s);
-            int segW = Math.Max(3, (int)(5 * s)), gap = Math.Max(1, (int)(2 * s));
-            int segs = Math.Max(1, (x1 - x0 + gap) / (segW + gap));
-            int filled = (int)Math.Round(segs * Math.Max(0, Math.Min(100, shown)) / 100.0);
-            int bh = (int)(Height * 0.6), by = (Height - bh) / 2;
-            using (SolidBrush on = new SolidBrush(shown >= 85 ? Theme.AccentHi : Theme.Accent))
-            using (SolidBrush tip = new SolidBrush(Theme.Lighten(shown >= 85 ? Theme.AccentHi : Theme.Accent, 0.45)))
-            using (SolidBrush off = new SolidBrush(Color.FromArgb(32, 32, 38)))
+            int x0 = capW, x1 = Width - detW - pctW - (int)(8 * s);
+            float bh = 6 * s, by = (Height - bh) / 2f;
+            if (x1 > x0)
             {
-                for (int i = 0; i < segs; i++)
-                    g.FillRectangle(i < filled ? (i == filled - 1 ? tip : on) : off, x0 + i * (segW + gap), by, segW, bh);
+                Theme.RoundRect(g, new RectangleF(x0, by, x1 - x0, bh), bh / 2, Theme.Track, Color.Empty);
+                float fw = (float)((x1 - x0) * Math.Max(0, Math.Min(100, shown)) / 100.0);
+                if (fw >= 1) Theme.RoundRect(g, new RectangleF(x0, by, Math.Max(bh, fw), bh), bh / 2, high ? Theme.Warn : Theme.Accent, Color.Empty);
             }
         }
     }
 
     // =====================================================================
-    //  Navigationseintrag in der Seitenleiste
+    //  Seitenleiste: Konto oben, Bereiche, unten Auslastung und Version
     // =====================================================================
-    // =====================================================================
-    //  Kategorie-Reiter in der oberen Leiste
-    // =====================================================================
-    class TopTab : Control
+    class SideBar : Control
     {
-        public string Index, Caption;
-        public int Kind;                 // piktogramm (Glyph)
-        bool active;
-        float hv, hvTarget, appear = 1f;
-        readonly Func<bool> hoverJob;
+        public string[] Items = new string[0];
+        public int[] Icons = new int[0];
+        public int SplitBefore = 8;          // trennlinie vor "Einstellungen"
+        public string UserName = "", UserMail = "";
+        public double Cpu = -1, Ram = -1;
+        public int Online = -1;
+        public bool NotAdmin;
+        public string NotAdminText = "", OnlineText = "", UpdateText = "", Credit = "";
+        public event Action<int> ItemClick;
+        public event Action AccountClick, UpdateClick;
+        public event Action<int> HotChanged;  // -1 = nichts, -2 = konto, -3 = update, >= 0 = bereich
 
-        // gemeinsamer, gleitender Markierer für alle Reiter der Leiste
-        public static TopTab[] All;
-        static int indTo, gen;
-        static float indT = 1f, indStartX, indStartW;
+        int selected = -1, hot = -1;
+        float pillY = -1, pillFrom, pillTo, pillT = 1f;
+        int gen;
+        Rectangle updRect = Rectangle.Empty;
 
-        public TopTab(string index, string caption)
+        public const int TOP = 78, ITEM = 36, SPLIT_GAP = 17;
+
+        public SideBar()
         {
-            Index = index; Caption = caption;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            Cursor = Cursors.Hand;
-            hoverJob = delegate
-            {
-                if (IsDisposed) return false;
-                bool m = Fx.Approach(ref hv, hvTarget, 140f);
-                Invalidate();
-                return m;
-            };
         }
 
-        public bool Active { get { return active; } set { active = value; Invalidate(); } }
+        public float Dpi = 1f;   // vom hauptfenster gesetzt (dpi / 96)
+        float S { get { return Dpi; } }
 
-        protected override void OnMouseEnter(EventArgs e)
+        RectangleF ItemRect(int i, float s)
         {
-            hvTarget = 1f; if (Fx.Enabled) Fx.Run(hoverJob); else { hv = 1f; Invalidate(); }
-            base.OnMouseEnter(e);
-        }
-        protected override void OnMouseLeave(EventArgs e)
-        {
-            hvTarget = 0f; if (Fx.Enabled) Fx.Run(hoverJob); else { hv = 0f; Invalidate(); }
-            base.OnMouseLeave(e);
+            float y = TOP + i * ITEM + (i >= SplitBefore ? SPLIT_GAP : 0);
+            return new RectangleF(8 * s, y * s, Width - 16 * s, (ITEM - 2) * s);
         }
 
-        // Reiter leuchten beim Start nacheinander auf
-        public void PlayAppear(int delay)
-        {
-            Fx.Tween(300, delay, delegate (double t) { appear = (float)t; if (!IsDisposed) Invalidate(); }, null);
-        }
+        RectangleF AccountRect(float s) { return new RectangleF(8 * s, 10 * s, Width - 16 * s, 56 * s); }
 
-        // aktuelle Markierer-Position in Leisten-Koordinaten (aus den echten Reiter-Grenzen)
-        static void Indicator(out float x, out float w)
-        {
-            x = 0; w = 0;
-            if (All == null || indTo < 0 || indTo >= All.Length) return;
-            TopTab t = All[indTo];
-            if (indT >= 1f) { x = t.Left; w = t.Width; return; }
-            x = indStartX + (t.Left - indStartX) * indT;
-            w = indStartW + (t.Width - indStartW) * indT;
-        }
+        public int Selected { get { return selected; } }
 
-        // Markierer zum Reiter 'index' gleiten lassen
-        public static void SlideTo(int index, bool animate)
+        // auswahl setzen; die markierung gleitet zum neuen eintrag (wenn animationen an sind)
+        public void Select(int index, bool animate)
         {
-            if (All == null || index < 0 || index >= All.Length) return;
-            float x, w;
-            Indicator(out x, out w);
-            indStartX = x; indStartW = w; indTo = index;
+            float s = S;
+            float to = index >= 0 && index < Items.Length ? ItemRect(index, s).Y + (ItemRect(index, s).Height - 16 * s) / 2f : -1;
+            bool slide = animate && Fx.Enabled && selected >= 0 && pillY >= 0 && to >= 0;
+            selected = index;
+            if (!slide) { pillY = to; pillT = 1f; Invalidate(); return; }
+            pillFrom = pillY; pillTo = to;
             int my = ++gen;
-            TopTab[] set = All;
-            if (!animate || !Fx.Enabled || w <= 0) { indT = 1f; RepaintAll(); return; }
-            Fx.Tween(320, 0, delegate (double t)
+            Fx.Tween(170, 0, delegate (double t)
             {
-                if (my != gen || All != set) return;
-                indT = (float)t;
-                RepaintAll();
+                if (my != gen || IsDisposed) return;
+                pillT = (float)t;
+                pillY = pillFrom + (pillTo - pillFrom) * pillT;
+                Invalidate();
             }, null);
         }
 
-        static void RepaintAll()
+        int HitTest(Point p)
         {
-            if (All == null) return;
-            foreach (TopTab t in All) if (!t.IsDisposed) t.Invalidate();
+            float s = S;
+            if (AccountRect(s).Contains(p)) return -2;
+            if (updRect.Contains(p)) return -3;
+            for (int i = 0; i < Items.Length; i++) if (ItemRect(i, s).Contains(p)) return i;
+            return -1;
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            int h = HitTest(e.Location);
+            if (h != hot) { hot = h; Cursor = h == -1 ? Cursors.Default : Cursors.Hand; Invalidate(); if (HotChanged != null) HotChanged(h); }
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            if (hot != -1) { hot = -1; Invalidate(); if (HotChanged != null) HotChanged(-1); }
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left)
+            {
+                int h = HitTest(e.Location);
+                if (h >= 0 && ItemClick != null) ItemClick(h);
+                else if (h == -2 && AccountClick != null) AccountClick();
+                else if (h == -3 && UpdateClick != null) UpdateClick();
+            }
+            base.OnMouseClick(e);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -1879,337 +1903,97 @@ namespace ToolBox
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
             int W = Width, H = Height;
-            g.Clear(Fx.Mix(Theme.Side, Color.FromArgb(18, 21, 26), hv));
-            using (Pen bl = new Pen(Theme.Border)) g.DrawLine(bl, 0, H - 1, W, H - 1);
+            g.Clear(Theme.Bg);
+            TextFormatFlags one = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter;
 
-            // aktiver reiter als lasche, die nahtlos in die seite übergeht (gleitet beim wechsel)
-            float ix, iw;
-            Indicator(out ix, out iw);
-            float lx = ix - Left;
-            if (iw > 0 && lx < W && lx + iw > 0)
-            {
-                int c = (int)Math.Round(10 * s);
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (GraphicsPath gp = Theme.Bevel(new RectangleF(lx, 0, iw, H + 2), c))
-                using (SolidBrush b = new SolidBrush(Theme.Bg)) g.FillPath(b, gp);
-                int gh = (int)(16 * s);
-                using (LinearGradientBrush lg = new LinearGradientBrush(new Rectangle((int)lx, 0, Math.Max(1, (int)iw), gh + 1),
-                           Theme.Alpha(55, Theme.Accent), Theme.Alpha(0, Theme.Accent), 90f))
-                    g.FillRectangle(lg, lx, 1, Math.Max(0, iw - c), gh);
-                using (Pen ap = new Pen(Theme.Accent, Math.Max(1.5f, 2f * s)))
-                {
-                    g.DrawLine(ap, lx, 1, lx + iw - c, 1);
-                    g.DrawLine(ap, lx + iw - c, 1, lx + iw - 1, c);
-                }
-                g.SmoothingMode = SmoothingMode.None;
-            }
-
-            Color fg = active ? Color.White : Fx.Mix(Theme.Muted, Theme.Text, hv);
-            float isz = 18 * s, icx = (W - isz) / 2f, icy = 7 * s;
-            Glyph.Draw(g, Kind, new RectangleF(icx, icy, isz, isz), active ? Theme.Accent : fg, Math.Max(1.2f, 1.5f * s));
-            using (Font kf = Theme.F(7f))   // tastenkürzel: strg + ziffer
-                TextRenderer.DrawText(g, Index, kf, new Point((int)(icx + isz + 4 * s), (int)(4 * s)), active ? Theme.Muted : Theme.Faint,
-                    TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
-            using (Font fc = Theme.DB(9f))
-                TextRenderer.DrawText(g, Caption, fc, new Rectangle((int)(2 * s), (int)(28 * s), W - (int)(4 * s), (int)(16 * s)), fg,
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-
-            if (appear < 1f)
-                using (SolidBrush cover = new SolidBrush(Theme.Alpha((int)(255 * (1 - appear)), Theme.Side)))
-                    g.FillRectangle(cover, 0, 0, W, H);
-        }
-    }
-
-    // =====================================================================
-    //  Piktogramm als eigenes Element (Seitenkopf)
-    // =====================================================================
-    class GlyphBox : Control
-    {
-        public int Kind;
-        public Color Tint;
-        public GlyphBox(int kind, Color tint)
-        {
-            Kind = kind; Tint = tint;
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        }
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            float s = e.Graphics.DpiX / 96f;
-            e.Graphics.Clear(Parent != null ? Parent.BackColor : Theme.Bg);
-            float pad = 2 * s;
-            Glyph.Draw(e.Graphics, Kind, new RectangleF(pad, pad, Width - 2 * pad, Height - 2 * pad), Tint, Math.Max(1.4f, 2f * s));
-        }
-    }
-
-    // =====================================================================
-    //  Einzeilige Infozeile aus farbigen Teilen (rechtsbündig)
-    // =====================================================================
-    class InfoStrip : Control
-    {
-        // Teile mit festem Abstand davor (logische Pixel) – unabhängig davon,
-        // ob die Schrift Leerzeichen am Rand mitmisst.
-        readonly List<string> texts = new List<string>();
-        readonly List<Color> colors = new List<Color>();
-        readonly List<int> gaps = new List<int>();
-
-        public InfoStrip()
-        {
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        }
-
-        public void Add(string text, Color c, int gapBefore) { texts.Add(text); colors.Add(c); gaps.Add(gapBefore); }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            float s = g.DpiX / 96f;
-            g.Clear(BackColor);
-            TextFormatFlags fl = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine |
-                                 TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix;
-            using (Font f = Theme.F(8.5f))
-            {
-                int n = texts.Count;
-                int[] w = new int[n], gp = new int[n];
-                int total = 0;
-                for (int i = 0; i < n; i++)
-                {
-                    w[i] = TextRenderer.MeasureText(g, texts[i], f, Size.Empty, fl).Width;
-                    gp[i] = (int)Math.Round(gaps[i] * s);
-                    total += w[i] + gp[i];
-                }
-                int x = Width - total;   // rechtsbündig
-                for (int i = 0; i < n; i++)
-                {
-                    x += gp[i];
-                    TextRenderer.DrawText(g, texts[i], f, new Rectangle(x, 0, w[i] + 2, Height), colors[i], fl);
-                    x += w[i];
-                }
-            }
-        }
-    }
-
-    // =====================================================================
-    //  Titelleiste: Logo, Live-Signalkurve der CPU-Last, Uhr
-    //  (das eine Merkmal des Designs – die Kurve zeigt echte Messwerte)
-    // =====================================================================
-    class HeaderPanel : Control
-    {
-        public string Creator = "";
-        public string Notice = "";
-        public bool CursorOn = true;
-        readonly Random rnd = new Random();
-        readonly float[] trace = new float[150];   // ringpuffer der signalkurve (0..1)
-        int head, glitch, stepNo;
-        float level = 0.12f, pulse;
-        public double Load = -1;                    // aktuelle cpu-last in % (-1 = unbekannt)
-
-        public HeaderPanel()
-        {
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            BackColor = Theme.Side;
-            for (int i = 0; i < trace.Length; i++) trace[i] = 0.1f;
-        }
-
-        // neuer messwert der cpu-last (0..100 %)
-        public void SetLoad(double pct) { Load = pct; level = (float)Math.Max(0.03, Math.Min(1, pct / 100.0)); }
-
-        // impuls durch die kurve + kurzer logo-glitch: rückmeldung, wenn ein tool startet
-        public void Pulse() { pulse = 1f; if (Fx.Enabled) glitch = 3; }
-
-        public void Step()   // alle 80 ms
-        {
-            stepNo++;
-            if (glitch > 0) glitch--;
-            if (!Fx.Enabled && stepNo % 3 != 0) return;   // ohne animationen ruhiger
-            float noise = (float)(rnd.NextDouble() - 0.5) * 0.09f;
-            float wave = (float)Math.Sin(stepNo / 3.4) * 0.035f;
-            float v = 0.07f + level * 0.82f + noise + wave;
-            if (pulse > 0.02f) { v += pulse * (rnd.Next(2) == 0 ? 0.85f : 0.5f); pulse *= 0.6f; }
-            trace[head] = Math.Max(0.02f, Math.Min(1f, v));
-            head = (head + 1) % trace.Length;
-            Invalidate();
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            float s = g.DpiX / 96f;
-            int W = Width, H = Height;
-            Color acc = Theme.Accent;
-            g.Clear(Theme.Side);
-
-            // ---- logo ----
-            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-            float tx = 16 * s, ty = 8 * s;
-            using (Font lf = Theme.FB(14f))
-            using (SolidBrush ab = new SolidBrush(acc))
-            using (SolidBrush white = new SolidBrush(Color.White))
-            {
-                float gw = g.MeasureString(">", lf).Width * 0.72f;
-                float w2 = g.MeasureString("TOOL", lf).Width * 0.84f;
-                float w3 = g.MeasureString("BOX", lf).Width * 0.84f;
-                if (glitch > 0)
-                {
-                    float jx = rnd.Next(-2, 3) * s, o = (2 + rnd.Next(2)) * s;
-                    using (SolidBrush c1 = new SolidBrush(Color.FromArgb(150, 0, 240, 255)))
-                    using (SolidBrush c2 = new SolidBrush(Color.FromArgb(150, 255, 0, 110)))
-                    {
-                        g.DrawString(">TOOLBOX", lf, c1, tx + jx - o, ty);
-                        g.DrawString(">TOOLBOX", lf, c2, tx + jx + o, ty);
-                    }
-                    tx += jx;
-                }
-                g.DrawString(">", lf, ab, tx, ty);
-                g.DrawString("TOOL", lf, white, tx + gw, ty);
-                g.DrawString("BOX", lf, ab, tx + gw + w2, ty);
-                if (CursorOn) g.DrawString("_", lf, ab, tx + gw + w2 + w3, ty);
-                using (Font vf = Theme.F(8f))
-                using (SolidBrush fb = new SolidBrush(Theme.Faint))
-                    g.DrawString("v" + Telemetry.VERSION, vf, fb, tx + gw + w2 + w3 + g.MeasureString("_", lf).Width * 0.9f, ty + 9 * s);
-            }
-
-            // ---- live-signalkurve (oszilloskop) ----
-            int x0 = (int)(210 * s), x1 = W - (int)(270 * s), y0 = (int)(7 * s), y1 = H - (int)(8 * s);
-            if (x1 - x0 > 40)
-            {
-                using (Pen gr = new Pen(Color.FromArgb(21, 25, 31)))
-                {
-                    int step = Math.Max(6, (int)(18 * s));
-                    for (int x = x0; x <= x1; x += step) g.DrawLine(gr, x, y0, x, y1);
-                    g.DrawLine(gr, x0, (y0 + y1) / 2, x1, (y0 + y1) / 2);
-                }
-                int n = trace.Length;
-                PointF[] pts = new PointF[n];
-                for (int i = 0; i < n; i++)
-                {
-                    float v = trace[(head + i) % n];
-                    pts[i] = new PointF(x0 + (x1 - x0) * i / (float)(n - 1), y1 - (y1 - y0) * v);
-                }
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (Pen glow = new Pen(Theme.Alpha(55, acc), 4.5f * s)) g.DrawLines(glow, pts);
-                using (Pen line = new Pen(acc, Math.Max(1.2f, 1.4f * s))) g.DrawLines(line, pts);
-                PointF tip = pts[n - 1];
-                using (SolidBrush hb = new SolidBrush(Theme.Alpha(90, Theme.AccentHi))) g.FillEllipse(hb, tip.X - 4 * s, tip.Y - 4 * s, 8 * s, 8 * s);
-                using (SolidBrush hb = new SolidBrush(Theme.Lighten(Theme.AccentHi, 0.5f))) g.FillEllipse(hb, tip.X - 2 * s, tip.Y - 2 * s, 4 * s, 4 * s);
-                g.SmoothingMode = SmoothingMode.None;
-                // fade an den rändern
-                int fw = (int)(36 * s);
-                using (LinearGradientBrush lb = new LinearGradientBrush(new Rectangle(x0 - 1, 0, fw + 1, H), Theme.Side, Theme.Alpha(0, Theme.Side), 0f))
-                    g.FillRectangle(lb, x0, 0, fw, H);
-                TextFormatFlags tl = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
-                using (Font sf = Theme.F(7.5f))
-                {
-                    TextRenderer.DrawText(g, "cpu", sf, new Point(x0 - (int)(26 * s), (H - (int)(12 * s)) / 2), Theme.Faint, tl);
-                    if (Load >= 0)
-                        TextRenderer.DrawText(g, ((int)Math.Round(Load)).ToString() + "%", sf, new Point(x1 + (int)(8 * s), (H - (int)(12 * s)) / 2), Theme.Muted, tl);
-                }
-            }
-
-            // ---- hinweis + uhr ----
-            TextFormatFlags rf = TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
-            int cr = W - (int)(96 * s);
-            using (Font cf = Theme.FB(12.5f))
-                TextRenderer.DrawText(g, DateTime.Now.ToString("HH:mm:ss"), cf, new Rectangle(0, 0, cr, H), Theme.Text, rf);
-            if (!string.IsNullOrEmpty(Notice))
-                using (Font nf = Theme.DB(9f))
-                    TextRenderer.DrawText(g, Notice, nf, new Rectangle(0, 0, cr - (int)(92 * s), H), Theme.Warn, rf);
-
-            using (Pen bl = new Pen(Color.FromArgb(22, 25, 31))) g.DrawLine(bl, 0, H - 1, W, H - 1);
-        }
-    }
-
-    // =====================================================================
-    //  Statusleiste: Eingabezeile, Live-Werte (online, CPU, RAM), Admin-LED
-    // =====================================================================
-    class FooterPanel : Control
-    {
-        public string Creator = "";
-        public string Status = "";
-        public string User = "toolbox";
-        public bool CursorOn = true;
-        public int Online = -1;           // nutzer online (-1 = unbekannt)
-        public double Cpu = -1, Ram = -1; // live-werte in %
-        public int Admin = -1;            // -1 = ausblenden, 0 = nein, 1 = ja
-
-        public FooterPanel()
-        {
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            BackColor = Theme.Side;
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            float s = g.DpiX / 96f;
-            int W = Width, H = Height;
-            g.Clear(Theme.Side);
-            using (Pen p = new Pen(Theme.Border)) g.DrawLine(p, 0, 0, W, 0);
-
-            TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
-            using (Font f = Theme.F(9f))
-            using (Font fb = Theme.FB(9f))
-            using (Font df = Theme.D(9f))
-            using (Font db = Theme.DB(8.5f))
-            {
-                // rechts nach links aufbauen
-                int x = W - (int)(14 * s);
-                int wn = TextRenderer.MeasureText(g, Creator, fb, Size.Empty, fl).Width;
-                x -= wn; TextRenderer.DrawText(g, Creator, fb, new Rectangle(x, 0, wn + 4, H), Theme.Accent, fl);
-                string pre = I18n.L("creator");
-                int wp = TextRenderer.MeasureText(g, pre, df, Size.Empty, fl).Width;
-                x -= wp + (int)(4 * s); TextRenderer.DrawText(g, pre, df, new Rectangle(x, 0, wp + 4, H), Theme.Faint, fl);
-                x -= (int)(18 * s);
-
-                if (Admin >= 0) { x = Led(g, x, H, s, "admin", Admin == 1 ? Theme.Ok : Color.FromArgb(235, 70, 70), df); x -= (int)(18 * s); }
-                if (Ram >= 0) { x = Meter(g, x, H, s, "RAM", Ram, db, f); x -= (int)(16 * s); }
-                if (Cpu >= 0) { x = Meter(g, x, H, s, "CPU", Cpu, db, f); x -= (int)(16 * s); }
-                x = Led(g, x, H, s, Online >= 0 ? Online + " online" : "offline", Online >= 0 ? Theme.Ok : Theme.Faint, df);
-
-                // links: eingabezeile mit status
-                int lx = (int)(14 * s);
-                string prompt = User + "@toolbox:~$ ";
-                int pw = TextRenderer.MeasureText(g, prompt, fb, Size.Empty, fl).Width;
-                TextRenderer.DrawText(g, prompt, fb, new Rectangle(lx, 0, pw + 4, H), Theme.Accent, fl);
-                lx += pw + (int)(6 * s);
-                int room = x - lx - (int)(24 * s);
-                if (room > 20)
-                    TextRenderer.DrawText(g, Status + (CursorOn ? " \u2588" : ""), f, new Rectangle(lx, 0, room, H), Theme.Muted, fl | TextFormatFlags.EndEllipsis);
-            }
-        }
-
-        // led + text, rechtsbündig an x; liefert die neue linke kante
-        static int Led(Graphics g, int x, int H, float s, string text, Color c, Font f)
-        {
-            TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
-            int tw = TextRenderer.MeasureText(g, text, f, Size.Empty, fl).Width;
-            x -= tw; TextRenderer.DrawText(g, text, f, new Rectangle(x, 0, tw + 4, H), Theme.Muted, fl);
-            int d = (int)Math.Round(6 * s); x -= d + (int)(7 * s);
+            // ---- konto ----
+            RectangleF ar = AccountRect(s);
+            if (hot == -2) Theme.RoundRect(g, ar, 4 * s, Theme.NavHover, Color.Empty);
+            float av = 34 * s, ax = ar.X + 8 * s, ay = ar.Y + (ar.Height - av) / 2f;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (SolidBrush gl = new SolidBrush(Theme.Alpha(60, c))) g.FillEllipse(gl, x - d * 0.6f, (H - d) / 2f - d * 0.6f, d * 2.2f, d * 2.2f);
-            using (SolidBrush b = new SolidBrush(c)) g.FillEllipse(b, x, (H - d) / 2f, d, d);
+            using (SolidBrush b = new SolidBrush(Theme.AccentFill)) g.FillEllipse(b, ax, ay, av, av);
             g.SmoothingMode = SmoothingMode.None;
-            return x;
+            string initial = UserName.Length > 0 ? UserName.Substring(0, 1).ToUpperInvariant() : "?";
+            using (Font f = Theme.UiSemi(12f))
+                TextRenderer.DrawText(g, initial, f, Rectangle.Round(new RectangleF(ax, ay, av, av)), Theme.OnColor(Theme.AccentFill),
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+            int tx = (int)(ax + av + 10 * s), tw = (int)(ar.Right - 8 * s) - tx;
+            using (Font fn = Theme.UiSemi(10f))
+            using (Font fm = Theme.Ui(8.5f))
+            {
+                TextRenderer.DrawText(g, UserName, fn, new Rectangle(tx, (int)(ar.Y + 9 * s), tw, (int)(20 * s)), Theme.Text, one);
+                TextRenderer.DrawText(g, UserMail, fm, new Rectangle(tx, (int)(ar.Y + 29 * s), tw, (int)(18 * s)), Theme.Muted, one);
+            }
+
+            // ---- bereiche ----
+            using (Font f = Theme.Ui(10f))
+                for (int i = 0; i < Items.Length; i++)
+                {
+                    RectangleF r = ItemRect(i, s);
+                    if (i == selected) Theme.RoundRect(g, r, 4 * s, Theme.NavSelected, Color.Empty);
+                    else if (i == hot) Theme.RoundRect(g, r, 4 * s, Theme.NavHover, Color.Empty);
+                    float isz = 16 * s;
+                    int kind = i < Icons.Length ? Icons[i] : 0;
+                    Glyph.Draw(g, kind, new RectangleF(r.X + 14 * s, r.Y + (r.Height - isz) / 2f, isz, isz), Theme.Text, Math.Max(1.1f, 1.3f * s));
+                    TextRenderer.DrawText(g, Items[i], f, new Rectangle((int)(r.X + 42 * s), (int)r.Y, (int)(r.Width - 48 * s), (int)r.Height), Theme.Text, one);
+                    if (i == SplitBefore && i > 0)
+                        using (Pen p = new Pen(Theme.Line)) g.DrawLine(p, r.X + 8 * s, r.Y - SPLIT_GAP * s / 2f - 1, r.Right - 8 * s, r.Y - SPLIT_GAP * s / 2f - 1);
+                }
+            if (selected >= 0 && pillY >= 0)   // markierung am aktiven bereich
+                Theme.RoundRect(g, new RectangleF(8 * s, pillY, 3 * s, 16 * s), 1.5f * s, Theme.Accent, Color.Empty);
+
+            // ---- unten: von unten nach oben aufbauen ----
+            int lx = (int)(20 * s), rw = W - (int)(40 * s), lh = (int)(20 * s);
+            int y = H - (int)(16 * s) - lh;
+            using (Font f = Theme.Ui(8.5f))
+            using (Font fb = Theme.UiSemi(8.5f))
+            {
+                TextRenderer.DrawText(g, Credit, f, new Rectangle(lx, y, rw, lh), Theme.Faint, one);
+                y -= lh + (int)(6 * s);
+                if (Online >= 0)
+                {
+                    float d = 7 * s;
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    using (SolidBrush b = new SolidBrush(Theme.Ok)) g.FillEllipse(b, lx, y + (lh - d) / 2f, d, d);
+                    g.SmoothingMode = SmoothingMode.None;
+                    TextRenderer.DrawText(g, OnlineText, f, new Rectangle(lx + (int)(14 * s), y, rw, lh), Theme.Muted, one);
+                    y -= lh;
+                }
+                if (Ram >= 0) { Meter(g, s, lx, y, rw, lh, "RAM", Ram, f, fb); y -= lh; }
+                if (Cpu >= 0) { Meter(g, s, lx, y, rw, lh, "CPU", Cpu, f, fb); y -= lh; }
+                if (NotAdmin)
+                {
+                    y -= (int)(4 * s);
+                    TextRenderer.DrawText(g, NotAdminText, fb, new Rectangle(lx, y, rw, lh), Theme.Warn, one);
+                    y -= lh;
+                }
+                updRect = Rectangle.Empty;
+                if (UpdateText.Length > 0)
+                {
+                    y -= (int)(6 * s);
+                    using (Font fu = new Font(fb, hot == -3 ? FontStyle.Underline : FontStyle.Regular))
+                    {
+                        int uw = Math.Min(rw, TextRenderer.MeasureText(g, UpdateText, fu, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + 2);
+                        TextRenderer.DrawText(g, UpdateText, fu, new Rectangle(lx, y, rw, lh), Theme.Accent, one);
+                        updRect = new Rectangle(lx, y, uw, lh);
+                    }
+                }
+            }
         }
 
-        // kleiner messbalken mit beschriftung und prozentwert
-        static int Meter(Graphics g, int x, int H, float s, string cap, double v, Font capF, Font valF)
+        // kleine zeile: name, balken, prozent
+        static void Meter(Graphics g, float s, int x, int y, int w, int h, string cap, double v, Font f, Font fb)
         {
-            TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
-            string val = ((int)Math.Round(v)).ToString().PadLeft(2) + "%";
-            int vw = TextRenderer.MeasureText(g, "100%", valF, Size.Empty, fl).Width;
-            x -= vw; TextRenderer.DrawText(g, val, valF, new Rectangle(x, 0, vw + 2, H), v >= 85 ? Theme.AccentHi : Theme.Muted, fl | TextFormatFlags.Right);
-            int bw = (int)(44 * s), bh = Math.Max(3, (int)(5 * s));
-            x -= bw + (int)(6 * s);
-            int by = (H - bh) / 2;
-            using (SolidBrush bg = new SolidBrush(Theme.Surface2)) g.FillRectangle(bg, x, by, bw, bh);
-            using (SolidBrush fg = new SolidBrush(v >= 85 ? Theme.AccentHi : Theme.Accent)) g.FillRectangle(fg, x, by, (int)(bw * Math.Max(0, Math.Min(100, v)) / 100.0), bh);
-            int cw = TextRenderer.MeasureText(g, cap, capF, Size.Empty, fl).Width;
-            x -= cw + (int)(6 * s); TextRenderer.DrawText(g, cap, capF, new Rectangle(x, 0, cw + 4, H), Theme.Faint, fl);
-            return x;
+            TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+            int capW = (int)(34 * s), valW = (int)(40 * s);
+            bool high = v >= 85;
+            TextRenderer.DrawText(g, cap, f, new Rectangle(x, y, capW, h), Theme.Muted, fl);
+            TextRenderer.DrawText(g, ((int)Math.Round(v)) + " %", fb, new Rectangle(x + w - valW, y, valW, h), high ? Theme.Warn : Theme.Text, fl | TextFormatFlags.Right);
+            float bx = x + capW, bw = w - capW - valW - 8 * s, bh = 4 * s, by = y + (h - bh) / 2f;
+            if (bw <= 4) return;
+            Theme.RoundRect(g, new RectangleF(bx, by, bw, bh), bh / 2, Theme.Track, Color.Empty);
+            float fw = (float)(bw * Math.Max(0, Math.Min(100, v)) / 100.0);
+            if (fw >= 1) Theme.RoundRect(g, new RectangleF(bx, by, Math.Max(bh, fw), bh), bh / 2, high ? Theme.Warn : Theme.Accent, Color.Empty);
         }
     }
 
@@ -2235,7 +2019,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "6.2";
+        public const string VERSION = "6.3";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -2875,7 +2659,6 @@ namespace ToolBox
 
         [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
-        [DllImport("user32.dll")] static extern bool ReleaseCapture();
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] static extern int SetWindowTheme(IntPtr hwnd, string app, string idList);
 
         // dunkle scrollleisten (windows 10 ab 1809 / windows 11), sonst ohne wirkung
@@ -2883,14 +2666,12 @@ namespace ToolBox
         {
             c.HandleCreated += delegate { try { SetWindowTheme(c.Handle, "DarkMode_Explorer", null); } catch { } };
         }
-        [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wp, IntPtr lp);
         [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hWnd, int id, uint mods, uint vk);
         [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hWnd, int id);
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
         [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
         [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
         [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MEMSTAT m);
-        [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
         [DllImport("user32.dll", SetLastError = true)] static extern bool LockWorkStation();
         [DllImport("user32.dll", SetLastError = true)] static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
         [DllImport("user32.dll")] static extern bool CloseDesktop(IntPtr h);
@@ -2915,7 +2696,8 @@ namespace ToolBox
 
         const int HK_MOVER = 1, HK_CLICKER = 2, HK_MOUSEUNLOCK = 3;
         const uint VK_F7 = 0x76, VK_F8 = 0x77, VK_F9 = 0x78;
-        const int K_ACC = 0, K_OK = 1, K_MUTED = 2;
+        // Art einer Verlaufszeile: Aktion (Akzent), erledigt, nebensächlich, Warnung, Fehler
+        const int K_ACC = 0, K_OK = 1, K_MUTED = 2, K_WARN = 3, K_ERR = 4;
 
         static string L(string k) { return I18n.L(k); }
         static string LF(string k, params object[] a) { return string.Format(I18n.L(k), a); }
@@ -2936,17 +2718,15 @@ namespace ToolBox
 
         float k = 1f;
         Panel root;
-        HeaderPanel header;
-        FooterPanel footer;
-        TopTab[] navs;
+        SideBar side;
 
-        // Layout (logische Pixel bei 96 DPI, wird danach mit k skaliert)
-        const int UIW = 900, UIH = 740;          // fenstergröße
-        const int TITLEH = 40, TABH = 48;        // titelleiste, kanal-leiste
-        const int STATH = 28;                    // statusleiste unten
-        const int PAGEW = 770, PAGEH = 472;      // seitenfläche (inhalt 24..746)
-        const int PAGEX = (UIW - PAGEW) / 2;     // seiten mittig
-        const int PAGEY = TITLEH + TABH;
+        // Layout (logische Pixel bei 96 DPI, wird danach mit k skaliert).
+        // Links die Seitenleiste, rechts die Seite und darunter der Verlauf.
+        const int SIDEW = 208;                   // seitenleiste
+        const int PAGEW = 770, PAGEH = 500;      // seitenfläche (inhalt 24..746)
+        const int UIW = SIDEW + PAGEW, UIH = 656;
+        const int PAGEX = SIDEW, PAGEY = 0;
+        const int LOGY = PAGEH + 12;             // verlauf unter der seite
         Panel[] pages;
         int currentPage;
         RichTextBox term;
@@ -2954,7 +2734,7 @@ namespace ToolBox
         Timer anim = new Timer();
         int animTick;
         Random rnd = new Random();
-        List<KeyValuePair<string, int>> logLines = new List<KeyValuePair<string, int>>();
+        List<LogLine> logLines = new List<LogLine>();
         bool hotF8, hotF7;
 
         // Konto
@@ -2979,7 +2759,7 @@ namespace ToolBox
         int kbRemain;
         NumericUpDown kbSeconds;
         HackButton kbButton;
-        Label kbBadge, kbCountdown;
+        LedChip kbBadge; Label kbCountdown;
 
         // Maus-Sperre (zum Reinigen) – Tastatur bleibt aktiv, Entsperren per Strg+Umschalt+M
         IntPtr msHook = IntPtr.Zero;
@@ -2989,10 +2769,10 @@ namespace ToolBox
         int msRemain;
         NumericUpDown msSeconds;
         HackButton msButton;
-        Label msBadge, msCountdown;
-        Label mvBadge, mvStats1, mvStats2;
+        LedChip msBadge; Label msCountdown;
+        LedChip mvBadge; Label mvStats1, mvStats2;
         int mvCount;
-        string mvLast = "--";
+        string mvLast = "";
 
         // Auto-Clicker (OP-Auto-Clicker-Stil)
         Timer clickTimer = new Timer();
@@ -3001,7 +2781,7 @@ namespace ToolBox
         ComboBox ckButtonSel, ckType;
         RadioButton ckRepUntil, ckRepN, ckPosCur, ckPosFix;
         HackButton ckButton, ckPickBtn;
-        Label ckBadge, ckStats1, ckStats2;
+        LedChip ckBadge; Label ckStats1, ckStats2;
         int ckCount, ckRunCount;
 
         // Live-Monitor
@@ -3013,19 +2793,16 @@ namespace ToolBox
         {
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) k = g.DpiX / 96f;
             AutoScaleMode = AutoScaleMode.None;
-            Text = "TOOLBOX  //  " + CREATOR;
-            ClientSize = new Size(S(UIW), S(UIH));
+            Text = "ToolBox";
             StartPosition = FormStartPosition.CenterScreen;
-            FormBorderStyle = FormBorderStyle.None;      // eigene titelleiste
+            FormBorderStyle = FormBorderStyle.FixedSingle;   // normale Windows-Titelleiste
             MaximizeBox = false;
-            BackColor = Theme.Bg;
-            ForeColor = Theme.Text;
-            Font = Theme.F(10f);
+            ClientSize = new Size(S(UIW), S(UIH));
             DoubleBuffered = true;
 
             tip = new ToolTip();
             tip.OwnerDraw = true;
-            tip.InitialDelay = 350;
+            tip.InitialDelay = 500;
             tip.AutoPopDelay = 15000;
             tip.Popup += TipPopup;
             tip.Draw += TipDraw;
@@ -3034,9 +2811,10 @@ namespace ToolBox
             int lang, theme;
             Store.LoadPrefs(out lastEmail, out lang, out theme);
             I18n.Lang = lang == 1 ? 1 : 0;
+            Theme.SetMode(Store.Mode);
             Theme.Apply(theme);
             Fx.Enabled = Store.FxEnabled != 0;
-            ApplyIcon();
+            ApplyColors();
 
             moverTimer.Tick += MoverTick;
             clickTimer.Tick += ClickTick;
@@ -3044,7 +2822,7 @@ namespace ToolBox
             msTimer.Tick += MsTick;
             lockWatch.Interval = 200;
             lockWatch.Tick += LockWatchTick;
-            anim.Interval = 80;
+            anim.Interval = 250;
             anim.Tick += AnimTick;
 
             Telemetry.LoadId();
@@ -3060,50 +2838,37 @@ namespace ToolBox
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            ApplyWindowColors();
+            DarkTitleBar(this);
             hotF8 = RegisterHotKey(Handle, HK_MOVER, 0, VK_F8);
             hotF7 = RegisterHotKey(Handle, HK_CLICKER, 0, VK_F7);
         }
 
-        void ApplyWindowColors()
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+        // Titelleiste passend zur Darstellung: dunkel im dunklen Modus, unter Windows 11 zusätzlich
+        // in der Fensterfarbe. Ältere Windows-Versionen ignorieren das einfach.
+        internal static void DarkTitleBar(Form f)
         {
-            if (!IsHandleCreated) return;
+            if (f == null || !f.IsHandleCreated) return;
             try
             {
-                int on = 1;    DwmSetWindowAttribute(Handle, 20, ref on, 4);
-                int black = 0; DwmSetWindowAttribute(Handle, 35, ref black, 4);
-                Color a = Theme.Accent;
-                int border = a.R | (a.G << 8) | (a.B << 16);
-                DwmSetWindowAttribute(Handle, 34, ref border, 4);
+                int dark = Theme.Dark ? 1 : 0;
+                if (DwmSetWindowAttribute(f.Handle, 20, ref dark, 4) != 0) DwmSetWindowAttribute(f.Handle, 19, ref dark, 4);
+                int cap = Theme.Bg.R | (Theme.Bg.G << 8) | (Theme.Bg.B << 16);
+                DwmSetWindowAttribute(f.Handle, 35, ref cap, 4);
+                SetWindowPos(f.Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020);   // rahmen neu zeichnen
             }
             catch { }
         }
 
-        void ApplyIcon()
+        // Fensterfarben, Titelleiste und Symbol an Darstellung und Akzentfarbe anpassen
+        void ApplyColors()
         {
-            try
-            {
-                using (Bitmap bmp = new Bitmap(64, 64))
-                {
-                    using (Graphics g = Graphics.FromImage(bmp))
-                    {
-                        g.SmoothingMode = SmoothingMode.AntiAlias;
-                        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-                        g.Clear(Color.FromArgb(14, 14, 14));
-                        using (Pen p = new Pen(Theme.Accent, 5)) g.DrawRectangle(p, 3, 3, 57, 57);
-                        using (Font f = new Font("Segoe UI", 40, FontStyle.Bold, GraphicsUnit.Pixel))
-                        using (SolidBrush b = new SolidBrush(Theme.Accent))
-                        {
-                            StringFormat sf = new StringFormat(); sf.Alignment = StringAlignment.Center; sf.LineAlignment = StringAlignment.Center;
-                            g.DrawString("T", f, b, new RectangleF(0, 2, 64, 64), sf);
-                        }
-                    }
-                    IntPtr h = bmp.GetHicon();
-                    Icon = (Icon)Icon.FromHandle(h).Clone();
-                    DestroyIcon(h);
-                }
-            }
-            catch { }
+            BackColor = Theme.Bg;
+            ForeColor = Theme.Text;
+            Font = Theme.Ui(9.5f);
+            DarkTitleBar(this);
+            try { Icon = Theme.MakeIcon(Theme.AccentFill); } catch { }
         }
 
         protected override void OnShown(EventArgs e)
@@ -3130,9 +2895,10 @@ namespace ToolBox
         bool AdminVisible { get { return AdminApi.Allowed || AdminApi.Unlocked; } }
         Label adStatus;
         Label[] adBig = new Label[4], adSub = new Label[4];
-        Label[] adSessDot = new Label[9], adSessTxt = new Label[9];
+        Label[] adSessDot = new Label[9];
+        Label[,] adSess = new Label[9, 5];
         Label[] adToolName = new Label[8], adToolCnt = new Label[8];
-        Panel[] adToolBar = new Panel[8];
+        Panel[] adToolBar = new Panel[8], adToolTrack = new Panel[8];
         const int AD_BAR_W = 206;
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -3143,14 +2909,14 @@ namespace ToolBox
                 else UnlockAdmin();
                 return true;
             }
-            // strg + 1 … 9 / 0 wechselt die kategorie (die ziffern stehen an den reitern)
-            if (user != null && navs != null && (keyData & Keys.Modifiers) == Keys.Control)
+            // strg + 1 … 9 / 0 wechselt den bereich (reihenfolge wie in der seitenleiste)
+            if (user != null && side != null && (keyData & Keys.Modifiers) == Keys.Control)
             {
                 Keys kc = keyData & Keys.KeyCode;
                 int n = -1;
                 if (kc >= Keys.D1 && kc <= Keys.D9) n = kc - Keys.D1;
                 else if (kc == Keys.D0) n = 9;
-                if (n >= 0 && n < navs.Length) { ShowPage(n); return true; }
+                if (n >= 0 && n < side.Items.Length) { ShowPage(n); return true; }
             }
             return base.ProcessCmdKey(ref msg, keyData);
         }
@@ -3194,11 +2960,11 @@ namespace ToolBox
                 {
                     if (AdminApi.LastError == "wrongkey")
                     {
-                        AdminApi.Lock(); Log(L("log_ad_wrong"), K_ACC); currentPage = 0; BuildUi(); return;
+                        AdminApi.Lock(); Log(L("log_ad_wrong"), K_ERR); currentPage = 0; BuildUi(); return;
                     }
                     if (AdminApi.LastError == "notallowed" && !AdminApi.Unlocked)
                     {
-                        Log(L("log_ad_revoked"), K_ACC);
+                        Log(L("log_ad_revoked"), K_WARN);
                         if (currentPage == ADMIN_PAGE) currentPage = 0;
                         BuildUi(); return;
                     }
@@ -3218,20 +2984,20 @@ namespace ToolBox
             Cursor = Cursors.Default;
             if (r != 0)
             {
-                if (r == 1) { AdminApi.Lock(); Log(L("log_ad_wrong"), K_ACC); currentPage = 0; BuildUi(); }
-                else Log(L("ad_e_net"), K_ACC);
+                if (r == 1) { AdminApi.Lock(); Log(L("log_ad_wrong"), K_ERR); currentPage = 0; BuildUi(); }
+                else Log(L("ad_e_net"), K_ERR);
                 return;
             }
             DarkDialog d = new DarkDialog(L("acc_title"), 520, 470, k);
-            LblBox(d.Root, L("acc_intro"), 16, 50, 488, 34, Theme.D(9.5f), Theme.Muted);
+            LblBox(d.Root, L("acc_intro"), 16, 50, 488, 36, Theme.Ui(9.5f), Theme.Muted);
             Panel list = new Panel();
-            list.SetBounds(16, 92, 488, 326);
+            list.SetBounds(16, 92, 488, 322);
             list.BackColor = Theme.Bg;
             list.AutoScroll = true;
-            DarkScroll(list);
+            if (Theme.Dark) DarkScroll(list);
             d.Root.Controls.Add(list);
             List<object> rows = AdminApi.Access ?? new List<object>();
-            if (rows.Count == 0) LblBox(list, L("acc_none"), 12, 12, 440, 20, Theme.D(9.5f), Theme.Muted);
+            if (rows.Count == 0) LblBox(list, L("acc_none"), 4, 8, 440, 20, Theme.Ui(9.5f), Theme.Muted);
             int yy = 0;
             foreach (object o in rows)
             {
@@ -3244,39 +3010,36 @@ namespace ToolBox
                 bool online = MiniJson.Bool(MiniJson.Get(it, "online"));
                 bool[] allow = { MiniJson.Bool(MiniJson.Get(it, "allowed")) };
 
-                Panel row = new Panel();
-                row.SetBounds(0, yy, 466, 34);
-                row.BackColor = Theme.Surface;
+                Card row = new Card();
+                row.SetBounds(0, yy, 466, 42);
                 list.Controls.Add(row);
-                Lbl(row, online ? "\u25CF" : "\u25CB", 10, 9, Theme.FB(9f), online ? Theme.Ok : Theme.Faint);
-                Lbl(row, (inm == "" ? shortId : inm) + "   v" + ver, 30, 9, Theme.FB(9f), Theme.Text);
-                Lbl(row, online ? L("acc_online") : L("acc_offline"), 240, 9, Theme.F(8.5f), online ? Theme.Ok : Theme.Muted);
+                LblBox(row, inm == "" ? shortId : inm, 14, 12, 170, 18, Theme.UiSemi(9.5f), Theme.Text).AutoEllipsis = true;
+                Lbl(row, ver, 192, 12, Theme.Ui(9f), Theme.Muted);
+                Lbl(row, online ? L("acc_online") : L("acc_offline"), 250, 12, Theme.Ui(9f), online ? Theme.Ok : Theme.Muted);
 
-                HackButton tg = new HackButton(allow[0] ? L("on") : L("off"), allow[0]);
-                tg.Font = Theme.FB(9f);
-                tg.SetBounds(466 - 84, 3, 76, 28);
+                Toggle tg = new Toggle();
+                tg.On = allow[0];
+                tg.SetBounds(466 - 12 - 56, 7, 56, 28);
                 string theId = id;
-                HackButton btn = tg;
                 tg.Click += delegate
                 {
-                    btn.Enabled = false; Cursor = Cursors.WaitCursor;
+                    tg.Enabled = false; Cursor = Cursors.WaitCursor;
                     int rr = AdminApi.SetAllowedSync(theId, !allow[0]);
-                    Cursor = Cursors.Default; btn.Enabled = true;
+                    Cursor = Cursors.Default; tg.Enabled = true;
                     if (rr == 0)
                     {
                         allow[0] = !allow[0];
-                        btn.Text = allow[0] ? L("on") : L("off");
-                        if (allow[0]) btn.SetPrimary(); else btn.SetSecondary();
+                        tg.On = allow[0]; tg.Invalidate();
                         Log(LF(allow[0] ? "log_ad_grant" : "log_ad_revoke", theId.Substring(0, 8)), K_OK);
                     }
-                    else if (rr == 1) { AdminApi.Lock(); Log(L("log_ad_wrong"), K_ACC); Form f = btn.FindForm(); if (f != null) f.DialogResult = DialogResult.Cancel; currentPage = 0; BuildUi(); }
-                    else Log(L("ad_e_net"), K_ACC);
+                    else if (rr == 1) { AdminApi.Lock(); Log(L("log_ad_wrong"), K_ERR); Form f = tg.FindForm(); if (f != null) f.DialogResult = DialogResult.Cancel; currentPage = 0; BuildUi(); }
+                    else Log(L("ad_e_net"), K_ERR);
                 };
                 row.Controls.Add(tg);
-                yy += 38;
+                yy += 48;
             }
             HackButton close = new HackButton(L("close"), true);
-            close.SetBounds(16, 428, 488, 34);
+            close.SetBounds(520 - 16 - 120, 424, 120, 32);
             close.Click += delegate { d.DialogResult = DialogResult.OK; };
             d.Root.Controls.Add(close);
             d.AcceptButton = close;
@@ -3288,29 +3051,26 @@ namespace ToolBox
 
         Panel BuildAdminPage()
         {
-            Panel p = NewPage(L("pg_ad_h"), L("pg_ad_hint"), 9);
+            Panel p = NewPage(L("pg_ad_h"), L("pg_ad_hint"), 330);
 
             bool op = AdminApi.Key != "";   // Betreiber (mit Admin-Passwort)
-            HackButton rf = new HackButton(L("ad_refresh"), true);
-            rf.Font = Theme.FB(8.5f);
-            rf.SetBounds(746 - 120, 18, 120, 30);
+            HackButton rf = new HackButton(L("ad_refresh"), false);
+            rf.SetBounds(746 - 120, 20, 120, 30);
             rf.Click += delegate { RefreshAdmin(); };
             p.Controls.Add(rf);
             if (op)
             {
                 HackButton lockB = new HackButton(L("ad_lock"), false);
-                lockB.Font = Theme.FB(8.5f);
-                lockB.SetBounds(746 - 120 - 8 - 96, 18, 96, 30);
+                lockB.SetBounds(746 - 120 - 8 - 100, 20, 100, 30);
                 lockB.Click += delegate { LockAdmin(); };
                 p.Controls.Add(lockB);
                 HackButton mg = new HackButton(L("ad_manage"), false);
-                mg.Font = Theme.FB(8.5f);
-                mg.SetBounds(746 - 120 - 8 - 96 - 8 - 150, 18, 150, 30);
+                mg.SetBounds(746 - 120 - 8 - 100 - 8 - 150, 20, 150, 30);
                 mg.Click += delegate { ManageAccess(); };
                 p.Controls.Add(mg);
                 tip.SetToolTip(mg, L("ad_manage_tip"));
             }
-            adStatus = LblBox(p, "", 400, 56, 346, 18, Theme.F(8.5f), Theme.Muted);
+            adStatus = LblBox(p, "", 400, 58, 346, 18, Theme.Ui(8.5f), Theme.Muted);
             adStatus.TextAlign = ContentAlignment.TopRight;
 
             // Kennzahlen
@@ -3322,22 +3082,30 @@ namespace ToolBox
                 c.Title = titles[i];
                 c.SetBounds(24 + i * (kw + 10), 86, kw, 96);
                 p.Controls.Add(c);
-                adBig[i] = Lbl(c, "–", 14, 44, Theme.FB(18f), i == 0 ? Theme.Ok : Theme.Text);
-                adSub[i] = LblBox(c, "", 16, 74, kw - 24, 16, Theme.F(8f), Theme.Muted);
+                adBig[i] = Lbl(c, "–", 14, 36, Theme.UiSemi(18f), Theme.Text);
+                adSub[i] = LblBox(c, "", 16, 72, kw - 24, 16, Theme.Ui(8f), Theme.Muted);
                 adSub[i].AutoEllipsis = true;
             }
 
-            // Sitzungen
+            // Sitzungen als Tabelle: Name, Anmeldung, Dauer, Version, Tools
             Card ss = new Card();
             ss.Title = L("ad_sess");
             ss.SetBounds(24, 192, 466, 274);
             p.Controls.Add(ss);
-            Lbl(ss, L("ad_sess_head"), 30, 46, Theme.FB(8f), Theme.Faint);
+            string[] heads = { L("ad_c_name"), L("ad_c_start"), L("ad_c_dur"), L("ad_c_ver"), L("ad_c_tools") };
+            for (int c = 0; c < 5; c++)
+            {
+                LblBox(ss, heads[c], AdColX[c], 44, AdColW[c], 16, Theme.UiSemi(8f), Theme.Muted);
+            }
             for (int i = 0; i < 9; i++)
             {
-                adSessDot[i] = Lbl(ss, "", 14, 66 + i * 22, Theme.F(9f), Theme.Faint);
-                adSessTxt[i] = LblBox(ss, "", 30, 66 + i * 22, 466 - 44, 20, Theme.F(8.5f), Theme.Text);
-                adSessTxt[i].AutoEllipsis = true;
+                int y = 66 + i * 22;
+                adSessDot[i] = Lbl(ss, "", 12, y, Theme.Ui(8.5f), Theme.Faint);
+                for (int c = 0; c < 5; c++)
+                {
+                    adSess[i, c] = LblBox(ss, "", AdColX[c], y, AdColW[c], 18, Theme.Ui(8.5f), Theme.Text);
+                    adSess[i, c].AutoEllipsis = true;
+                }
             }
 
             // Tool-Ranking
@@ -3347,19 +3115,24 @@ namespace ToolBox
             p.Controls.Add(tr);
             for (int i = 0; i < 8; i++)
             {
-                int y = 50 + i * 27;
-                adToolName[i] = LblBox(tr, "", 16, y, 170, 16, Theme.F(8.5f), Theme.Text);
+                int y = 46 + i * 27;
+                adToolName[i] = LblBox(tr, "", 16, y, 170, 16, Theme.Ui(8.5f), Theme.Text);
                 adToolName[i].AutoEllipsis = true;
-                adToolCnt[i] = LblBox(tr, "", 186, y, 44, 16, Theme.FB(8.5f), Theme.Muted);
+                adToolCnt[i] = LblBox(tr, "", 186, y, 44, 16, Theme.UiSemi(8.5f), Theme.Muted);
                 adToolCnt[i].TextAlign = ContentAlignment.TopRight;
-                Panel bg = new Panel(); bg.SetBounds(16, y + 18, AD_BAR_W + 8, 4); bg.BackColor = Theme.Surface2; tr.Controls.Add(bg);
+                Panel bg = new Panel(); bg.SetBounds(16, y + 18, AD_BAR_W + 8, 4); bg.BackColor = Theme.Track; bg.Visible = false; tr.Controls.Add(bg);
+                adToolTrack[i] = bg;
                 adToolBar[i] = new Panel(); adToolBar[i].SetBounds(0, 0, 0, 4); adToolBar[i].BackColor = Theme.Accent; bg.Controls.Add(adToolBar[i]);
             }
 
-            RenderAdmin();
+            // RenderAdmin() läuft erst nach dem Skalieren (BuildUi), weil es Breiten in Geräte-Pixeln setzt
             if (AdminApi.LastUpdate < DateTime.Now.AddSeconds(-30)) RefreshAdmin();
             return p;
         }
+
+        // spalten der sitzungstabelle (x und breite, logische pixel)
+        static readonly int[] AdColX = { 28, 120, 214, 276, 334 };
+        static readonly int[] AdColW = { 86, 88, 54, 52, 116 };
 
         static string Fmt(long n) { return n.ToString("#,0", System.Globalization.CultureInfo.GetCultureInfo("de-DE")); }
 
@@ -3382,12 +3155,12 @@ namespace ToolBox
             if (adStatus == null || adStatus.IsDisposed) return;
             Dictionary<string, object> st = AdminApi.Stats, se = AdminApi.Sessions;
             if (AdminApi.LastError != "" && AdminApi.LastError != "wrongkey") adStatus.Text = L("ad_e_net");
-            else if (AdminApi.LastUpdate > DateTime.MinValue) adStatus.Text = "● live  ::  update " + AdminApi.LastUpdate.ToString("HH:mm:ss");
+            else if (AdminApi.LastUpdate > DateTime.MinValue) adStatus.Text = LF("ad_live", AdminApi.LastUpdate.ToString("HH:mm:ss"));
             else adStatus.Text = L("ad_loading");
-            adStatus.ForeColor = AdminApi.LastError != "" ? Theme.AccentHi : Theme.Ok;
+            adStatus.ForeColor = AdminApi.LastError != "" ? Theme.Danger : Theme.Muted;
             if (st == null) return;
 
-            Func<string, long> N = delegate (string k) { return MiniJson.Num(MiniJson.Get(st, k)); };
+            Func<string, long> N = delegate (string key) { return MiniJson.Num(MiniJson.Get(st, key)); };
             adBig[0].Text = Fmt(N("online"));
             adSub[0].Text = se != null ? LF("ad_s_online", Fmt(MiniJson.Num(MiniJson.Get(se, "online")))) : L("ad_s_online0");
             adBig[1].Text = Fmt(N("installs"));
@@ -3402,33 +3175,42 @@ namespace ToolBox
             for (int i = 0; i < 9; i++)
             {
                 object s = rows != null && i < rows.Count ? rows[i] : null;
+                for (int c = 0; c < 5; c++) adSess[i, c].Text = "";
                 if (s == null)
                 {
                     adSessDot[i].Text = "";
-                    adSessTxt[i].Text = i == 0 ? (se == null ? L("ad_no_sess_fn") : L("ad_no_sess")) : "";
-                    adSessTxt[i].ForeColor = Theme.Muted;
+                    if (i == 0)
+                    {
+                        adSess[0, 0].Width = S(AdColX[4] + AdColW[4] - AdColX[0]);   // hinweis über die ganze zeile
+                        adSess[0, 0].Text = se == null ? L("ad_no_sess_fn") : L("ad_no_sess");
+                        adSess[0, 0].ForeColor = Theme.Muted;
+                    }
                     continue;
                 }
+                if (i == 0) adSess[0, 0].Width = S(AdColW[0]);
                 string status = MiniJson.Str(MiniJson.Get(s, "status"));
                 DateTime start = Ts(MiniJson.Get(s, "started_at"));
                 DateTime end = Ts(MiniJson.Get(s, "ended_at"));
                 if (end == DateTime.MinValue) end = Ts(MiniJson.Get(s, "last_seen"));
                 TimeSpan dur = end - start;
-                string durTxt = dur.TotalMinutes < 1 ? "<1m" : (dur.TotalHours < 1 ? (int)dur.TotalMinutes + "m" : (int)dur.TotalHours + "h" + dur.Minutes.ToString("00"));
+                string durTxt = dur.TotalMinutes < 1 ? "< 1 min" : (dur.TotalHours < 1 ? (int)dur.TotalMinutes + " min" : (int)dur.TotalHours + ":" + dur.Minutes.ToString("00") + " h");
                 string day = start.Date == DateTime.Today ? L("ad_today") : (start.Date == DateTime.Today.AddDays(-1) ? L("ad_yesterday") : start.ToString("dd.MM."));
                 List<object> tools = MiniJson.Get(s, "tools") as List<object>;
                 string tl = "";
                 if (tools != null) foreach (object t in tools) tl += (tl == "" ? "" : ", ") + ToolTitle(MiniJson.Str(MiniJson.Get(t, "name")));
-                adSessDot[i].Text = status == "online" ? "●" : (status == "lost" ? "○" : "●");
-                adSessDot[i].ForeColor = status == "online" ? Theme.Ok : (status == "lost" ? Theme.Warn : Theme.Faint);
+                bool on = status == "online";
+                adSessDot[i].Text = on ? "●" : (status == "lost" ? "○" : "●");
+                adSessDot[i].ForeColor = on ? Theme.Ok : (status == "lost" ? Theme.Warn : Theme.Faint);
                 string snm = MiniJson.Str(MiniJson.Get(s, "name"));
-                string who = snm == "" ? MiniJson.Str(MiniJson.Get(s, "install")) : (snm.Length > 12 ? snm.Substring(0, 12) : snm);
-                adSessTxt[i].Text = who.PadRight(13) + (day + " " + start.ToString("HH:mm")).PadRight(14) +
-                    durTxt.PadLeft(5) + "  v" + MiniJson.Str(MiniJson.Get(s, "version")).PadRight(5) + (tl == "" ? "–" : tl);
-                adSessTxt[i].ForeColor = status == "online" ? Theme.Text : Theme.Muted;
+                adSess[i, 0].Text = snm == "" ? MiniJson.Str(MiniJson.Get(s, "install")) : snm;
+                adSess[i, 1].Text = day + " " + start.ToString("HH:mm");
+                adSess[i, 2].Text = durTxt;
+                adSess[i, 3].Text = MiniJson.Str(MiniJson.Get(s, "version"));
+                adSess[i, 4].Text = tl == "" ? "–" : tl;
+                for (int c = 0; c < 5; c++) adSess[i, c].ForeColor = on || c == 0 ? Theme.Text : Theme.Muted;
             }
 
-            // Tool-Ranking (30 Tage)
+            // Tool-Ranking (30 Tage) – die Platzierung ist eine echte Reihenfolge
             List<object> tr = MiniJson.Get(st, "tools") as List<object>;
             long max = 1;
             if (tr != null) foreach (object t in tr) max = Math.Max(max, MiniJson.Num(MiniJson.Get(t, "count")));
@@ -3440,7 +3222,7 @@ namespace ToolBox
                 adToolName[i].ForeColor = t != null ? Theme.Text : Theme.Muted;
                 adToolCnt[i].Text = t != null ? Fmt(c) : "";
                 adToolBar[i].Width = t != null ? Math.Max(S(2), (int)(S(AD_BAR_W + 8) * c / max)) : 0;
-                adToolBar[i].BackColor = i == 0 ? Theme.AccentHi : Theme.Accent;
+                adToolTrack[i].Visible = t != null;
             }
         }
 
@@ -3461,10 +3243,10 @@ namespace ToolBox
                     if (Updater.State == 3)
                     {
                         Log(LF("log_up_new", Updater.Latest), K_ACC);
-                        if (header != null) { header.Notice = LF("up_notice", Updater.Latest); header.Invalidate(); }
+                        if (side != null && !side.IsDisposed) { side.UpdateText = LF("up_notice", Updater.Latest); side.Invalidate(); }
                     }
                     else if (manual && Updater.State == 2) Log(LF("log_up_ok", Telemetry.VERSION), K_OK);
-                    else if (manual && Updater.State == 4) Log(L("log_up_err"), K_MUTED);
+                    else if (manual && Updater.State == 4) Log(L("log_up_err"), K_WARN);
                     RefreshUpdateCard();
                 });
             });
@@ -3475,8 +3257,8 @@ namespace ToolBox
         {
             if (upStatus == null || upStatus.IsDisposed) return;
             int st = Updater.State;
-            upStatus.Text = "v" + Telemetry.VERSION + "  ::  " + (st == 1 ? L("up_checking") : st == 2 ? L("up_ok") : st == 3 ? LF("up_new", Updater.Latest)
-                          : st == 4 ? L("up_err") : st == 5 ? LF("up_dl", 0) : L("up_idle"));
+            upStatus.Text = st == 1 ? L("up_checking") : st == 2 ? L("up_ok") : st == 3 ? LF("up_new", Updater.Latest)
+                          : st == 4 ? L("up_err") : st == 5 ? LF("up_dl", 0) : L("up_idle");
             upStatus.ForeColor = st == 2 ? Theme.Ok : (st == 3 || st == 5) ? Theme.Warn : Theme.Muted;
             upButton.Text = st == 3 ? (Updater.DownloadUrl != "" ? L("up_btn_install") : L("up_btn_open")) : L("up_btn_check");
             if (st == 3) upButton.SetPrimary(); else upButton.SetSecondary();
@@ -3501,7 +3283,7 @@ namespace ToolBox
                 {
                     if (pct == lastPct || IsDisposed) return;
                     lastPct = pct;
-                    BeginInvoke((MethodInvoker)delegate { if (upStatus != null && !upStatus.IsDisposed) upStatus.Text = "v" + Telemetry.VERSION + "  ::  " + LF("up_dl", pct); });
+                    BeginInvoke((MethodInvoker)delegate { if (upStatus != null && !upStatus.IsDisposed) upStatus.Text = LF("up_dl", pct); });
                 },
                 delegate (string file)
                 {
@@ -3516,14 +3298,14 @@ namespace ToolBox
                         else
                         {
                             Updater.State = 3;
-                            Log(LF("log_up_fail", "install"), K_ACC);
+                            Log(LF("log_up_fail", "install"), K_ERR);
                             RefreshUpdateCard();
                         }
                     });
                 },
                 delegate (string err)
                 {
-                    BeginInvoke((MethodInvoker)delegate { Log(LF("log_up_fail", err.ToLowerInvariant()), K_ACC); RefreshUpdateCard(); });
+                    BeginInvoke((MethodInvoker)delegate { Log(LF("log_up_fail", err.ToLowerInvariant()), K_ERR); RefreshUpdateCard(); });
                 });
             RefreshUpdateCard();
         }
@@ -3550,32 +3332,30 @@ namespace ToolBox
                 else if (id == HK_CLICKER) ToggleClicker();
                 else if (id == HK_MOUSEUNLOCK) UnlockMouse(false);
             }
+            else if (m.Msg == 0x001A && Theme.Mode == 0 && m.LParam != IntPtr.Zero)
+            {
+                // WM_SETTINGCHANGE: in Windows wurde hell/dunkel umgestellt -> "wie Windows" folgt sofort
+                string area = null;
+                try { area = Marshal.PtrToStringUni(m.LParam); } catch { }
+                if (area == "ImmersiveColorSet" && IsHandleCreated)
+                    BeginInvoke((MethodInvoker)delegate
+                    {
+                        if (Theme.Mode != 0 || Theme.WindowsUsesDark() == Theme.Dark) return;
+                        Theme.SetMode(0);
+                        ApplyColors();
+                        BuildUi();
+                    });
+            }
             base.WndProc(ref m);
         }
 
+        // läuft alle 250 ms: live-werte jede sekunde, statistik jede minute
         void AnimTick(object sender, EventArgs e)
         {
             animTick++;
-            if (header != null) header.Step();
-            if (animTick % 6 == 0 && header != null)
-            {
-                header.CursorOn = !header.CursorOn;
-                footer.CursorOn = header.CursorOn;
-                footer.Invalidate();
-            }
-            if (animTick % 12 == 0) UpdateMonitor();
-            if (Fx.Enabled && liveBadges.Count > 0)
-            {
-                double ph = 0.5 + 0.5 * Math.Sin(Fx.Now / 900.0 * 2 * Math.PI);
-                Color bc = Fx.Mix(Theme.AccentDim, Theme.AccentHi, ph);
-                for (int i = liveBadges.Count - 1; i >= 0; i--)
-                {
-                    if (liveBadges[i].IsDisposed) liveBadges.RemoveAt(i);
-                    else liveBadges[i].ForeColor = bc;
-                }
-            }
-            if (animTick % 750 == 0) SendHeartbeat();   // 750 x 80 ms = 60 s
-            if (animTick % 375 == 0 && AdminVisible && currentPage == ADMIN_PAGE) RefreshAdmin();   // 30 s
+            if (animTick % 4 == 0) UpdateMonitor();
+            if (animTick % 240 == 0) SendHeartbeat();   // 240 x 250 ms = 60 s
+            if (animTick % 120 == 0 && AdminVisible && currentPage == ADMIN_PAGE) RefreshAdmin();   // 30 s
         }
 
         void SendHeartbeat()
@@ -3640,27 +3420,30 @@ namespace ToolBox
             catch { return false; }
         }
 
-        // ---------------- Tooltip im Hacker-Stil ----------------
+        // ---------------- Tooltip in den Farben der Oberfläche ----------------
+        // Kacheln zeigen den echten Befehl (in Consolas), alles andere normale Schrift
+        Font TipFont(Control c) { return c is ActionTile ? Theme.Code(9f) : Theme.Ui(9f); }
+
         void TipPopup(object sender, PopupEventArgs e)
         {
-            using (Font f = Theme.F(9f))
+            using (Font f = TipFont(e.AssociatedControl))
             {
-                Size sz = TextRenderer.MeasureText(tip.GetToolTip(e.AssociatedControl), f);
-                e.ToolTipSize = new Size(sz.Width + S(24), sz.Height + S(16));
+                Size sz = TextRenderer.MeasureText(tip.GetToolTip(e.AssociatedControl), f, Size.Empty, TextFormatFlags.NoPrefix);
+                e.ToolTipSize = new Size(sz.Width + S(20), sz.Height + S(12));
             }
         }
 
         void TipDraw(object sender, DrawToolTipEventArgs e)
         {
-            e.Graphics.Clear(Theme.Surface2);
-            using (Pen p = new Pen(Theme.Accent)) e.Graphics.DrawRectangle(p, 0, 0, e.Bounds.Width - 1, e.Bounds.Height - 1);
-            using (Font f = Theme.F(9f))
+            e.Graphics.Clear(Theme.Surface);
+            using (Pen p = new Pen(Theme.LineStrong)) e.Graphics.DrawRectangle(p, 0, 0, e.Bounds.Width - 1, e.Bounds.Height - 1);
+            using (Font f = TipFont(e.AssociatedControl))
                 TextRenderer.DrawText(e.Graphics, e.ToolTipText, f,
-                    new Rectangle(S(12), S(8), e.Bounds.Width - S(16), e.Bounds.Height - S(12)), Theme.Text, TextFormatFlags.NoPadding);
+                    new Rectangle(S(10), S(6), e.Bounds.Width - S(12), e.Bounds.Height - S(8)), Theme.Text, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
         }
 
         // =================================================================
-        //  Oberfläche (komplett neu aufbauen bei Sprache/Design/Login)
+        //  Oberfläche (komplett neu aufbauen bei Sprache/Darstellung/Login)
         // =================================================================
         void BuildUi()
         {
@@ -3669,38 +3452,16 @@ namespace ToolBox
             r.BackColor = Theme.Bg;
             tip.RemoveAll();
             mCpu = null;
+            side = null;
+            term = null;
+            pages = null;
 
-            header = new HeaderPanel();
-            header.Creator = CREATOR;
-            header.Notice = Updater.State == 3 || Updater.State == 5 ? LF("up_notice", Updater.Latest) : "";
-            header.SetBounds(0, 0, UIW, TITLEH);
-            if (cpuNow >= 0) header.SetLoad(cpuNow);
-            header.MouseDown += delegate (object sn, MouseEventArgs me) { if (me.Button == MouseButtons.Left) DragWindow(); };
-            WinButton bmin = new WinButton(WinButton.Min);
-            bmin.SetBounds(UIW - 88, 0, 44, TITLEH - 1);
-            bmin.Click += delegate { WindowState = FormWindowState.Minimized; };
-            WinButton bclose = new WinButton(WinButton.Close);
-            bclose.SetBounds(UIW - 44, 0, 44, TITLEH - 1);
-            bclose.Click += delegate { Close(); };
-            header.Controls.Add(bmin); header.Controls.Add(bclose);
-            r.Controls.Add(header);
-
-            footer = new FooterPanel();
-            footer.Creator = CREATOR;
-            footer.SetBounds(0, UIH - STATH, UIW, STATH);
-            footer.Cpu = cpuNow; footer.Ram = ramNow; footer.Online = Telemetry.Online;
-            r.Controls.Add(footer);
-
-            if (user == null) { footer.Admin = -1; BuildLogin(r); }
-            else { footer.Admin = IsAdmin() ? 1 : 0; BuildMain(r); }
-
-            // feiner fensterrahmen (das fenster hat keinen windows-rahmen mehr)
-            Panel[] edge = { new Panel(), new Panel(), new Panel(), new Panel() };
-            edge[0].SetBounds(0, 0, UIW, 1); edge[1].SetBounds(0, UIH - 1, UIW, 1);
-            edge[2].SetBounds(0, 0, 1, UIH); edge[3].SetBounds(UIW - 1, 0, 1, UIH);
-            foreach (Panel ep in edge) { ep.BackColor = Theme.Border; r.Controls.Add(ep); ep.BringToFront(); }
+            if (user == null) BuildLogin(r);
+            else BuildMain(r);
 
             r.Scale(new SizeF(k, k));
+            // etwas luft unter dem letzten element, wenn eine seite bis ganz unten gescrollt ist
+            if (pages != null) foreach (Panel pg in pages) pg.AutoScrollMargin = new Size(0, S(16));
 
             SuspendLayout();
             Panel old = root;
@@ -3708,7 +3469,14 @@ namespace ToolBox
             Controls.Add(r);
             if (old != null) { Controls.Remove(old); old.Dispose(); }
             ResumeLayout();
-            if (user != null) UpdateMonitor();
+            // die sichtbare seite neu durchrechnen, sobald sie im fenster hängt -> bildlaufleiste stimmt sofort
+            if (pages != null && currentPage >= 0 && currentPage < pages.Length) pages[currentPage].PerformLayout();
+            if (term != null) foreach (LogLine l in logLines) AppendLog(l);
+            if (user != null)
+            {
+                UpdateMonitor();
+                if (adStatus != null) RenderAdmin();
+            }
         }
 
         // ---------------- Hilfen ----------------
@@ -3734,14 +3502,15 @@ namespace ToolBox
             return l;
         }
 
+        // Eingabefelder: im hellen Modus wie in Windows, im dunklen Modus mit dunkler Fläche
         NumericUpDown Num(Control parent, int x, int y, int w, int min, int max, int val)
         {
             NumericUpDown n = new NumericUpDown();
             n.SetBounds(x, y, w, 26);
             n.Minimum = min; n.Maximum = max; n.Value = Math.Max(min, Math.Min(max, val));
-            n.BackColor = Theme.Surface2; n.ForeColor = Theme.Text;
-            n.BorderStyle = BorderStyle.FixedSingle;
-            n.Font = Theme.F(10.5f);
+            n.BackColor = Theme.Field; n.ForeColor = Theme.Text;
+            n.BorderStyle = Theme.Dark ? BorderStyle.FixedSingle : BorderStyle.Fixed3D;
+            n.Font = Theme.Ui(10f);
             parent.Controls.Add(n);
             return n;
         }
@@ -3750,9 +3519,8 @@ namespace ToolBox
         {
             ComboBox c = new ComboBox();
             c.DropDownStyle = ComboBoxStyle.DropDownList;
-            c.FlatStyle = FlatStyle.Flat;
-            c.BackColor = Theme.Surface2; c.ForeColor = Theme.Text;
-            c.Font = Theme.F(10f);
+            if (Theme.Dark) { c.FlatStyle = FlatStyle.Flat; c.BackColor = Theme.Field; c.ForeColor = Theme.Text; }
+            c.Font = Theme.Ui(9.5f);
             c.SetBounds(x, y, w, 26);
             c.Items.AddRange(items);
             c.SelectedIndex = Math.Max(0, Math.Min(items.Length - 1, sel));
@@ -3764,10 +3532,10 @@ namespace ToolBox
         {
             RadioButton r = new RadioButton();
             r.Text = text; r.SetBounds(x, y, w, 24);
-            r.Font = Theme.D(10f);
+            r.UseMnemonic = false;
+            r.Font = Theme.Ui(9.5f);
             r.ForeColor = Theme.Text; r.BackColor = parent.BackColor;
-            r.FlatStyle = FlatStyle.Flat;
-            r.FlatAppearance.BorderColor = Theme.Border;
+            if (Theme.Dark) { r.FlatStyle = FlatStyle.Flat; r.FlatAppearance.BorderColor = Theme.LineStrong; }
             r.Checked = on;
             parent.Controls.Add(r);
             return r;
@@ -3777,10 +3545,10 @@ namespace ToolBox
         {
             TextBox t = new TextBox();
             t.SetBounds(x, y, w, 28);
-            t.BackColor = Theme.Surface2;
+            t.BackColor = Theme.Field;
             t.ForeColor = Theme.Text;
-            t.BorderStyle = BorderStyle.FixedSingle;
-            t.Font = Theme.F(11f);
+            t.BorderStyle = Theme.Dark ? BorderStyle.FixedSingle : BorderStyle.Fixed3D;
+            t.Font = Theme.Ui(10.5f);
             if (password) t.UseSystemPasswordChar = true;
             parent.Controls.Add(t);
             return t;
@@ -3788,83 +3556,53 @@ namespace ToolBox
 
         Label FieldLabel(Control parent, string text, int x, int y)
         {
-            return Lbl(parent, text, x, y, Theme.DB(9f), Theme.Muted);
+            return Lbl(parent, text, x, y, Theme.Ui(9f), Theme.Text);
         }
 
-        Label Badge(Control parent, int cardWidth)
+        // Status-Plakette oben rechts in einer Karte ("Aktiv" / "Aus")
+        LedChip Badge(Control parent, int cardWidth)
         {
             LedChip b = new LedChip();
-            b.SetBounds(cardWidth - 16 - 16 - 130, 12, 130, 22);
+            b.SetBounds(cardWidth - 16 - 130, 10, 130, 24);
             b.BackColor = parent.BackColor;
-            b.ForeColor = Theme.Faint;
             parent.Controls.Add(b);
             return b;
         }
 
-        readonly List<Label> liveBadges = new List<Label>();   // aktive badges pulsieren
-
-        void SetBadge(Label b, bool on)
+        void SetBadge(LedChip b, bool on, string text)
         {
-            b.Text = on ? "\u25CF " + L("active") : "\u25CB " + L("inactive");
-            b.ForeColor = on ? Theme.Accent : Theme.Faint;
-            if (on) { if (!liveBadges.Contains(b)) liveBadges.Add(b); }
-            else liveBadges.Remove(b);
+            if (b == null || b.IsDisposed) return;
+            b.On = on; b.Text = text; b.Invalidate();
         }
 
-        Panel NewPage(string heading, string hint, int icon)
+        // Seite: Überschrift und ein Satz dazu, Inhalt ab y = 86
+        Panel NewPage(string heading, string hint, int hintW = 722)
         {
             Panel p = new Panel();
             p.SetBounds(PAGEX, PAGEY, PAGEW, PAGEH);
             p.BackColor = Theme.Bg;
             p.AutoScroll = true;
-            DarkScroll(p);
-            GlyphBox gb = new GlyphBox(icon, Theme.Accent);
-            gb.SetBounds(24, 18, 30, 30);
-            p.Controls.Add(gb);
-            Lbl(p, heading, 64, 12, Theme.DL(20f), Theme.Text);
-            Lbl(p, hint, 66, 50, Theme.D(10f), Theme.Muted);
-            Panel rule = new Panel();
-            rule.SetBounds(24, 76, PAGEW - 48, 1);
-            rule.BackColor = Theme.Border;
-            p.Controls.Add(rule);
+            if (Theme.Dark) DarkScroll(p);
+            Lbl(p, heading, 21, 16, Theme.UiSemi(17f), Theme.Text);
+            LblBox(p, hint, 24, 54, hintW, 20, Theme.Ui(9.5f), Theme.Muted).AutoEllipsis = true;
             return p;
         }
 
-        // fenster an der titelleiste verschieben (randloses fenster)
-        void DragWindow()
-        {
-            try { ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); } catch { }
-        }
-
-        // taskleisten-minimieren + schatten für das randlose fenster
-        protected override CreateParams CreateParams
-        {
-            get
-            {
-                CreateParams cp = base.CreateParams;
-                cp.Style |= 0x00020000;        // WS_MINIMIZEBOX
-                cp.ClassStyle |= 0x00020000;   // CS_DROPSHADOW
-                return cp;
-            }
-        }
-
-
         int AddTiles(Panel p, Tool[] tools, int cols, int y0, int h)
         {
-            int gap = 10, totalW = 722;
+            int gap = 8, totalW = 722;
             int w = (totalW - (cols - 1) * gap) / cols;
 
-            // Kachelhöhe automatisch an die längste Beschreibung anpassen,
-            // damit kein Satz mitten im Text abgeschnitten wird.
-            int textW = w - 52 - 30;   // Breite des Beschreibungs-Bereichs (tx + Pfeil)
-            TextFormatFlags mf = TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
-            using (Font fs = Theme.D(9f))
+            // Kachelhöhe an die längste Beschreibung anpassen, damit kein Satz abgeschnitten wird
+            int textW = w - ActionTile.PadX - ActionTile.IconRoom;
+            TextFormatFlags mf = TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl;
+            using (Font fs = Theme.Ui(9f))
             {
                 foreach (Tool tool in tools)
                 {
                     // MeasureText arbeitet in Geräte-Pixeln -> Breite mit k hoch-, Höhe mit k zurückrechnen
                     Size sz = TextRenderer.MeasureText(tool.Desc, fs, new Size((int)(textW * k), 100000), mf);
-                    int need = (int)Math.Ceiling(sz.Height / k) + 40;   // 29 oben (Index/Titel) + Text + Rand/Puffer
+                    int need = ActionTile.DescY + (int)Math.Ceiling(sz.Height / k) + ActionTile.PadBottom;
                     if (need > h) h = need;
                 }
             }
@@ -3873,108 +3611,53 @@ namespace ToolBox
             for (int i = 0; i < tools.Length; i++)
             {
                 Tool tool = tools[i];
-                ActionTile t = new ActionTile((i + 1).ToString("00"), tool.Title, tool.Desc);
+                ActionTile t = new ActionTile(tool.Title, tool.Desc);
                 t.Warn = tool.Warn;
+                if (tool.Key == "lockscreen") t.Icon = Glyph.Lock;
                 t.SetBounds(24 + (i % cols) * (w + gap), y0 + (i / cols) * (h + gap), w, h);
                 t.Click += delegate { Telemetry.Track(tool.Key); tool.Run(); };
-                tip.SetToolTip(t, tool.Cmd + "\n" + L("tip_click"));
+                tip.SetToolTip(t, Regex.Replace(tool.Cmd, @"(?m)^\$ ", ""));
                 p.Controls.Add(t);
             }
             return y0 + rows * (h + gap);
         }
 
+        // ---------------- Verlauf ----------------
+        class LogLine { public DateTime At; public string Text; public int Kind; }
+
         void Log(string msg, int kind)
         {
-            logLines.Add(new KeyValuePair<string, int>(DateTime.Now.ToString("HH:mm:ss") + "  " + msg, kind));
+            LogLine l = new LogLine();
+            l.At = DateTime.Now; l.Text = msg; l.Kind = kind;
+            logLines.Add(l);
             if (logLines.Count > 200) logLines.RemoveAt(0);
-            AppendLog(logLines[logLines.Count - 1]);
-            if (footer != null) { footer.Status = msg.ToLowerInvariant(); footer.Invalidate(); }
+            AppendLog(l);
         }
 
         Color KindColor(int kind)
         {
-            return kind == K_OK ? Theme.Ok : (kind == K_MUTED ? Theme.Muted : Theme.Accent);
+            switch (kind)
+            {
+                case K_MUTED: return Theme.Muted;
+                case K_WARN: return Theme.Warn;
+                case K_ERR: return Theme.Danger;
+                default: return Theme.Text;   // K_OK und K_ACC: farbig nur, was etwas bedeutet
+            }
         }
 
-        void AppendLog(KeyValuePair<string, int> line) { AppendLog(line, true); }
-
-        // ---------------- Terminal: neue Zeilen werden "getippt" ----------------
-        readonly Queue<KeyValuePair<string, int>> typeQ = new Queue<KeyValuePair<string, int>>();
-        string typeMsg;
-        int typePos;
-        Color typeColor;
-        Func<bool> typeJob;
-
-        void AppendLog(KeyValuePair<string, int> line, bool animate)
+        void AppendLog(LogLine l)
         {
             if (term == null || term.IsDisposed) return;
-            if (!animate || !Fx.Enabled)
-            {
-                FlushTyping();
-                WriteLogStart(line);
-                WriteLogText(line.Key.Substring(10), KindColor(line.Value));
-                ScrollLog();
-                return;
-            }
-            typeQ.Enqueue(line);
-            if (typeJob == null) typeJob = TypeStep;
-            Fx.Run(typeJob);
-        }
-
-        void WriteLogStart(KeyValuePair<string, int> line)
-        {
             term.SelectionStart = term.TextLength;
             term.SelectionLength = 0;
             term.SelectionColor = Theme.Faint;
-            term.AppendText((term.TextLength > 0 ? "\n" : "") + line.Key.Substring(0, 10));
-        }
-
-        void WriteLogText(string txt, Color c)
-        {
+            term.AppendText((term.TextLength > 0 ? "\n" : "") + l.At.ToString("HH:mm") + "   ");
             term.SelectionStart = term.TextLength;
             term.SelectionLength = 0;
-            term.SelectionColor = c;
-            term.AppendText(txt);
-        }
-
-        void ScrollLog()
-        {
+            term.SelectionColor = KindColor(l.Kind);
+            term.AppendText(l.Text);
             term.SelectionStart = term.TextLength;
             term.ScrollToCaret();
-        }
-
-        // angefangene und wartende zeilen sofort komplett ausgeben
-        void FlushTyping()
-        {
-            if (term == null || term.IsDisposed) { typeQ.Clear(); typeMsg = null; return; }
-            if (typeMsg != null) { WriteLogText(typeMsg.Substring(typePos), typeColor); typeMsg = null; }
-            while (typeQ.Count > 0)
-            {
-                KeyValuePair<string, int> l = typeQ.Dequeue();
-                WriteLogStart(l);
-                WriteLogText(l.Key.Substring(10), KindColor(l.Value));
-            }
-            ScrollLog();
-        }
-
-        bool TypeStep()
-        {
-            if (term == null || term.IsDisposed) { typeQ.Clear(); typeMsg = null; return false; }
-            if (typeMsg == null)
-            {
-                if (typeQ.Count == 0) return false;
-                KeyValuePair<string, int> l = typeQ.Dequeue();
-                WriteLogStart(l);
-                typeMsg = l.Key.Substring(10); typePos = 0; typeColor = KindColor(l.Value);
-            }
-            // bei vielen wartenden zeilen schneller tippen, damit nichts hinterherhinkt
-            int n = typeQ.Count > 10 ? typeMsg.Length : (typeQ.Count > 3 ? 6 : 3);
-            n = Math.Min(n, typeMsg.Length - typePos);
-            WriteLogText(typeMsg.Substring(typePos, n), typeColor);
-            typePos += n;
-            ScrollLog();
-            if (typePos >= typeMsg.Length) typeMsg = null;
-            return typeMsg != null || typeQ.Count > 0;
         }
 
         // =================================================================
@@ -3986,104 +3669,128 @@ namespace ToolBox
         void BuildLogin(Panel r)
         {
             AcceptButton = null;
-            footer.User = "guest";
-            footer.Status = L("not_signed_in");
 
-            int cw = 440;
-            int ch = authMode == 0 ? 400 : (authMode == 1 ? 516 : 480);
+            // Sprache oben rechts: ein Link auf die jeweils andere Sprache
+            HackButton lg = new HackButton(I18n.Lang == 0 ? "English" : "Deutsch", false);
+            lg.SetLink();
+            lg.TextAlign = ContentAlignment.MiddleRight;
+            lg.SetBounds(UIW - 24 - 120, 14, 120, 26);
+            lg.Click += delegate { SetLanguage(I18n.Lang == 0 ? 1 : 0); };
+            r.Controls.Add(lg);
+
+            const int P = 28, cw = 420, fw = cw - 2 * P, step = 58;
+            int ch = authMode == 0 ? 394 : (authMode == 1 ? 510 : 482);
+            int top = (UIH - (60 + ch)) / 2;
+
+            // Werkzeugkasten-Zeichen und Schriftzug über der Karte
+            Panel brand = new Panel();
+            brand.SetBounds((UIW - 300) / 2, top, 300, 40);
+            brand.BackColor = Theme.Bg;
+            brand.Paint += delegate (object s, PaintEventArgs e)
+            {
+                Graphics g = e.Graphics;
+                float m = 32 * k;
+                using (Font f = Theme.Brand(20f))
+                {
+                    Size ts = TextRenderer.MeasureText(g, "ToolBox", f, Size.Empty, TextFormatFlags.NoPadding);
+                    float total = m + 12 * k + ts.Width;
+                    float x0 = (brand.Width - total) / 2f;
+                    Theme.DrawMark(g, x0, (brand.Height - m) / 2f, m, Theme.AccentFill, Theme.OnColor(Theme.AccentFill));
+                    TextRenderer.DrawText(g, "ToolBox", f, new Point((int)(x0 + m + 12 * k), (brand.Height - ts.Height) / 2), Theme.Text, TextFormatFlags.NoPadding);
+                }
+            };
+            r.Controls.Add(brand);
+
             Card c = new Card();
-            c.Title = authMode == 0 ? L("login_title") : (authMode == 1 ? L("reg_title") : L("forgot_title"));
-            c.SetBounds((UIW - cw) / 2, TITLEH + (UIH - STATH - TITLEH - ch) / 2, cw, ch);
+            c.SetBounds((UIW - cw) / 2, top + 60, cw, ch);
             r.Controls.Add(c);
 
-            // Sprachumschalter
-            HackButton de = new HackButton("DE", I18n.Lang == 0);
-            de.Font = Theme.FB(8.5f);
-            de.SetBounds(cw - 16 - 92, 9, 44, 24);
-            de.Click += delegate { SetLanguage(0); };
-            c.Controls.Add(de);
-            HackButton en = new HackButton("EN", I18n.Lang == 1);
-            en.Font = Theme.FB(8.5f);
-            en.SetBounds(cw - 16 - 44, 9, 44, 24);
-            en.Click += delegate { SetLanguage(1); };
-            c.Controls.Add(en);
+            Lbl(c, authMode == 0 ? L("login_title") : (authMode == 1 ? L("reg_title") : L("forgot_title")), P - 2, 22, Theme.UiSemi(15f), Theme.Text);
+            LblBox(c, authMode == 0 ? L("login_sub") : (authMode == 1 ? L("reg_sub") : L("forgot_sub")), P, 58, fw, 20, Theme.Ui(9.5f), Theme.Muted).AutoEllipsis = true;
 
-            Lbl(c, authMode == 0 ? L("login_sub") : (authMode == 1 ? L("reg_sub") : L("forgot_sub")), 16, 54, Theme.D(10f), Theme.Muted);
-
-            int fw = cw - 32;
-            FieldLabel(c, L("f_email"), 16, 92);
-            TextBox tbEmail = Input(c, 16, 112, fw, false);
+            int y = 96;
+            FieldLabel(c, L("f_email"), P, y);
+            TextBox tbEmail = Input(c, P, y + 19, fw, false);
             tbEmail.Text = lastEmail;
+            y += step;
 
             TextBox tbCode = null, tbPw, tbPw2 = null, tbName = null;
-            int y;
             if (authMode == 2)
             {
-                FieldLabel(c, L("f_code"), 16, 152);
-                tbCode = Input(c, 16, 172, fw, false);
+                FieldLabel(c, L("f_code"), P, y);
+                tbCode = Input(c, P, y + 19, fw, false);
                 tbCode.CharacterCasing = CharacterCasing.Upper;
-                FieldLabel(c, L("f_newpw"), 16, 212);
-                tbPw = Input(c, 16, 232, fw, true);
-                FieldLabel(c, L("f_pw2"), 16, 272);
-                tbPw2 = Input(c, 16, 292, fw, true);
-                y = 332;
+                y += step;
+                FieldLabel(c, L("f_newpw"), P, y);
+                tbPw = Input(c, P, y + 19, fw, true);
+                y += step;
+                FieldLabel(c, L("f_pw2"), P, y);
+                tbPw2 = Input(c, P, y + 19, fw, true);
+                y += step;
             }
             else if (authMode == 1)
             {
-                FieldLabel(c, L("f_name"), 16, 152);
-                tbName = Input(c, 16, 172, fw, false);
-                FieldLabel(c, L("f_pw"), 16, 212);
-                tbPw = Input(c, 16, 232, fw, true);
-                FieldLabel(c, L("f_pw2"), 16, 272);
-                tbPw2 = Input(c, 16, 292, fw, true);
-                y = 332;
+                FieldLabel(c, L("f_name"), P, y);
+                tbName = Input(c, P, y + 19, fw, false);
+                y += step;
+                FieldLabel(c, L("f_pw"), P, y);
+                tbPw = Input(c, P, y + 19, fw, true);
+                y += step;
+                FieldLabel(c, L("f_pw2"), P, y);
+                tbPw2 = Input(c, P, y + 19, fw, true);
+                y += step;
             }
             else
             {
-                FieldLabel(c, L("f_pw"), 16, 152);
-                tbPw = Input(c, 16, 172, fw, true);
-                y = 212;
+                FieldLabel(c, L("f_pw"), P, y);
+                tbPw = Input(c, P, y + 19, fw, true);
+                y += step;
             }
+            y -= 4;   // unter dem letzten feld etwas weniger abstand
 
             HackCheck remember = null;
             if (authMode != 2)
             {
                 remember = new HackCheck(L("remember"));
-                remember.SetBounds(16, y + 4, 200, 24);   // endet vor "passwort vergessen?" (rechts, 200 breit)
+                remember.SetBounds(P, y, 190, 24);   // endet vor "passwort vergessen?" (rechts, 170 breit)
                 c.Controls.Add(remember);
                 if (authMode == 0)
                 {
                     HackButton fg = new HackButton(L("forgot_link"), false);
                     fg.SetLink();
                     fg.TextAlign = ContentAlignment.MiddleRight;
-                    fg.SetBounds(cw - 16 - 200, y + 3, 200, 26);
+                    fg.SetBounds(cw - P - 170, y - 1, 170, 26);
                     fg.Click += delegate { authMode = 2; authInfo = ""; lastEmail = tbEmail.Text.Trim(); BuildUi(); };
                     c.Controls.Add(fg);
                 }
-                y += 34;
+                y += 28;
             }
 
-            Label err = LblBox(c, authInfo, 16, y, fw, 20, Theme.D(9.5f), authInfo.Length > 0 ? Theme.Ok : Theme.AccentHi);
+            Label err = LblBox(c, authInfo, P, y, fw, 20, Theme.Ui(9f), authInfo.Length > 0 ? Theme.Ok : Theme.Danger);
+            err.AutoEllipsis = true;
             authInfo = "";
 
             HackButton go = new HackButton(authMode == 0 ? L("btn_login") : (authMode == 1 ? L("btn_reg") : L("btn_reset")), true);
-            go.Font = Theme.FB(11f);
-            go.SetBounds(16, y + 26, fw, 44);
+            go.Font = Theme.UiSemi(10f);
+            go.SetBounds(P, y + 24, fw, 36);
             c.Controls.Add(go);
             AcceptButton = go;
 
             HackButton sw = new HackButton(authMode == 0 ? L("to_reg") : (authMode == 1 ? L("to_login") : L("back_login")), false);
             sw.SetLink();
-            sw.SetBounds(16, y + 78, fw, 26);
+            sw.SetBounds(P, y + 68, fw, 26);
             sw.Click += delegate { authMode = authMode == 0 ? 1 : 0; authInfo = ""; lastEmail = tbEmail.Text.Trim(); BuildUi(); };
             c.Controls.Add(sw);
 
-            Label note = LblBox(c, L("local_note"), 16, y + 116, fw, 20, Theme.D(8.5f), Theme.Faint);
-            note.TextAlign = ContentAlignment.MiddleCenter;
+            Label note = LblBox(c, L("local_note"), P, y + 102, fw, 34, Theme.Ui(8.5f), Theme.Faint);
+            note.TextAlign = ContentAlignment.TopCenter;
+
+            Label credit = LblBox(r, LF("credit", Telemetry.VERSION, CREATOR), 0, UIH - 30, UIW, 18, Theme.Ui(8.5f), Theme.Faint);
+            credit.TextAlign = ContentAlignment.MiddleCenter;
 
             go.Click += delegate
             {
-                err.ForeColor = Theme.AccentHi;
+                err.ForeColor = Theme.Danger;
                 string email = tbEmail.Text.Trim().ToLowerInvariant();
                 string pw = tbPw.Text;
                 if (!Regex.IsMatch(email, @"^[^@\s\t]+@[^@\s\t]+\.[^@\s\t]{2,}$")) { err.Text = L("e_email"); return; }
@@ -4163,19 +3870,17 @@ namespace ToolBox
             Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
             if (remember == true) { Store.IssueRemember(a); SaveAccountsQuiet(); }
             else if (remember == false && !string.IsNullOrEmpty(a.RememberHash)) { Store.ClearRemember(a); SaveAccountsQuiet(); }
-            ApplyWindowColors();
-            ApplyIcon();
+            ApplyColors();
             currentPage = 0;
             logLines.Clear();
-            Log(LF("log_init", Telemetry.VERSION), K_OK);
-            Log(IsAdmin() ? L("log_admin_ok") : L("log_admin_no"), IsAdmin() ? K_OK : K_ACC);
-            Log(hotF8 ? LF("log_hk_ok", "F8", L("mv_title").ToLowerInvariant()) : LF("log_hk_fail", "F8"), hotF8 ? K_MUTED : K_ACC);
-            Log(hotF7 ? LF("log_hk_ok", "F7", L("ck_title").ToLowerInvariant()) : LF("log_hk_fail", "F7"), hotF7 ? K_MUTED : K_ACC);
+            Log(LF("log_init", Telemetry.VERSION), K_MUTED);
+            if (!IsAdmin()) Log(L("log_admin_no"), K_WARN);
+            Log(hotF7 ? L("log_hk_ck") : LF("log_hk_fail", "F7"), hotF7 ? K_MUTED : K_WARN);
+            Log(hotF8 ? L("log_hk_mv") : LF("log_hk_fail", "F8"), hotF8 ? K_MUTED : K_WARN);
             Log(LF(isNew ? "log_register" : "log_login", a.Email), K_OK);
-            if (remember == null) Log(L("log_auto"), K_OK);
-            if (string.IsNullOrEmpty(a.RecHash)) Log(L("log_no_code"), K_ACC);
+            if (remember == null) Log(L("log_auto"), K_MUTED);
+            if (string.IsNullOrEmpty(a.RecHash)) Log(L("log_no_code"), K_WARN);
             EnsureSession();
-            fxEntrance = true;
             BuildUi();
         }
 
@@ -4199,23 +3904,22 @@ namespace ToolBox
         void ShowRecoveryCode(string code)
         {
             DarkDialog d = new DarkDialog(L("rc_title"), 460, 300, k);
-            LblBox(d.Root, L("rc_text"), 16, 52, 428, 54, Theme.D(9.5f), Theme.Muted);
-            Panel box = new Panel();
-            box.BackColor = Theme.Surface2;
+            LblBox(d.Root, L("rc_text"), 16, 52, 428, 54, Theme.Ui(9.5f), Theme.Text);
+            Card box = new Card();
             box.SetBounds(16, 112, 428, 64);
             d.Root.Controls.Add(box);
-            Label lc = LblBox(box, code, 0, 0, 428, 64, Theme.FB(18f), Theme.Accent);
+            Label lc = LblBox(box, code, 8, 8, 412, 48, Theme.Code(18f, true), Theme.Text);
             lc.TextAlign = ContentAlignment.MiddleCenter;
 
             HackButton cp = new HackButton(L("rc_copy"), false);
-            cp.SetBounds(16, 192, 206, 40);
+            cp.SetBounds(16, 192, 206, 34);
             cp.Click += delegate { try { Clipboard.SetText(code); cp.Text = L("rc_copied"); } catch { } };
             d.Root.Controls.Add(cp);
             HackButton ok = new HackButton(L("rc_ok"), true);
-            ok.SetBounds(238, 192, 206, 40);
+            ok.SetBounds(238, 192, 206, 34);
             ok.Click += delegate { d.DialogResult = DialogResult.OK; };
             d.Root.Controls.Add(ok);
-            LblBox(d.Root, L("rc_hint"), 16, 244, 428, 40, Theme.D(8.5f), Theme.Faint);
+            LblBox(d.Root, L("rc_hint"), 16, 240, 428, 44, Theme.Ui(8.5f), Theme.Muted);
 
             d.AcceptButton = ok;
             d.Finish();
@@ -4227,25 +3931,25 @@ namespace ToolBox
         string[] Prompt(string title, string intro, string[] labels, string okText, Func<string[], string> validate, bool mask = true)
         {
             int n = labels.Length;
-            int h = 96 + n * 60 + 84;
+            int h = 96 + n * 58 + 78;
             DarkDialog d = new DarkDialog(title, 420, h, k);
-            LblBox(d.Root, intro, 16, 52, 388, 36, Theme.D(9.5f), Theme.Muted);
+            LblBox(d.Root, intro, 16, 52, 388, 36, Theme.Ui(9.5f), Theme.Muted);
             TextBox[] tbs = new TextBox[n];
             int y = 96;
             for (int i = 0; i < n; i++)
             {
                 FieldLabel(d.Root, labels[i], 16, y);
-                tbs[i] = Input(d.Root, 16, y + 20, 388, mask);
-                y += 60;
+                tbs[i] = Input(d.Root, 16, y + 19, 388, mask);
+                y += 58;
             }
-            Label err = LblBox(d.Root, "", 16, y, 388, 20, Theme.D(9.5f), Theme.AccentHi);
+            Label err = LblBox(d.Root, "", 16, y - 2, 388, 20, Theme.Ui(9f), Theme.Danger);
 
             HackButton cancel = new HackButton(L("cancel"), false);
-            cancel.SetBounds(16, y + 28, 186, 40);
+            cancel.SetBounds(16, y + 24, 186, 34);
             cancel.Click += delegate { d.DialogResult = DialogResult.Cancel; };
             d.Root.Controls.Add(cancel);
             HackButton ok = new HackButton(okText, true);
-            ok.SetBounds(218, y + 28, 186, 40);
+            ok.SetBounds(218, y + 24, 186, 34);
             d.Root.Controls.Add(ok);
 
             string[] result = null;
@@ -4324,9 +4028,19 @@ namespace ToolBox
             Theme.Apply(theme);
             if (user != null) { user.Theme = theme; SaveAccountsQuiet(); }
             Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
-            ApplyWindowColors();
-            ApplyIcon();
-            Log(LF("log_theme", L("th" + theme).ToLowerInvariant()), K_ACC);
+            ApplyColors();
+            Log(LF("log_theme", L("th" + theme)), K_OK);
+            BuildUi();
+        }
+
+        // Darstellung: 0 = wie Windows, 1 = hell, 2 = dunkel (gilt für diesen PC)
+        void SetMode(int mode)
+        {
+            Store.Mode = mode;
+            Theme.SetMode(mode);
+            Store.SavePrefs(lastEmail, I18n.Lang, Theme.Current);
+            ApplyColors();
+            Log(LF("log_mode", L("mode" + mode)), K_OK);
             BuildUi();
         }
 
@@ -4341,185 +4055,93 @@ namespace ToolBox
         void BuildMain(Panel r)
         {
             AcceptButton = null;
-            footer.User = string.IsNullOrEmpty(user.Name) ? user.Email.Split('@')[0] : user.Name;
-            footer.Status = logLines.Count > 0 ? logLines[logLines.Count - 1].Key.Substring(10).ToLowerInvariant() : L("ready");
-
             List<Panel> pl = new List<Panel> { BuildToolsPage(), BuildSecurityPage(), BuildNetworkPage(), BuildSystemPage(), BuildOptimizePage(), BuildKeyboardPage(), BuildFilesPage(), BuildPrivacyPage(), BuildSettingsPage() };
             adStatus = null;
             if (AdminVisible) pl.Add(BuildAdminPage());
             pages = pl.ToArray();
             if (currentPage >= pages.Length) currentPage = 0;
             foreach (Panel p in pages) r.Controls.Add(p);
-            BuildTabs(r);
+            BuildSide(r);
             BuildTerminal(r);
             ShowPage(currentPage, false);
-            if (fxEntrance)
-            {
-                // nach dem login: reiter leuchten nacheinander auf, seite baut sich auf
-                for (int i = 0; i < navs.Length; i++) navs[i].PlayAppear(i * 45);
-                PlayEntrance(pages[currentPage], 260);
-                fxEntrance = false;
-            }
         }
 
-        // Kategorie-Leiste oben: Reiter über die volle Breite verteilt
-        void BuildTabs(Panel r)
+        // Seitenleiste links: Konto, Bereiche, unten Live-Werte und Hinweise
+        void BuildSide(Panel r)
         {
-            Panel bar = new Panel();
-            bar.SetBounds(0, TITLEH, UIW, TABH);
-            bar.BackColor = Theme.Side;
-
+            side = new SideBar();
+            side.Dpi = k;
+            side.SetBounds(0, 0, SIDEW, UIH);
             List<string> nm = new List<string> { L("nav_tools"), L("nav_sec"), L("nav_net"), L("nav_sys"), L("nav_opt"), L("nav_kbd"), L("nav_files"), L("nav_priv"), L("nav_set") };
-            if (AdminVisible) nm.Add(L("nav_admin"));
-            string[] names = nm.ToArray();
-            int n = names.Length;
-
-            // Textbreite jedes Reiters messen (Geräte-Pixel -> logische Pixel)
-            // und den Rest der Leiste gleichmäßig als Innenabstand verteilen.
-            int[] tw = new int[n];
-            int sum = 0;
-            using (Font fc = Theme.DB(9f))
-                for (int i = 0; i < n; i++)
-                {
-                    tw[i] = Math.Max(48, (int)Math.Ceiling(TextRenderer.MeasureText(names[i], fc, Size.Empty,
-                                TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width / k) + 12);
-                    sum += tw[i];
-                }
-            const int margin = 8;
-            int extra = Math.Max(0, (UIW - 2 * margin) - sum);
-
-            navs = new TopTab[n];
-            int x = margin;
-            for (int i = 0; i < n; i++)
+            List<int> ic = new List<int> { Glyph.Tools, Glyph.Shield, Glyph.Net, Glyph.Chip, Glyph.Gauge, Glyph.Keys, Glyph.File, Glyph.Eye, Glyph.Gear };
+            if (AdminVisible) { nm.Add(L("nav_admin")); ic.Add(Glyph.Key); }
+            side.Items = nm.ToArray();
+            side.Icons = ic.ToArray();
+            side.SplitBefore = 8;
+            side.UserName = string.IsNullOrEmpty(user.Name) ? user.Email.Split('@')[0] : user.Name;
+            side.UserMail = user.Email;
+            side.NotAdmin = !IsAdmin();
+            side.NotAdminText = L("no_admin");
+            side.Credit = LF("credit", Telemetry.VERSION, CREATOR);
+            side.UpdateText = Updater.State == 3 || Updater.State == 5 ? LF("up_notice", Updater.Latest) : "";
+            side.Cpu = cpuNow; side.Ram = ramNow; side.Online = Telemetry.Online;
+            side.OnlineText = Telemetry.Online >= 0 ? LF("online_n", Telemetry.Online) : "";
+            side.ItemClick += delegate (int i) { ShowPage(i); };
+            side.AccountClick += delegate { ShowPage(8); };
+            side.UpdateClick += delegate { ShowPage(8); };
+            side.HotChanged += delegate (int h)
             {
-                int idx = i;
-                int w = tw[i] + extra / n + (i < extra % n ? 1 : 0);
-                if (i == n - 1) w = Math.Max(tw[i], UIW - margin - x);   // letzter reiter schließt bündig ab
-                TopTab t = new TopTab(((i + 1) % 10).ToString(), names[i]);   // ziffer = strg-kürzel
-                t.Kind = i;
-                t.SetBounds(x, 0, w, TABH);
-                if (idx == ADMIN_PAGE)
-                {
-                    t.Click += delegate { ShowPage(ADMIN_PAGE); };
-                    tip.SetToolTip(t, L("ad_nav_tip"));
-                }
-                else t.Click += delegate { ShowPage(idx); };
-                bar.Controls.Add(t);
-                navs[i] = t;
-                x += w;
-            }
-
-            TopTab.All = navs;
-
-            Panel line = new Panel();
-            line.SetBounds(0, TABH - 1, UIW, 1);
-            line.BackColor = Theme.Border;
-            bar.Controls.Add(line);
-
-            r.Controls.Add(bar);
+                // tooltip mit tastenkürzel (strg+1 … strg+0) für den bereich unter der maus
+                string t = h >= 0 ? LF("nav_key", (h + 1) % 10) + (h == ADMIN_PAGE ? "\n" + L("ad_nav_tip") : "")
+                         : h == -2 ? L("acc_tip") : h == -3 ? L("up_tip") : "";
+                tip.Hide(side);
+                tip.SetToolTip(side, t);
+            };
+            r.Controls.Add(side);
         }
 
         void ShowPage(int index) { ShowPage(index, true); }
 
         void ShowPage(int index, bool animate)
         {
-            bool changed = index != currentPage;
+            if (pages == null || index < 0 || index >= pages.Length) return;
             currentPage = index;
-            for (int i = 0; i < navs.Length; i++) navs[i].Active = i == index;
-            TopTab.SlideTo(index, animate && changed);
             for (int i = 0; i < pages.Length; i++) pages[i].Visible = i == index;
-            if (animate && changed && index < pages.Length) PlayEntrance(pages[index], 0);
+            if (side != null) side.Select(index, animate);
         }
 
-        // ---------------- Seiten-Animation: ein Raster-Scan von oben nach unten ----------------
-        bool fxEntrance;          // true direkt nach dem Login -> "Boot"-Ablauf
-
-        void PlayEntrance(Panel page, int baseDelay)
-        {
-            if (!Fx.Enabled || page == null) return;
-            // die verzögerung hängt nur von der höhe ab: alles in einer zeile startet gleichzeitig,
-            // so wirkt es wie eine einzige abtastlinie, die über die seite läuft
-            int span = Math.Max(1, page.DisplayRectangle.Height);
-            foreach (Control c in page.Controls)
-            {
-                int delay = baseDelay + (int)(Math.Max(0, c.Top) * 360.0 / span);
-                ActionTile at = c as ActionTile;
-                if (at != null) { at.PlayAppear(delay); continue; }
-                Card cd = c as Card;
-                if (cd != null) cd.PlayAppear(delay);
-            }
-        }
-
+        // Verlauf unter der Seite: Uhrzeit und was passiert ist
         void BuildTerminal(Panel r)
         {
             Card c = new Card();
             c.Title = L("term_title");
-            int ty = PAGEY + PAGEH + 6;
-            c.SetBounds(PAGEX + 24, ty, PAGEW - 48, UIH - STATH - 6 - ty);
-
-            // rechts in der titelzeile: rechnername und hotkeys (user, admin und live-werte stehen unten)
-            InfoStrip info = new InfoStrip();
-            info.BackColor = c.BackColor;
-            info.SetBounds(150, 12, c.Width - 150 - 30, 20);
-            info.Add("host", Theme.Faint, 0);
-            info.Add(Environment.MachineName, Theme.Muted, 6);
-            info.Add("::", Theme.Faint, 12);
-            info.Add("F7", Theme.Muted, 12);
-            info.Add(L("ck_title").ToLowerInvariant(), Theme.Faint, 5);
-            info.Add("F8", Theme.Muted, 14);
-            info.Add(L("mv_title").ToLowerInvariant(), Theme.Faint, 5);
-            c.Controls.Add(info);
+            c.SetBounds(PAGEX + 24, LOGY, PAGEW - 48, UIH - 16 - LOGY);
 
             term = new RichTextBox();
-            term.SetBounds(16, 46, c.Width - 32, c.Height - 46 - 6);
+            term.SetBounds(16, 38, c.Width - 32, c.Height - 38 - 10);
             term.BackColor = Theme.Surface;
             term.ForeColor = Theme.Text;
             term.BorderStyle = BorderStyle.None;
             term.ReadOnly = true;
-            term.Font = Theme.F(9f);
-            term.ScrollBars = RichTextBoxScrollBars.None;   // mit dem Mausrad scrollbar, ohne helle Leiste
+            term.DetectUrls = false;
+            term.Font = Theme.Ui(9f);
+            term.ScrollBars = RichTextBoxScrollBars.None;   // mit dem Mausrad scrollbar
             term.TabStop = false;
             c.Controls.Add(term);
-            typeQ.Clear(); typeMsg = null;
-            foreach (KeyValuePair<string, int> line in logLines) AppendLog(line, fxEntrance);   // nach login: start-meldungen tippen
+            // die zeilen kommen erst in BuildUi dazu, wenn das feld im fenster hängt und seine echte breite hat
 
             r.Controls.Add(c);
         }
 
         // =================================================================
-        //  01  Externe Tools
+        //  Externe Tools: Auto-Clicker und Mausbeweger
         // =================================================================
         Panel BuildToolsPage()
         {
-            Panel p = NewPage(L("pg_tools_h"), L("pg_tools_hint"), 0);
-            int cw = 353, ch = 350, top = 90;
+            Panel p = NewPage(L("pg_tools_h"), L("pg_tools_hint"));
+            const int top = 86, fw = 722, colL = 16, colR = 376, colW = 330;
 
-            Card mv = new Card();
-            mv.Title = L("mv_title");
-            mv.SetBounds(24, top + 322 + 16, cw, ch);   // unter dem auto-clicker
-            p.Controls.Add(mv);
-
-            mvBadge = Badge(mv, cw);
-            LblBox(mv, L("mv_desc"), 16, 50, cw - 32, 52, Theme.D(9.5f), Theme.Muted);
-
-            int mvSel = mvMode != null ? mvMode.SelectedIndex : 0;
-            int mvVal = mvInterval != null ? (int)mvInterval.Value : 15;
-            FieldLabel(mv, L("mv_interval"), 16, 106);
-            mvInterval = Num(mv, 16, 126, cw - 32, 1, 3600, mvVal);
-
-            FieldLabel(mv, L("mv_mode"), 16, 164);
-            mvMode = Combo(mv, 16, 184, cw - 32, mvSel, L("mv_mode0"), L("mv_mode1"));
-
-            mvButton = new HackButton("", true);
-            mvButton.SetBounds(16, 230, cw - 32, 44);
-            mvButton.Click += delegate { ToggleMover(); };
-            mv.Controls.Add(mvButton);
-
-            mvStats1 = Lbl(mv, "", 16, 292, Theme.F(9f), Theme.Muted);
-            mvStats2 = Lbl(mv, "", 16, 314, Theme.F(9f), Theme.Muted);
-            UpdateMoverUi();
-
-            // vorhandene auswahl merken (bei sprach-/themenwechsel)
+            // vorhandene auswahl merken (bei sprach-/darstellungswechsel)
             int ckB = ckButtonSel != null ? ckButtonSel.SelectedIndex : 0;
             int ckT = ckType != null ? ckType.SelectedIndex : 0;
             int vH = ckH != null ? (int)ckH.Value : 0;
@@ -4532,48 +4154,46 @@ namespace ToolBox
             int vPx = ckPosX != null ? (int)ckPosX.Value : 0;
             int vPy = ckPosY != null ? (int)ckPosY.Value : 0;
 
-            int fw = 722;                 // volle breite, oben
+            // ---- Auto-Clicker ----
             Card ck = new Card();
             ck.Title = L("ck_title");
-            ck.SetBounds(24, top, fw, 322);
+            ck.SetBounds(24, top, fw, 324);
             p.Controls.Add(ck);
 
             ckBadge = Badge(ck, fw);
-            LblBox(ck, L("ck_desc"), 16, 46, fw - 150, 34, Theme.D(9.5f), Theme.Muted);
+            LblBox(ck, L("ck_desc"), 16, 40, 560, 36, Theme.Ui(9.5f), Theme.Muted);
 
-            int colL = 16, colR = 380, colW = 326;
-
-            // ---- links oben: KLICK-INTERVALL (std/min/sek/ms) ----
+            // links oben: klick-intervall (std/min/sek/ms)
             FieldLabel(ck, L("ck_interval"), colL, 84);
             int fwi = (colW - 3 * 8) / 4;     // vier felder
             ckH  = Num(ck, colL + 0 * (fwi + 8), 104, fwi, 0, 23, vH);
             ckM  = Num(ck, colL + 1 * (fwi + 8), 104, fwi, 0, 59, vM);
             ckS  = Num(ck, colL + 2 * (fwi + 8), 104, fwi, 0, 59, vS);
             ckMs = Num(ck, colL + 3 * (fwi + 8), 104, fwi, 0, 999, vMs);
-            Lbl(ck, L("ck_u_h"),  colL + 0 * (fwi + 8) + 4, 132, Theme.D(8.5f), Theme.Faint);
-            Lbl(ck, L("ck_u_m"),  colL + 1 * (fwi + 8) + 4, 132, Theme.D(8.5f), Theme.Faint);
-            Lbl(ck, L("ck_u_s"),  colL + 2 * (fwi + 8) + 4, 132, Theme.D(8.5f), Theme.Faint);
-            Lbl(ck, L("ck_u_ms"), colL + 3 * (fwi + 8) + 4, 132, Theme.D(8.5f), Theme.Faint);
+            Lbl(ck, L("ck_u_h"),  colL + 0 * (fwi + 8) + 2, 132, Theme.Ui(8.5f), Theme.Muted);
+            Lbl(ck, L("ck_u_m"),  colL + 1 * (fwi + 8) + 2, 132, Theme.Ui(8.5f), Theme.Muted);
+            Lbl(ck, L("ck_u_s"),  colL + 2 * (fwi + 8) + 2, 132, Theme.Ui(8.5f), Theme.Muted);
+            Lbl(ck, L("ck_u_ms"), colL + 3 * (fwi + 8) + 2, 132, Theme.Ui(8.5f), Theme.Muted);
 
-            // ---- links unten: MAUSTASTE + KLICK-TYP ----
+            // links unten: maustaste + klick-art
             int half = (colW - 12) / 2;
             FieldLabel(ck, L("ck_button"), colL, 160);
             ckButtonSel = Combo(ck, colL, 180, half, ckB, L("ck_left"), L("ck_middle"), L("ck_right"));
             FieldLabel(ck, L("ck_type"), colL + half + 12, 160);
             ckType = Combo(ck, colL + half + 12, 180, half, ckT, L("ck_single"), L("ck_double"));
 
-            // ---- rechts oben: WIEDERHOLUNG (eigenes panel = eigene radio-gruppe) ----
+            // rechts oben: wiederholung (eigenes panel = eigene radio-gruppe)
             FieldLabel(ck, L("ck_rep"), colR, 84);
             Panel repPanel = new Panel();
             repPanel.SetBounds(colR, 102, colW, 54);
             repPanel.BackColor = Theme.Surface;
             ck.Controls.Add(repPanel);
             ckRepN = Radio(repPanel, "", 0, 2, 22, repN);
-            ckRepCount = Num(repPanel, 26, 3, 80, 1, 1000000, vRep);
-            Lbl(repPanel, L("ck_rep_n"), 112, 5, Theme.D(10f), Theme.Text);
+            ckRepCount = Num(repPanel, 26, 2, 80, 1, 1000000, vRep);
+            Lbl(repPanel, L("ck_rep_n"), 112, 5, Theme.Ui(9.5f), Theme.Text);
             ckRepUntil = Radio(repPanel, L("ck_rep_until"), 0, 30, colW - 10, !repN);
 
-            // ---- rechts unten: ZIEL-POSITION (eigenes panel = eigene radio-gruppe) ----
+            // rechts unten: ziel-position (eigenes panel = eigene radio-gruppe)
             FieldLabel(ck, L("ck_pos"), colR, 160);
             Panel posPanel = new Panel();
             posPanel.SetBounds(colR, 178, colW, 86);
@@ -4582,14 +4202,13 @@ namespace ToolBox
             ckPosCur = Radio(posPanel, L("ck_pos_cur"), 0, 2, colW - 10, !posFix);
             ckPosFix = Radio(posPanel, L("ck_pos_fix"), 0, 28, 130, posFix);
             ckPickBtn = new HackButton(L("ck_pick"), false);
-            ckPickBtn.Font = Theme.F(8.5f);
-            ckPickBtn.SetBounds(134, 27, 110, 26);
+            ckPickBtn.SetBounds(134, 27, 120, 26);
             ckPickBtn.Click += delegate { PickClickPoint(); };
             posPanel.Controls.Add(ckPickBtn);
-            ckPosX = Num(posPanel, 0, 56, 90, 0, 32000, vPx);
-            Lbl(posPanel, "X", 92, 59, Theme.F(8.5f), Theme.Faint);
-            ckPosY = Num(posPanel, 108, 56, 90, 0, 32000, vPy);
-            Lbl(posPanel, "Y", 200, 59, Theme.F(8.5f), Theme.Faint);
+            ckPosX = Num(posPanel, 0, 58, 90, 0, 32000, vPx);
+            Lbl(posPanel, "X", 94, 61, Theme.Ui(9f), Theme.Muted);
+            ckPosY = Num(posPanel, 112, 58, 90, 0, 32000, vPy);
+            Lbl(posPanel, "Y", 206, 61, Theme.Ui(9f), Theme.Muted);
 
             ckType.SelectedIndexChanged += delegate { UpdateClickerUi(); };
             ckH.ValueChanged += delegate { UpdateClickerUi(); };
@@ -4597,15 +4216,38 @@ namespace ToolBox
             ckS.ValueChanged += delegate { UpdateClickerUi(); };
             ckMs.ValueChanged += delegate { UpdateClickerUi(); };
 
-            // ---- start/stopp + statistik ----
+            // start/stopp + zähler
             ckButton = new HackButton("", true);
-            ckButton.SetBounds(colL, 272, colW, 38);
+            ckButton.SetBounds(colL, 274, 200, 34);
             ckButton.Click += delegate { ToggleClicker(); };
             ck.Controls.Add(ckButton);
-
-            ckStats1 = Lbl(ck, "", colR, 272, Theme.F(9f), Theme.Muted);
-            ckStats2 = Lbl(ck, "", colR, 292, Theme.F(9f), Theme.Muted);
+            ckStats1 = Lbl(ck, "", colR, 274, Theme.Ui(9.5f), Theme.Text);
+            ckStats2 = Lbl(ck, "", colR, 293, Theme.Ui(9f), Theme.Muted);
             UpdateClickerUi();
+
+            // ---- Mausbeweger ----
+            int mvSel = mvMode != null ? mvMode.SelectedIndex : 0;
+            int mvVal = mvInterval != null ? (int)mvInterval.Value : 15;
+            Card mv = new Card();
+            mv.Title = L("mv_title");
+            mv.SetBounds(24, top + 324 + 16, fw, 196);
+            p.Controls.Add(mv);
+
+            mvBadge = Badge(mv, fw);
+            LblBox(mv, L("mv_desc"), 16, 40, 560, 36, Theme.Ui(9.5f), Theme.Muted);
+
+            FieldLabel(mv, L("mv_interval"), colL, 84);
+            mvInterval = Num(mv, colL, 104, 150, 1, 3600, mvVal);
+            FieldLabel(mv, L("mv_mode"), colR, 84);
+            mvMode = Combo(mv, colR, 104, colW, mvSel, L("mv_mode0"), L("mv_mode1"));
+
+            mvButton = new HackButton("", true);
+            mvButton.SetBounds(colL, 146, 200, 34);
+            mvButton.Click += delegate { ToggleMover(); };
+            mv.Controls.Add(mvButton);
+            mvStats1 = Lbl(mv, "", colR, 146, Theme.Ui(9.5f), Theme.Text);
+            mvStats2 = Lbl(mv, "", colR, 165, Theme.Ui(9f), Theme.Muted);
+            UpdateMoverUi();
 
             return p;
         }
@@ -4625,7 +4267,7 @@ namespace ToolBox
             Label hint = new Label();
             hint.Text = L("ck_pick_hint");
             hint.AutoSize = true;
-            hint.Font = Theme.FB(12f);
+            hint.Font = Theme.UiSemi(12f);
             hint.ForeColor = Color.White;
             hint.BackColor = Color.FromArgb(40, 40, 40);
             hint.Location = new Point(40, 40);
@@ -4663,7 +4305,7 @@ namespace ToolBox
             if (kbLocked) return;
             if (kbProc == null) kbProc = KbHookProc;   // einmalig, als Feld gehalten
             kbHook = SetWindowsHookEx(WH_KEYBOARD_LL, kbProc, GetModuleHandle(null), 0);
-            if (kbHook == IntPtr.Zero) { Log(L("log_kbd_fail"), K_ACC); return; }
+            if (kbHook == IntPtr.Zero) { Log(L("log_kbd_fail"), K_ERR); return; }
             kbLocked = true;
             kbWatch = StartLockWatch();
             kbRemain = kbSeconds != null ? (int)kbSeconds.Value : 60;
@@ -4734,13 +4376,9 @@ namespace ToolBox
         void UpdateKeyboardUi()
         {
             if (kbButton == null || kbButton.IsDisposed) return;
-            kbButton.Text = kbLocked ? L("kbd_unlock") : "\u25B6  " + L("kbd_lock");
+            kbButton.Text = kbLocked ? L("kbd_unlock") : L("kbd_lock");
             if (kbLocked) kbButton.SetRunning(); else kbButton.SetPrimary();
-            if (kbBadge != null && !kbBadge.IsDisposed)
-            {
-                kbBadge.Text = kbLocked ? L("kbd_locked") : L("kbd_ready");
-                kbBadge.ForeColor = kbLocked ? Theme.Accent : Theme.Ok;
-            }
+            SetBadge(kbBadge, kbLocked, kbLocked ? L("kbd_locked") : L("kbd_ready"));
             if (kbCountdown != null && !kbCountdown.IsDisposed)
                 kbCountdown.Text = kbLocked ? LF("kbd_remain", kbRemain) : "";
             if (kbSeconds != null && !kbSeconds.IsDisposed) kbSeconds.Enabled = !kbLocked;
@@ -4748,48 +4386,48 @@ namespace ToolBox
 
         Panel BuildKeyboardPage()
         {
-            Panel p = NewPage(L("pg_kbd_h"), L("pg_kbd_hint"), 5);
-            int cw = 353;
+            Panel p = NewPage(L("pg_kbd_h"), L("pg_kbd_hint"));
+            const int cw = 353, ch = 300;
 
             Card c = new Card();
             c.Title = L("kbd_title");
-            c.SetBounds(24, 90, cw, 310);
+            c.SetBounds(24, 86, cw, ch);
             p.Controls.Add(c);
             kbBadge = Badge(c, cw);
-            LblBox(c, L("kbd_desc"), 16, 50, cw - 32, 54, Theme.D(9.5f), Theme.Muted);
-            FieldLabel(c, L("kbd_seconds"), 16, 112);
+            LblBox(c, L("kbd_desc"), 16, 40, cw - 32, 52, Theme.Ui(9.5f), Theme.Muted);
+            FieldLabel(c, L("kbd_seconds"), 16, 100);
             int secVal = kbSeconds != null ? (int)kbSeconds.Value : 60;
-            kbSeconds = Num(c, 16, 132, cw - 32, 5, 600, secVal);
+            kbSeconds = Num(c, 16, 120, 120, 5, 600, secVal);
             kbButton = new HackButton("", true);
-            kbButton.SetBounds(16, 186, cw - 32, 44);
+            kbButton.SetBounds(16, 164, cw - 32, 36);
             kbButton.Click += delegate { ToggleKeyboard(); };
             c.Controls.Add(kbButton);
-            kbCountdown = Lbl(c, "", 16, 244, Theme.FB(11f), Theme.Accent);
-            LblBox(c, L("kbd_safe"), 16, 274, cw - 32, 30, Theme.D(8.5f), Theme.Faint);
+            kbCountdown = Lbl(c, "", 16, 210, Theme.UiSemi(11f), Theme.Accent);
+            LblBox(c, L("kbd_safe"), 16, 242, cw - 32, 46, Theme.Ui(8.5f), Theme.Muted);
             UpdateKeyboardUi();
 
             Card mc = new Card();
             mc.Title = L("ms_title");
-            mc.SetBounds(24 + cw + 16, 90, cw, 310);
+            mc.SetBounds(24 + cw + 16, 86, cw, ch);
             p.Controls.Add(mc);
             msBadge = Badge(mc, cw);
-            LblBox(mc, L("ms_desc"), 16, 50, cw - 32, 54, Theme.D(9.5f), Theme.Muted);
-            FieldLabel(mc, L("kbd_seconds"), 16, 112);
+            LblBox(mc, L("ms_desc"), 16, 40, cw - 32, 52, Theme.Ui(9.5f), Theme.Muted);
+            FieldLabel(mc, L("kbd_seconds"), 16, 100);
             int msVal = msSeconds != null ? (int)msSeconds.Value : 60;
-            msSeconds = Num(mc, 16, 132, cw - 32, 5, 600, msVal);
+            msSeconds = Num(mc, 16, 120, 120, 5, 600, msVal);
             msButton = new HackButton("", true);
-            msButton.SetBounds(16, 186, cw - 32, 44);
+            msButton.SetBounds(16, 164, cw - 32, 36);
             msButton.Click += delegate { ToggleMouse(); };
             mc.Controls.Add(msButton);
-            msCountdown = Lbl(mc, "", 16, 244, Theme.FB(11f), Theme.Accent);
-            LblBox(mc, L("ms_safe"), 16, 274, cw - 32, 30, Theme.D(8.5f), Theme.Faint);
+            msCountdown = Lbl(mc, "", 16, 210, Theme.UiSemi(11f), Theme.Accent);
+            LblBox(mc, L("ms_safe"), 16, 242, cw - 32, 46, Theme.Ui(8.5f), Theme.Muted);
             UpdateMouseUi();
 
             Card info = new Card();
             info.Title = L("kbd_info_t");
-            info.SetBounds(24, 414, 722, 196);
+            info.SetBounds(24, 86 + ch + 16, 722, 190);
             p.Controls.Add(info);
-            LblBox(info, L("kbd_info"), 16, 46, 690, 140, Theme.D(9.5f), Theme.Muted);   // platz für alle zeilen
+            LblBox(info, L("kbd_info"), 16, 40, 690, 140, Theme.Ui(9.5f), Theme.Muted);   // platz für alle zeilen
             return p;
         }
 
@@ -4805,7 +4443,7 @@ namespace ToolBox
             if (msLocked) return;
             if (msProc == null) msProc = MsHookProc;
             msHook = SetWindowsHookEx(WH_MOUSE_LL, msProc, GetModuleHandle(null), 0);
-            if (msHook == IntPtr.Zero) { Log(L("log_ms_fail"), K_ACC); return; }
+            if (msHook == IntPtr.Zero) { Log(L("log_ms_fail"), K_ERR); return; }
             msHotReg = RegisterHotKey(Handle, HK_MOUSEUNLOCK, 0x0002 | 0x0004, 0x4D);   // Strg+Umschalt+M
             msLocked = true;
             msWatch = StartLockWatch();
@@ -4827,9 +4465,9 @@ namespace ToolBox
         void UpdateMouseUi()
         {
             if (msButton == null || msButton.IsDisposed) return;
-            msButton.Text = msLocked ? L("ms_unlock") : "\u25B6  " + L("ms_lock");
+            msButton.Text = msLocked ? L("ms_unlock") : L("ms_lock");
             if (msLocked) msButton.SetRunning(); else msButton.SetPrimary();
-            if (msBadge != null && !msBadge.IsDisposed) { msBadge.Text = msLocked ? L("kbd_locked") : L("kbd_ready"); msBadge.ForeColor = msLocked ? Theme.Accent : Theme.Ok; }
+            SetBadge(msBadge, msLocked, msLocked ? L("kbd_locked") : L("kbd_ready"));
             if (msCountdown != null && !msCountdown.IsDisposed) msCountdown.Text = msLocked ? LF("ms_remain", msRemain) : "";
             if (msSeconds != null && !msSeconds.IsDisposed) msSeconds.Enabled = !msLocked;
         }
@@ -4838,7 +4476,7 @@ namespace ToolBox
         void LockScreen()
         {
             try { if (!LockWorkStation()) throw new System.ComponentModel.Win32Exception(); Log(L("log_lockscreen"), K_ACC); }
-            catch (Exception ex) { Log(LF("log_error", L("t_lockscreen"), ex.Message), K_ACC); }
+            catch (Exception ex) { Log(LF("log_error", L("t_lockscreen"), ex.Message), K_ERR); }
         }
 
         // ---- Datei-Werkzeuge ----
@@ -5007,12 +4645,18 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
         {
             if (mvButton == null || mvButton.IsDisposed) return;
             bool on = moverTimer.Enabled;
-            mvButton.Text = on ? L("stop") + "   [F8]" : "\u25B6  " + L("start") + "   [F8]";
+            mvButton.Text = on ? L("stop") + " (F8)" : L("start") + " (F8)";
             if (on) mvButton.SetRunning(); else mvButton.SetPrimary();
-            SetBadge(mvBadge, on);
+            SetBadge(mvBadge, on, on ? L("active") : L("inactive"));
             mvInterval.Enabled = !on;
-            mvStats1.Text = L("mv_moves") + mvCount;
-            mvStats2.Text = L("mv_lastpos") + mvLast;
+            UpdateMoverStats();
+        }
+
+        void UpdateMoverStats()
+        {
+            if (mvStats1 == null || mvStats1.IsDisposed) return;
+            mvStats1.Text = LF("mv_moves", mvCount);
+            mvStats2.Text = mvLast == "" ? L("mv_nopos") : LF("mv_lastpos", mvLast);
         }
 
         void MoverTick(object sender, EventArgs e)
@@ -5035,12 +4679,8 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
             // (unsichtbare) Mausbewegung senden, damit Bildschirmschoner und "abwesend" nicht anspringen
             mouse_event(0x0001, 0, 0, 0, UIntPtr.Zero);   // MOUSEEVENTF_MOVE, 0/0
             mvCount++;
-            mvLast = "X=" + x + "  Y=" + y + "  @ " + DateTime.Now.ToString("HH:mm:ss");
-            if (mvStats1 != null && !mvStats1.IsDisposed)
-            {
-                mvStats1.Text = L("mv_moves") + mvCount;
-                mvStats2.Text = L("mv_lastpos") + mvLast;
-            }
+            mvLast = x + ", " + y;
+            UpdateMoverStats();
         }
 
         int ClickIntervalMs()
@@ -5072,14 +4712,14 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
         {
             if (ckButton == null || ckButton.IsDisposed) return;
             bool on = clickTimer.Enabled;
-            ckButton.Text = on ? L("stop") + "   [F7]" : "\u25B6  " + L("start") + "   [F7]";
+            ckButton.Text = on ? L("stop") + " (F7)" : L("start") + " (F7)";
             if (on) ckButton.SetRunning(); else ckButton.SetPrimary();
-            SetBadge(ckBadge, on);
+            SetBadge(ckBadge, on, on ? L("active") : L("inactive"));
             Control[] fields = { ckH, ckM, ckS, ckMs, ckButtonSel, ckType, ckRepN, ckRepUntil, ckRepCount, ckPosCur, ckPosFix, ckPosX, ckPosY, ckPickBtn };
             foreach (Control f in fields) if (f != null) f.Enabled = !on;
-            ckStats1.Text = L("ck_clicks") + ckCount;
+            ckStats1.Text = LF("ck_clicks", ckCount);
             double cps = 1000.0 / ClickIntervalMs() * (ckType.SelectedIndex == 1 ? 2 : 1);
-            ckStats2.Text = L("ck_rate") + cps.ToString(cps < 10 ? "0.0" : "0") + L("ck_per_s");
+            ckStats2.Text = LF("ck_rate", cps.ToString(cps < 10 ? "0.0" : "0"));
         }
 
         void ClickTick(object sender, EventArgs e)
@@ -5102,7 +4742,7 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
             }
             ckCount += times;
             ckRunCount++;
-            if (ckStats1 != null && !ckStats1.IsDisposed) ckStats1.Text = L("ck_clicks") + ckCount;
+            if (ckStats1 != null && !ckStats1.IsDisposed) ckStats1.Text = LF("ck_clicks", ckCount);
 
             // "N-mal wiederholen" -> nach erreichter anzahl stoppen
             if (ckRepN != null && ckRepN.Checked && ckRunCount >= (int)ckRepCount.Value)
@@ -5118,7 +4758,7 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
         // =================================================================
         Panel BuildSecurityPage()
         {
-            Panel p = NewPage(L("pg_sec_h"), L("pg_sec_hint"), 1);
+            Panel p = NewPage(L("pg_sec_h"), L("pg_sec_hint"));
 
             Tool[] tools = {
                 new Tool("winget", "$ winget upgrade --all", false,           delegate { RunInWindow(L("t_winget"), PsWinget()); }),
@@ -5136,19 +4776,22 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
             };
             int y = AddTiles(p, tools, 2, 86, 64);
 
-            HackButton all = new HackButton(L("all_btn"), true);
-            all.Font = Theme.FB(10.5f);
-            all.SetBounds(24, y + 2, 722, 44);
-            all.Click += delegate
+            // Komplett-Check: mehrere Schritte nacheinander in einem Fenster
+            Card all = new Card();
+            all.Title = L("all_title");
+            all.SetBounds(24, y + 8, 722, 84);
+            p.Controls.Add(all);
+            LblBox(all, L("all_desc"), 16, 38, 480, 36, Theme.Ui(9f), Theme.Muted);
+            HackButton go = new HackButton(L("all_btn"), true);
+            go.SetBounds(722 - 16 - 200, 25, 200, 34);
+            go.Click += delegate
             {
                 if (!ConfirmTempDelete()) return;
                 Telemetry.Track("full_check");
                 string nl = "Write-Host ''\n";
                 RunInWindow(L("all_title"), PsWinget() + nl + PsScan(1) + nl + PsDism() + nl + PsSfc() + nl + PsTemp());
             };
-            p.Controls.Add(all);
-            Label d = LblBox(p, L("all_desc"), 24, y + 52, 722, 18, Theme.D(9f), Theme.Faint);
-            d.TextAlign = ContentAlignment.MiddleCenter;
+            all.Controls.Add(go);
             return p;
         }
 
@@ -5157,7 +4800,7 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
         // =================================================================
         Panel BuildNetworkPage()
         {
-            Panel p = NewPage(L("pg_net_h"), L("pg_net_hint"), 2);
+            Panel p = NewPage(L("pg_net_h"), L("pg_net_hint"));
 
             Tool[] tools = {
                 new Tool("devices", "$ Ping.SendPingAsync (/24)\n$ Get-NetNeighbor + Dns.GetHostEntry", false, delegate { RunInWindow(L("t_devices"), PsDevices()); }),
@@ -5185,21 +4828,28 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
         // =================================================================
         Panel BuildSystemPage()
         {
-            Panel p = NewPage(L("pg_sys_h"), L("pg_sys_hint"), 3);
+            Panel p = NewPage(L("pg_sys_h"), L("pg_sys_hint"));
 
             Card mon = new Card();
             mon.Title = L("monitor");
             mon.SetBounds(24, 86, 722, 116);
             p.Controls.Add(mon);
 
-            mCpu = new MeterBar();  mCpu.Caption = "CPU";   mCpu.SetBounds(16, 50, 430, 18);  mon.Controls.Add(mCpu);
-            mRam = new MeterBar();  mRam.Caption = "RAM";   mRam.SetBounds(16, 70, 430, 18);  mon.Controls.Add(mRam);
-            mDisk = new MeterBar(); mDisk.Caption = "C:\\"; mDisk.SetBounds(16, 90, 430, 18); mon.Controls.Add(mDisk);
+            mCpu = new MeterBar();  mCpu.Caption = "CPU";   mCpu.SetBounds(14, 42, 432, 20);  mon.Controls.Add(mCpu);
+            mRam = new MeterBar();  mRam.Caption = "RAM";   mRam.SetBounds(14, 64, 432, 20);  mon.Controls.Add(mRam);
+            mDisk = new MeterBar(); mDisk.Caption = "C:";   mDisk.SetBounds(14, 86, 432, 20); mon.Controls.Add(mDisk);
 
-            Panel vsep = new Panel(); vsep.BackColor = Theme.Border; vsep.SetBounds(462, 52, 1, 54); mon.Controls.Add(vsep);
-            LblBox(mon, "os  : " + OsName(), 476, 50, 232, 18, Theme.F(8.5f), Theme.Muted).AutoEllipsis = true;
-            LblBox(mon, "cpu : " + CpuName(), 476, 70, 232, 18, Theme.F(8.5f), Theme.Muted).AutoEllipsis = true;
-            lUptime = LblBox(mon, "up  : --", 476, 90, 232, 18, Theme.F(8.5f), Theme.Muted);
+            // rechts: was für ein PC das ist
+            string[] keys = { L("mon_os"), L("mon_cpu"), L("mon_up") };
+            string[] vals = { OsName(), CpuName(), "–" };
+            for (int i = 0; i < 3; i++)
+            {
+                LblBox(mon, keys[i], 476, 43 + i * 22, 80, 18, Theme.Ui(9f), Theme.Muted).AutoEllipsis = true;
+                Label v = LblBox(mon, vals[i], 558, 43 + i * 22, 150, 18, Theme.Ui(9f), Theme.Text);
+                v.AutoEllipsis = true;
+                if (i < 2) tip.SetToolTip(v, vals[i]);
+                if (i == 2) lUptime = v;
+            }
 
             Tool[] tools = {
                 new Tool("sysinfo", "$ systeminfo", false,                delegate { RunInWindow(L("t_sysinfo"), PsSysinfo()); }),
@@ -5218,7 +4868,7 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
                 new Tool("winkey", "$ OA3xOriginalProductKey", false, delegate { RunInWindow(L("t_winkey"), PsWinKey()); }),
                 new Tool("envvars", "$ Get-ChildItem Env:", false, delegate { RunInWindow(L("t_envvars"), PsEnvVars()); }),
             };
-            AddTiles(p, tools, 3, 212, 64);
+            AddTiles(p, tools, 3, 218, 64);
             return p;
         }
 
@@ -5246,8 +4896,12 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
             }
             catch { }
 
-            if (header != null && cpuNow >= 0) header.SetLoad(cpuNow);
-            if (footer != null) { footer.Cpu = cpuNow; footer.Ram = ramNow; footer.Online = Telemetry.Online; footer.Invalidate(); }
+            if (side != null && !side.IsDisposed)
+            {
+                side.Cpu = cpuNow; side.Ram = ramNow; side.Online = Telemetry.Online;
+                side.OnlineText = Telemetry.Online >= 0 ? LF("online_n", Telemetry.Online) : "";
+                side.Invalidate();
+            }
 
             if (mCpu == null || mCpu.IsDisposed) return;
             try
@@ -5265,7 +4919,7 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
                 }
 
                 TimeSpan up = TimeSpan.FromMilliseconds(GetTickCount64());
-                lUptime.Text = string.Format("up  : {0}d {1:00}:{2:00}:{3:00}", up.Days, up.Hours, up.Minutes, up.Seconds);
+                lUptime.Text = up.Days > 0 ? LF("mon_up_d", up.Days, up.Hours) : LF("mon_up_h", up.Hours, up.Minutes);
             }
             catch { }
         }
@@ -5301,7 +4955,7 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
         // =================================================================
         Panel BuildOptimizePage()
         {
-            Panel p = NewPage(L("pg_opt_h"), L("pg_opt_hint"), 4);
+            Panel p = NewPage(L("pg_opt_h"), L("pg_opt_hint"));
 
             Tool[] tools = {
                 new Tool("winutil",  "$ irm https://christitus.com/win | iex", true, delegate
@@ -5325,10 +4979,9 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
 
             Card info = new Card();
             info.Title = L("opt_info_t");
-            info.Corners = false;
-            info.SetBounds(24, y + 2, 722, 82);
+            info.SetBounds(24, y + 8, 722, 84);
             p.Controls.Add(info);
-            LblBox(info, L("opt_info"), 16, 44, 690, 34, Theme.D(9.5f), Theme.Muted);
+            LblBox(info, L("opt_info"), 16, 40, 690, 36, Theme.Ui(9f), Theme.Muted);
             return p;
         }
 
@@ -5391,133 +5044,141 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
         // =================================================================
         Panel BuildSettingsPage()
         {
-            Panel p = NewPage(L("pg_set_h"), L("pg_set_hint"), 8);
-            int cw = 353;
+            Panel p = NewPage(L("pg_set_h"), L("pg_set_hint"));
+            const int cw = 353, xl = 24, xr = 24 + cw + 16;
+            int half = (cw - 32 - 12) / 2;
 
-            // Konto
+            // ---- Konto ----
             Card acc = new Card();
             acc.Title = L("acc");
-            acc.SetBounds(24, 86, cw, 240);
+            acc.SetBounds(xl, 86, cw, 284);
             p.Controls.Add(acc);
-            int half = (cw - 32 - 12) / 2;
             bool rem = Store.IsRemembered(user), hasCode = !string.IsNullOrEmpty(user.RecHash);
             bool hasName = !string.IsNullOrEmpty(user.Name);
-            // werte immer rechts NEBEN die beschriftung setzen – sonst verdeckt "name     :" den anfang des werts
-            Label kName = Lbl(acc, L("acc_name"), 16, 52, Theme.F(9.5f), Theme.Muted);
-            int vx = Math.Max(92, kName.Right);
-            LblBox(acc, hasName ? user.Name : L("name_none"), vx, 52, cw - 94 - vx, 20, Theme.FB(9.5f), hasName ? Theme.Text : Theme.Warn).AutoEllipsis = true;
-            HackButton chn = new HackButton(L("name_edit"), !hasName);
-            chn.Font = Theme.FB(8f);
-            chn.SetBounds(cw - 16 - 56, 50, 56, 22);
+            LblBox(acc, hasName ? user.Name : L("name_none"), 16, 40, cw - 32 - 100, 22, Theme.UiSemi(11f), hasName ? Theme.Text : Theme.Muted).AutoEllipsis = true;
+            HackButton chn = new HackButton(hasName ? L("name_edit") : L("name_set"), false);
+            chn.SetLink();
+            chn.TextAlign = ContentAlignment.MiddleRight;
+            chn.SetBounds(cw - 16 - 100, 40, 100, 24);
             chn.Click += delegate { ChangeName(); };
             acc.Controls.Add(chn);
-            LblBox(acc, L("acc_email") + user.Email, 16, 76, cw - 32, 20, Theme.F(9.5f), Theme.Text).AutoEllipsis = true;
-            Lbl(acc, L("acc_created") + new DateTime(user.Created).ToString("dd.MM.yyyy  HH:mm"), 16, 98, Theme.F(9.5f), Theme.Muted);
-            Label kRem = Lbl(acc, L("acc_remember"), 16, 120, Theme.F(9.5f), Theme.Muted);
-            Label vRem = Lbl(acc, rem ? L("on") : L("off"), Math.Max(92, kRem.Right), 120, Theme.FB(9.5f), rem ? Theme.Ok : Theme.Muted);
-            Label kCode = Lbl(acc, L("acc_code"), Math.Max(180, vRem.Right + 16), 120, Theme.F(9.5f), Theme.Muted);
-            Lbl(acc, hasCode ? L("code_yes") : L("code_no"), kCode.Right, 120, Theme.FB(9.5f), hasCode ? Theme.Ok : Theme.Warn);
+            LblBox(acc, user.Email, 16, 66, cw - 32, 20, Theme.Ui(9.5f), Theme.Muted).AutoEllipsis = true;
+
+            string[] rk = { L("acc_created"), L("acc_remember"), L("acc_code") };
+            string[] rv = { new DateTime(user.Created).ToString("dd.MM.yyyy"), rem ? L("on") : L("off"), hasCode ? L("code_yes") : L("code_no") };
+            Color[] rc = { Theme.Text, Theme.Text, hasCode ? Theme.Text : Theme.Warn };
+            for (int i = 0; i < 3; i++)
+            {
+                LblBox(acc, rk[i], 16, 100 + i * 24, 190, 20, Theme.Ui(9.5f), Theme.Muted);
+                Label v = LblBox(acc, rv[i], cw - 16 - 130, 100 + i * 24, 130, 20, Theme.Ui(9.5f), rc[i]);
+                v.TextAlign = ContentAlignment.TopRight;
+            }
 
             HackButton cpw = new HackButton(L("chpw"), false);
-            cpw.Font = Theme.FB(9f);
-            cpw.SetBounds(16, 148, half, 34);
+            cpw.SetBounds(16, 190, half, 32);
             cpw.Click += delegate { ChangePassword(); };
             acc.Controls.Add(cpw);
             HackButton nc = new HackButton(hasCode ? L("newcode_btn") : L("newcode_btn0"), !hasCode);
-            nc.Font = Theme.FB(9f);
-            nc.SetBounds(16 + half + 12, 148, half, 34);
+            nc.SetBounds(16 + half + 12, 190, half, 32);
             nc.Click += delegate { NewRecoveryCode(); };
             acc.Controls.Add(nc);
             HackButton lo = new HackButton(L("logout"), false);
-            lo.SetBounds(16, 192, cw - 32, 34);
+            lo.SetBounds(16, 232, cw - 32, 32);
             lo.Click += delegate { SignOut(); };
             acc.Controls.Add(lo);
 
-            // Sprache
+            // ---- Sprache ----
             Card lang = new Card();
             lang.Title = L("lang");
-            lang.SetBounds(24, 336, cw, 130);
+            lang.SetBounds(xl, 386, cw, 124);
             p.Controls.Add(lang);
-            LblBox(lang, L("lang_desc"), 16, 48, cw - 32, 34, Theme.D(9.5f), Theme.Muted);
-            HackButton de = new HackButton("DEUTSCH", I18n.Lang == 0);
-            de.SetBounds(16, 84, half, 34);
+            LblBox(lang, L("lang_desc"), 16, 40, cw - 32, 36, Theme.Ui(9f), Theme.Muted);
+            HackButton de = new HackButton("Deutsch", I18n.Lang == 0);
+            de.SetBounds(16, 80, half, 30);
             de.Click += delegate { if (I18n.Lang != 0) SetLanguage(0); };
             lang.Controls.Add(de);
-            HackButton en = new HackButton("ENGLISH", I18n.Lang == 1);
-            en.SetBounds(16 + half + 12, 84, half, 34);
+            HackButton en = new HackButton("English", I18n.Lang == 1);
+            en.SetBounds(16 + half + 12, 80, half, 30);
             en.Click += delegate { if (I18n.Lang != 1) SetLanguage(1); };
             lang.Controls.Add(en);
 
-            // Start-Animation (CMD-Intro)
-            Card ia = new Card();
-            ia.Title = L("intro_title");
-            ia.SetBounds(24, 476, cw, 112);
-            p.Controls.Add(ia);
-            bool ion = Store.IntroEnabled != 0;
-            LblBox(ia, L("intro_desc"), 16, 50, cw - 32 - 96, 52, Theme.D(9.5f), Theme.Muted);   // 3 zeilen platz
-            HackButton itg = new HackButton(ion ? "● " + L("st_on") : "○ " + L("st_off"), ion);
-            itg.SetBounds(cw - 16 - 84, 50, 84, 30);
-            itg.Click += delegate { SetIntro(Store.IntroEnabled == 0); };
-            ia.Controls.Add(itg);
-
-            // Oberflächen-Animationen
-            Card fxc = new Card();
-            fxc.Title = L("fx_title");
-            fxc.SetBounds(24 + cw + 16, 476, cw, 112);
-            p.Controls.Add(fxc);
-            bool fon = Store.FxEnabled != 0;
-            LblBox(fxc, L("fx_desc"), 16, 50, cw - 32 - 96, 52, Theme.D(9.5f), Theme.Muted);   // 3 zeilen platz
-            HackButton ftg = new HackButton(fon ? "● " + L("st_on") : "○ " + L("st_off"), fon);
-            ftg.SetBounds(cw - 16 - 84, 50, 84, 30);
-            ftg.Click += delegate { SetFx(Store.FxEnabled == 0); };
-            fxc.Controls.Add(ftg);
-
-            // Design
+            // ---- Darstellung: hell/dunkel und Akzentfarbe ----
             Card des = new Card();
             des.Title = L("design");
-            des.SetBounds(24 + cw + 16, 86, cw, 180);
+            des.SetBounds(xr, 86, cw, 210);
             p.Controls.Add(des);
-            tip.SetToolTip(des, L("design_desc"));
-            int sw = (cw - 32 - 12) / 2;
+            FieldLabel(des, L("mode_lbl"), 16, 40);
+            int third = (cw - 32 - 16) / 3;
+            for (int i = 0; i < 3; i++)
+            {
+                int m = i;
+                HackButton mb = new HackButton(L("mode" + i), Theme.Mode == i);
+                mb.SetBounds(16 + i * (third + 8), 60, third, 30);
+                mb.Click += delegate { if (Theme.Mode != m) SetMode(m); };
+                des.Controls.Add(mb);
+            }
+            FieldLabel(des, L("accent_lbl"), 16, 102);
+            int sw = (cw - 32 - 16) / 3;
             for (int i = 0; i < Theme.Accents.Length; i++)
             {
                 int idx = i;
                 Swatch s = new Swatch(Theme.Accents[i], L("th" + i), i == Theme.Current);
-                s.SetBounds(16 + (i % 2) * (sw + 12), 52 + (i / 2) * 42, sw, 36);
+                s.SetBounds(16 + (i % 3) * (sw + 8), 122 + (i / 3) * 38, sw, 32);
                 s.Click += delegate { if (idx != Theme.Current) SetTheme(idx); };
                 des.Controls.Add(s);
             }
 
-            // Statistik
+            // ---- Statistik ----
             Card st = new Card();
             st.Title = L("st_title");
-            st.SetBounds(24 + cw + 16, 276, cw, 96);
+            st.SetBounds(xr, 312, cw, 88);
             p.Controls.Add(st);
             bool on = Telemetry.Enabled;
-            string desc = !Telemetry.Configured ? L("st_nocfg") : (on ? L("st_on_desc") : L("st_off_desc"));
-            LblBox(st, desc, 16, 50, Telemetry.Configured ? cw - 32 - 96 : cw - 32, 34, Theme.D(9.5f), Theme.Muted);
+            LblBox(st, !Telemetry.Configured ? L("st_nocfg") : (on ? L("st_on_desc") : L("st_off_desc")), 16, 40, cw - 32, 36, Theme.Ui(9f), Theme.Muted);
             if (Telemetry.Configured)
             {
-                HackButton tg = new HackButton(on ? "● " + L("st_on") : "○ " + L("st_off"), on);
-                tg.SetBounds(cw - 16 - 84, 50, 84, 30);
+                Toggle tg = new Toggle();
+                tg.On = on; tg.OnText = L("on"); tg.OffText = L("off");
+                tg.SetBounds(cw - 16 - 100, 8, 100, 28);
                 tg.Click += delegate { SetStats(!Telemetry.Enabled); };
                 st.Controls.Add(tg);
             }
 
-            // Updates
+            // ---- Updates ----
             Card up = new Card();
             up.Title = L("up_title");
-            up.SetBounds(24 + cw + 16, 382, cw, 84);
+            up.SetBounds(xr, 416, cw, 94);
             p.Controls.Add(up);
-            upStatus = LblBox(up, "", 16, 51, cw - 32 - 120, 22, Theme.D(9.5f), Theme.Muted);
+            Lbl(up, LF("up_ver", Telemetry.VERSION), 16, 40, Theme.Ui(9.5f), Theme.Text);
+            upStatus = LblBox(up, "", 16, 62, cw - 32, 18, Theme.Ui(9f), Theme.Muted);
             upStatus.AutoEllipsis = true;
+            // der knopf sitzt wie der schalter bei "Statistik" rechts in der kopfzeile der karte
             upButton = new HackButton(L("up_btn_check"), false);
-            upButton.Font = Theme.FB(8.5f);
-            upButton.SetBounds(cw - 16 - 108, 46, 108, 28);
+            upButton.SetBounds(cw - 16 - 168, 8, 168, 28);
             upButton.Click += delegate { UpdateButtonClick(); };
             up.Controls.Add(upButton);
-            tip.SetToolTip(upButton, "$ GET api.github.com/repos/" + Updater.REPO + "/releases/latest");
             RefreshUpdateCard();
+
+            // ---- Effekte: Start-Animation und Animationen in der Oberfläche ----
+            Card fx = new Card();
+            fx.Title = L("fx_card");
+            fx.SetBounds(xl, 526, 722, 130);
+            p.Controls.Add(fx);
+            string[] fn = { L("intro_title"), L("fx_title") };
+            string[] fd = { L("intro_desc"), L("fx_desc") };
+            bool[] fo = { Store.IntroEnabled != 0, Store.FxEnabled != 0 };
+            for (int i = 0; i < 2; i++)
+            {
+                int x = i == 0 ? 16 : 376;
+                Lbl(fx, fn[i], x, 44, Theme.UiSemi(9.5f), Theme.Text);
+                LblBox(fx, fd[i], x, 68, 330, 50, Theme.Ui(9f), Theme.Muted);
+                Toggle t = new Toggle();
+                t.On = fo[i]; t.OnText = L("on"); t.OffText = L("off");
+                t.SetBounds(x + 330 - 100, 38, 100, 28);
+                if (i == 0) t.Click += delegate { SetIntro(Store.IntroEnabled == 0); };
+                else t.Click += delegate { SetFx(Store.FxEnabled == 0); };
+                fx.Controls.Add(t);
+            }
             return p;
         }
 
@@ -5628,7 +5289,7 @@ if ($cfg) {
         }
         Panel BuildFilesPage()
         {
-            Panel p = NewPage(L("pg_files_h"), L("pg_files_hint"), 6);
+            Panel p = NewPage(L("pg_files_h"), L("pg_files_hint"));
             Tool[] tools = {
                 new Tool("hash", "$ Get-FileHash (MD5/SHA1/SHA256)", false, delegate { FileHash(); }),
                 new Tool("dupes", "$ Get-ChildItem -Recurse -File\n$ SHA1 (files of equal size)", false, delegate { FindDupes(); }),
@@ -5639,7 +5300,7 @@ if ($cfg) {
         }
         Panel BuildPrivacyPage()
         {
-            Panel p = NewPage(L("pg_priv_h"), L("pg_priv_hint"), 7);
+            Panel p = NewPage(L("pg_priv_h"), L("pg_priv_hint"));
             Tool[] tools = {
                 new Tool("telemetry", "$ AllowTelemetry = 0\n$ Set-Service DiagTrack -StartupType Disabled", true, delegate { if (Confirm(L("t_telemetry"), L("c_telemetry"))) RunInWindow(L("t_telemetry"), PsTelemetry()); }),
                 new Tool("traces", "$ del %TEMP%\\*, Prefetch\\*, Recent\\*\n$ echo off | clip", true, delegate { if (Confirm(L("t_traces"), L("c_traces"))) RunInWindow(L("t_traces"), PsTraces()); }),
@@ -5650,7 +5311,8 @@ if ($cfg) {
             return p;
         }
 
-        string Head(string text) { return "Write-Host '>>> " + Q(text) + "' -ForegroundColor " + Theme.PsColors[Theme.Current] + "\n"; }
+        // Überschrift im PowerShell-Fenster (in der Akzentfarbe)
+        string Head(string text) { return "Write-Host '" + Q(text) + "' -ForegroundColor " + Theme.PsColors[Theme.Current] + "\n"; }
         const string MPCMD = "& \"$env:ProgramFiles\\Windows Defender\\MpCmdRun.exe\"";
 
         string PsWinget()
@@ -5663,12 +5325,12 @@ if ($cfg) {
         string PsScan(int type)
         {
             return Head(L("ps_sig")) + MPCMD + " -SignatureUpdate\nWrite-Host ''\n" +
-                   Head(L(type == 1 ? "t_quick" : "t_full") + (type == 2 ? " - " + L("ps_long") : "")) +
+                   Head(L(type == 1 ? "t_quick" : "t_full") + (type == 2 ? " – " + L("ps_long") : "")) +
                    MPCMD + " -Scan -ScanType " + type + "\n";
         }
 
         string PsSfc() { return Head(L("t_sfc")) + "sfc /scannow\n"; }
-        string PsDism() { return Head(L("t_dism") + " - " + L("ps_long")) + "DISM /Online /Cleanup-Image /RestoreHealth\n"; }
+        string PsDism() { return Head(L("t_dism") + " – " + L("ps_long")) + "DISM /Online /Cleanup-Image /RestoreHealth\n"; }
 
         string PsDefender()
         {
@@ -5856,7 +5518,7 @@ $list | Format-Table DisplayName, DisplayVersion, Publisher -AutoSize
         bool Confirm(string title, string text)
         {
             DialogResult r = MessageBox.Show(this, text, title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-            if (r != DialogResult.Yes) Log(LF("log_cancel", title.ToLowerInvariant()), K_MUTED);
+            if (r != DialogResult.Yes) Log(LF("log_cancel", title), K_MUTED);
             return r == DialogResult.Yes;
         }
 
@@ -5869,7 +5531,6 @@ $list | Format-Table DisplayName, DisplayVersion, Publisher -AutoSize
 
         void Launch(string title, string file)
         {
-            if (header != null) header.Pulse();
             try
             {
                 if (file.Contains("://") || file.StartsWith("ms-settings:", StringComparison.OrdinalIgnoreCase))
@@ -5880,11 +5541,11 @@ $list | Format-Table DisplayName, DisplayVersion, Publisher -AutoSize
                     psi.UseShellExecute = true;
                     Process.Start(psi);
                 }
-                Log(LF("log_opened", title.ToLowerInvariant()), K_ACC);
+                Log(LF("log_opened", title), K_ACC);
             }
             catch (Exception ex)
             {
-                Log(LF("log_error", title, ex.Message), K_ACC);
+                Log(LF("log_error", title, ex.Message), K_ERR);
             }
         }
 
@@ -5919,16 +5580,13 @@ $list | Format-Table DisplayName, DisplayVersion, Publisher -AutoSize
 
         void RunInWindow(string title, string script)
         {
-            if (header != null) header.Pulse();
-            string col = Theme.PsColors[Theme.Current];
             string full =
-                "$Host.UI.RawUI.WindowTitle = 'TOOLBOX // " + Q(title) + "'\n" +
+                "$Host.UI.RawUI.WindowTitle = '" + Q(title) + " – ToolBox'\n" +
                 "$Host.UI.RawUI.BackgroundColor = 'Black'; $Host.UI.RawUI.ForegroundColor = 'Gray'; Clear-Host\n" +
-                "Write-Host '  > TOOLBOX  ::  by " + Q(CREATOR) + "' -ForegroundColor " + col + "\n" +
-                "Write-Host '  ------------------------------------------------------' -ForegroundColor DarkGray\n" +
+                "Write-Host '" + Q(LF("credit", Telemetry.VERSION, CREATOR)) + "' -ForegroundColor DarkGray\n" +
                 "Write-Host ''\n" +
                 script +
-                "Write-Host ''\nWrite-Host '  " + Q(L("ps_done")) + "' -ForegroundColor Green\n";
+                "Write-Host ''\nWrite-Host '" + Q(L("ps_done")) + "' -ForegroundColor Green\n";
             string enc = Convert.ToBase64String(Encoding.Unicode.GetBytes(full));
             try
             {
@@ -5936,11 +5594,11 @@ $list | Format-Table DisplayName, DisplayVersion, Publisher -AutoSize
                     "-NoExit -NoProfile -ExecutionPolicy Bypass -EncodedCommand " + enc);
                 psi.UseShellExecute = true;
                 Process.Start(psi);
-                Log(LF("log_started", title.ToLowerInvariant()), K_ACC);
+                Log(LF("log_started", title), K_ACC);
             }
             catch (Exception ex)
             {
-                Log(LF("log_error", title, ex.Message), K_ACC);
+                Log(LF("log_error", title, ex.Message), K_ERR);
             }
         }
     }

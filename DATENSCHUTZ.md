@@ -4,7 +4,7 @@
 
 ## 1. Was bleibt auf deinem PC?
 
-- **Benutzerkonto** (E-Mail-Adresse, Passwort-Hash, Sprache, Design): nur lokal in `%APPDATA%\ToolBox\`.
+- **Benutzerkonto** (E-Mail-Adresse, Passwort-Hash, Sprache, Akzentfarbe): nur lokal in `%APPDATA%\ToolBox\`.
   Diese Daten werden **niemals** übertragen.
 - Die Tools selbst (Virenscan, sfc, Netzwerk-Tools usw.) laufen ausschließlich lokal.
   Ausnahme: **„Öffentliche IP“** fragt den Dienst `api.ipify.org` ab, um deine öffentliche IP anzuzeigen.
@@ -22,7 +22,7 @@ Nur wenn du **„Ja“** wählst, werden folgende Daten übertragen:
 | zufällige Installations-ID (keine Verbindung zu deiner Person oder deinem Konto) | verschiedene Installationen zählen |
 | **frei gewählter Benutzername** (ab v4.8, bei der Registrierung festgelegt; kein echter Name nötig) | Installationen im Admin-Raster unterscheiden |
 | Programmversion, Windows-Version | sehen, welche Versionen genutzt werden |
-| gewählte Sprache und Designfarbe | Statistik zu Einstellungen |
+| gewählte Sprache und Akzentfarbe | Statistik zu Einstellungen |
 | welche Tools angeklickt werden (nur der Name des Tools) | beliebte Funktionen erkennen |
 | Zeitpunkt des letzten Lebenszeichens (etwa jede Minute, solange die ToolBox läuft) | „gerade online“ anzeigen |
 | Sitzungen: Zeitpunkt von Login und Logout, zufällige Sitzungs-ID, ob per „Anmeldung merken“ angemeldet, ob mit Administratorrechten gestartet, welche Tools in der Sitzung benutzt wurden | Übersicht der Nutzung (wann und wie lange die ToolBox benutzt wird) |

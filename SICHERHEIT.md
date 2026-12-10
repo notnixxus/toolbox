@@ -21,13 +21,13 @@ eigenen PC betrifft.**
 ## Was geschützt IST
 
 ### Admin-Bereich (im Programm)
-- Reiter **[07] ADMIN** ist **standardmäßig für niemanden sichtbar**. Der Betreiber öffnet ihn mit **Strg+Umschalt+A** + **Admin-Passwort** und schaltet unter „Zugriff verwalten" pro Nutzer frei, wer ihn sehen darf (neue Nutzer: AUS).
+- Der Bereich **Admin** ist **standardmäßig für niemanden sichtbar**. Der Betreiber öffnet ihn mit **Strg+Umschalt+A** + **Admin-Passwort** und schaltet unter „Zugriff verwalten" pro Nutzer frei, wer ihn sehen darf (neue Nutzer: AUS).
 - Freigeschaltete Nutzer sehen nur **anonyme** Zahlen (keine E-Mails, keine Namen). Die Freigabe hängt an der zufälligen Installations-ID; das **Verwalten** der Freigaben (an/aus) verlangt immer das Admin-Passwort.
 - Das Passwort steht **nicht** im Code. Es wird auf dem Supabase-Server geprüft.
 - Nach dem Freischalten wird es mit **Windows-DPAPI** verschlüsselt gespeichert
   (`%APPDATA%\ToolBox\admin.key`). Lesbar **nur** mit demselben Windows-Konto auf
   **demselben** PC. Kopiert jemand die Datei, ist sie auf einem anderen PC wertlos.
-- Falsches/abgelaufenes Passwort → der Reiter sperrt sich automatisch wieder.
+- Falsches/abgelaufenes Passwort → der Admin-Bereich sperrt sich automatisch wieder.
 
 ### Programm selbst (ab v6.2)
 - **Updates nur vom richtigen Ort:** Die ToolBox sucht Updates unter `github.com/notnixxus/toolbox`
@@ -44,7 +44,7 @@ eigenen PC betrifft.**
 
 ### Nur noch PC – kein Handy-/Browser-Dashboard (ab v6.2)
 - Das frühere Web-Dashboard (Netlify) und „Datei teilen“ per QR-Code sind **entfernt**. Die ToolBox
-  läuft nur noch auf dem PC; die Zahlen zeigt der Admin-Reiter im Programm.
+  läuft nur noch auf dem PC; die Zahlen zeigt der Admin-Bereich im Programm.
 - `supabase-security-v6.2.sql` schließt den alten Speicher „share“. Über ihn konnte bisher jeder mit
   dem öffentlichen Schlüssel Dateien hochladen und alle geteilten Dateien auflisten.
 
@@ -61,7 +61,7 @@ eigenen PC betrifft.**
 `supabase-security-v4.6.sql` (Härtung) **und** `supabase-admin-access-v4.7.sql` (Freischaltung pro Nutzer).
 
 Härtung (`supabase-security-v4.6.sql`):
-- **Eingaben werden begrenzt:** Sprache/Design auf gültige Werte, Version/OS in
+- **Eingaben werden begrenzt:** Sprache/Akzentfarbe auf gültige Werte, Version/OS in
   Länge und Zeichensatz (keine Steuerzeichen) – gegen Müll- und Trick-Daten.
 - **Spam-Schutz:** höchstens 30 Tool-Einträge und 10 neue Sitzungen je
   Installation und Minute; „launches" lassen sich nicht hochzählen.
