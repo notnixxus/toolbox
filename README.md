@@ -8,7 +8,7 @@ Auto-Clicker · Mausbeweger · Virenscan · Systemreparatur · Netzwerk-Tools ·
 [![Download](https://img.shields.io/badge/DOWNLOAD-ToolBox.exe-e6162d?style=for-the-badge&logo=windows&logoColor=white)](../../releases/latest/download/ToolBox.exe)
 &nbsp;
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011-1a1a1f?style=for-the-badge&logo=windows)
-![Version](https://img.shields.io/github/v/release/notanom4ly/toolbox?style=for-the-badge&color=1a1a1f&label=Version)
+![Version](https://img.shields.io/github/v/release/notnixxus/toolbox?style=for-the-badge&color=1a1a1f&label=Version)
 
 *by **notnixxus***
 
@@ -81,8 +81,8 @@ IP-Konfiguration · Öffentliche IP · Ping-Test · Traceroute · Aktive Verbind
 | Tool | Funktion |
 |---|---|
 | **Datei-Hash** | MD5/SHA1/SHA256 einer Datei berechnen (Downloads prüfen) |
-| **Doppelte Dateien** | identische Dateien in einem Ordner finden |
-| **Sicher löschen** | Datei überschreiben und unwiederbringlich löschen |
+| **Doppelte Dateien** | identische Dateien in einem Ordner finden und zeigen, wie viel Platz frei würde (löscht nichts selbst) |
+| **Sicher löschen** | Datei mit Zufallsdaten überschreiben und endgültig löschen (auf SSDs, USB-Sticks und in OneDrive nicht 100 % sicher) |
 
 ### `[08]` Privatsphäre *(neu)*
 | Tool | Funktion |
@@ -128,7 +128,7 @@ Ehrliche Einordnung in **[SICHERHEIT.md](SICHERHEIT.md)**. Kurz:
 
 - **Geschützt:** dein Server, deine Daten und dein Admin-Passwort (Row Level Security, feste `search_path`, 20-stelliges Zufallspasswort, Brute-Force-Bremse, Eingabe- und Spam-Limits).
 - **Nicht möglich (bei jeder Client-App so):** die EXE auf fremden PCs vor „Modden" schützen oder den öffentlichen Supabase-Key verstecken. Ein Modder betrifft nur seinen eigenen PC, nicht deinen Server.
-- **Server härten:** einmal **[`online/supabase-security-v4.6.sql`](online/supabase-security-v4.6.sql)** und **[`online/supabase-admin-access-v4.7.sql`](online/supabase-admin-access-v4.7.sql)** und **[`online/supabase-username-v4.8.sql`](online/supabase-username-v4.8.sql)** im Supabase SQL-Editor ausführen.
+- **Server härten:** einmal **[`online/supabase-security-v4.6.sql`](online/supabase-security-v4.6.sql)** und **[`online/supabase-admin-access-v4.7.sql`](online/supabase-admin-access-v4.7.sql)** und **[`online/supabase-username-v4.8.sql`](online/supabase-username-v4.8.sql)** und **[`online/supabase-security-v6.2.sql`](online/supabase-security-v6.2.sql)** (Datei teilen nur mit Passwort) im Supabase SQL-Editor ausführen.
 
 ---
 

@@ -825,8 +825,18 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     if (demo || !cfg || !cfg.url || !cfg.key) { st.textContent = "bitte zuerst das dashboard mit Supabase einrichten."; return; }
     if (file.size > 10485760) { st.textContent = "datei zu gro\u00df (" + fmtSize(file.size) + ") \u2013 max 10 MB."; return; }
     var safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    var path = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8) + "-" + safe;
     var base = cfg.url.replace(/\/+$/, "");
+    var NEED_SQL = "speicher nicht bereit \u2013 bitte 'supabase-security-v6.2.sql' in Supabase ausf\u00fchren.";
+    st.textContent = "bereite upload vor \u2026";
+    // Hochladen geht nur mit einem kurzlebigen Ticket, das der Server nur mit dem Dashboard-Passwort ausgibt
+    rpc("share_ticket", { p_key: cfg.pw }).then(function (ticket) {
+      if (typeof ticket !== "string" || !/^[0-9a-f-]{36}$/i.test(ticket)) throw new Error("kein ticket");
+      upload(ticket + "/" + Date.now().toString(36) + "-" + safe);
+    }).catch(function (e) {
+      var m = (e && e.message) || "";
+      st.textContent = /404|PGRST202|share_ticket|kein ticket/i.test(m) ? NEED_SQL : (m || "fehler");
+    });
+    function upload(path) {
     var xhr = new XMLHttpRequest();
     xhr.open("POST", base + "/storage/v1/object/share/" + path);
     xhr.setRequestHeader("apikey", cfg.key);
@@ -843,16 +853,15 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
         catch (e) { box.innerHTML = '<div class="empty">link zu lang f\u00fcr QR</div>'; }
         lk.innerHTML = '<a href="' + esc(url) + '" target="_blank" rel="noopener">link \u00f6ffnen</a>  \u00b7  <a href="#" id="fileCopy">kopieren</a>';
         $("fileCopy").addEventListener("click", function (ev) { ev.preventDefault(); if (navigator.clipboard) navigator.clipboard.writeText(url); this.textContent = "kopiert \u2713"; });
-      } else if (xhr.status === 404 || xhr.status === 400) {
-        st.textContent = "speicher nicht bereit \u2013 bitte 'supabase-share-v4.9.sql' in Supabase ausf\u00fchren.";
-      } else if (xhr.status === 403) {
-        st.textContent = "upload nicht erlaubt (403) \u2013 policy aus 'supabase-share-v4.9.sql' pr\u00fcfen.";
+      } else if (xhr.status === 404 || xhr.status === 400 || xhr.status === 403) {
+        st.textContent = NEED_SQL;
       } else {
         st.textContent = "upload fehlgeschlagen (" + xhr.status + ").";
       }
     };
     xhr.onerror = function () { st.textContent = "keine verbindung zum speicher."; };
     xhr.send(file);
+    }
   }
   function trow(k, v) { return '<div class="r"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></div>'; }
   function renderDevice() {
@@ -1063,7 +1072,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     document.body.classList.remove("is-demo");
     $("dash").hidden = true; $("setup").hidden = false;
     var c = loadCfg() || {};
-    $("inUrl").value = c.url || "https://qtgmkakljnbcywpbqylp.supabase.co"; $("inKey").value = c.key || "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd"; $("inPw").value = c.pw || ""; $("inRepo").value = c.repo !== undefined ? c.repo : "notanom4ly/toolbox";
+    $("inUrl").value = c.url || "https://qtgmkakljnbcywpbqylp.supabase.co"; $("inKey").value = c.key || "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd"; $("inPw").value = c.pw || ""; $("inRepo").value = c.repo !== undefined ? c.repo : "notnixxus/toolbox";
     $("setupErr").textContent = msg || "";
     setStatus("", "nicht verbunden");
   }
@@ -1120,6 +1129,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   window.addEventListener("resize", function () { if (lastData && !$("dash").hidden) renderDaily(lastData.daily || []); });
 
   cfg = loadCfg();
+  if (cfg && cfg.repo === "notanom4ly/toolbox") { cfg.repo = "notnixxus/toolbox"; saveCfg(cfg); }   // GitHub-Name wurde ge\u00e4ndert
   if (/[?&]demo\b/.test(location.search)) start(true);
   else if (cfg && cfg.url && cfg.key && cfg.pw) start(false);
   else showSetup();

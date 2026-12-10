@@ -17,7 +17,10 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("6.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("6.2.0.0")]
+// Windows-DLLs (dwmapi, uxtheme, …) nur aus System32 laden – nie eine gleichnamige DLL aus dem Ordner,
+// in dem die EXE liegt (z. B. Downloads). Schützt die mit Adminrechten laufende ToolBox.
+[assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
 
 namespace ToolBox
 {
@@ -426,7 +429,7 @@ namespace ToolBox
             A("t_wlanpw", "WLAN-PASSWÖRTER", "WIFI PASSWORDS");
             A("d_wlanpw", "Zeigt die Passwörter der WLAN-Netzwerke, die auf diesem PC gespeichert sind.", "Shows the passwords of the Wi-Fi networks saved on this PC.");
             A("t_dnscf", "DNS: CLOUDFLARE", "DNS: CLOUDFLARE");
-            A("d_dnscf", "Stellt die Namensauflösung auf Cloudflare (1.1.1.1) um – oft schneller und datenschutzfreundlicher.", "Switches name resolution to Cloudflare (1.1.1.1) – often faster and more private.");
+            A("d_dnscf", "Stellt den DNS-Server – das „Telefonbuch“ für Webadressen – auf Cloudflare (1.1.1.1) um. Oft schneller und datenschutzfreundlicher.", "Switches the DNS server – the 'phone book' for web addresses – to Cloudflare (1.1.1.1). Often faster and more private.");
             A("t_speedtest", "SPEEDTEST", "SPEED TEST");
             A("d_speedtest", "Öffnet eine Webseite, die deine Internet-Geschwindigkeit misst.", "Opens a website that measures your internet speed.");
             A("t_devices", "GERÄTE IM NETZWERK", "NETWORK DEVICES");
@@ -452,23 +455,56 @@ namespace ToolBox
             A("t_bigfiles", "GROSSE DATEIEN", "LARGE FILES");
             A("d_bigfiles", "Sucht die größten Dateien in deinem persönlichen Ordner – praktisch, um Speicherplatz zu finden.", "Finds the largest files in your personal folder – useful to reclaim disk space.");
             A("t_winkey", "WINDOWS-SCHLÜSSEL", "WINDOWS KEY");
-            A("d_winkey", "Liest den Windows-Produktschlüssel aus, der in diesem PC gespeichert ist.", "Reads the Windows product key stored in this PC.");
+            A("d_winkey", "Zeigt den Windows-Produktschlüssel, der im BIOS des PCs hinterlegt ist – meist bei PCs mit vorinstalliertem Windows.", "Shows the Windows product key stored in the PC's BIOS – usually on PCs that came with Windows.");
             A("t_envvars", "UMGEBUNGSVARIABLEN", "ENVIRONMENT VARS");
             A("d_envvars", "Zeigt technische Windows-Einstellungen, die Programmen den Weg zu Ordnern weisen (für Fortgeschrittene).", "Shows technical Windows settings that point programs to folders (for advanced users).");
             A("t_startupmgr", "AUTOSTART VERWALTEN", "MANAGE STARTUP");
             A("d_startupmgr", "Öffnet die Übersicht der Autostart-Programme, um sie ein- oder auszuschalten.", "Opens the list of startup programs to switch them on or off.");
             A("t_ramclean", "RAM FREIGEBEN", "FREE RAM");
-            A("d_ramclean", "Gibt Arbeitsspeicher frei, den Programme gerade nicht mehr aktiv brauchen.", "Frees up memory that programs no longer actively need.");
+            A("d_ramclean", "Gibt Arbeitsspeicher frei, den Programme gerade nicht aktiv brauchen – hilft kurzfristig, wenn der RAM knapp ist.", "Frees memory that programs aren't actively using – a short-term help when RAM is running low.");
             A("t_hash", "DATEI-HASH", "FILE HASH");
             A("d_hash", "Berechnet den digitalen Fingerabdruck einer Datei – damit prüfst du, ob ein Download echt und unverändert ist.", "Calculates a file's digital fingerprint – lets you verify a download is genuine and unchanged.");
             A("t_dupes", "DOPPELTE DATEIEN", "DUPLICATE FILES");
-            A("d_dupes", "Durchsucht einen Ordner nach doppelt vorhandenen Dateien, die du löschen könntest.", "Searches a folder for duplicate files you could delete.");
+            A("d_dupes", "Findet doppelt vorhandene Dateien in einem Ordner und zeigt, wie viel Platz frei werden könnte. Gelöscht wird nichts.", "Finds duplicate files in a folder and shows how much space could be freed. Nothing is deleted.");
+            A("dup_pick", "Welchen Ordner soll ich durchsuchen? Am besten einen bestimmten Ordner wie Bilder, Downloads oder Dokumente.", "Which folder should be searched? Ideally a specific one like Pictures, Downloads or Documents.");
+            A("dup_folder", "ordner: {0}", "folder: {0}");
+            A("dup_nofolder", "ordner nicht gefunden.", "folder not found.");
+            A("dup_drive", "ganzes laufwerk gewählt – das kann eine weile dauern.", "whole drive selected – this can take a while.");
+            A("dup_collect", "{0} dateien gefunden ...", "{0} files found ...");
+            A("dup_compare", "vergleiche {0} von {1} dateien mit gleicher größe ...", "comparing {0} of {1} files with the same size ...");
+            A("dup_none", "keine doppelten dateien gefunden.", "no duplicate files found.");
+            A("dup_order", "sortiert nach größe – die größten stehen ganz unten.", "sorted by size – the biggest are at the bottom.");
+            A("dup_group", "{0}x dieselbe datei · je {1}", "{0}x the same file · {1} each");
+            A("dup_found", "{0} doppelte dateien in {1} gruppen – {2} könnten frei werden.", "{0} duplicate files in {1} groups – {2} could be freed.");
+            A("dup_cloud", "{0} dateien liegen nur in der cloud (z. b. onedrive) und wurden übersprungen, damit nichts heruntergeladen wird.", "{0} files are cloud-only (e.g. onedrive) and were skipped so nothing gets downloaded.");
+            A("dup_tip", "tipp: behalte von jeder gruppe eine datei und lösche die anderen selbst im explorer. es wird nichts automatisch gelöscht, leere dateien zählen nicht mit.", "tip: keep one file of each group and delete the others yourself in explorer. nothing is deleted automatically, empty files are not counted.");
+            A("hash_file", "datei: {0}", "file: {0}");
+            A("hash_tip", "tipp: vergleiche den SHA256-wert mit dem auf der download-seite – sind beide gleich, ist die datei echt und unverändert.", "tip: compare the SHA256 value with the one on the download page – if both match, the file is genuine and unchanged.");
+            A("sh_done", "datei überschrieben und gelöscht.", "file overwritten and deleted.");
+            A("sh_fail", "konnte nicht gelöscht werden:", "could not be deleted:");
+            A("sh_notfound", "datei nicht gefunden.", "file not found.");
+            A("wg_missing", "winget fehlt auf diesem pc – installiere „App-Installer“ aus dem Microsoft Store und starte die funktion dann erneut.", "winget is missing on this pc – install \"App Installer\" from the Microsoft Store and run this again.");
+            A("wpw_none", "(keine wlan-profile gefunden)", "(no wi-fi profiles found)");
+            A("wpw_open", "(kein passwort gespeichert)", "(no password saved)");
+            A("dcf_set", "dns auf 1.1.1.1 / 1.0.0.1 (cloudflare) gesetzt – adapter: {0}", "dns set to 1.1.1.1 / 1.0.0.1 (cloudflare) – adapter: {0}");
+            A("dcf_undo", "zurück auf automatisch: netzwerkadapter > eigenschaften > IPv4 > dns-server automatisch beziehen.", "back to automatic: network adapter > properties > IPv4 > obtain dns server automatically.");
+            A("dcf_none", "kein aktiver netzwerkadapter mit internet gefunden.", "no active network adapter with internet found.");
+            A("dcf_fail", "dns konnte nicht geändert werden:", "dns could not be changed:");
+            A("col_msg", "Meldung", "Message");
+            A("col_time", "Zeit", "Time");
+            A("big_search", "suche die größten dateien in {0} – das kann einen moment dauern ...", "searching the biggest files in {0} – this can take a moment ...");
+            A("wk_found", "im bios gespeicherter windows-schlüssel:", "windows key stored in the bios:");
+            A("wk_none", "kein windows-schlüssel im bios gespeichert – bei einer digitalen lizenz ist das normal.", "no windows key stored in the bios – that is normal with a digital license.");
+            A("ram_done", "arbeitsspeicher von {0} programmen freigegeben.", "freed memory of {0} programs.");
+            A("tel_done", "telemetrie reduziert: AllowTelemetry=0 gesetzt und dienst DiagTrack abgeschaltet.", "telemetry reduced: AllowTelemetry=0 set and DiagTrack service disabled.");
+            A("tr_done", "temp-dateien, prefetch, zuletzt verwendet und zwischenablage geleert.", "temp files, prefetch, recent items and clipboard cleared.");
+            A("adid_done", "werbe-id ist jetzt ausgeschaltet.", "advertising id is now turned off.");
             A("t_shred", "SICHER LÖSCHEN", "SECURE DELETE");
-            A("d_shred", "Überschreibt eine Datei und löscht sie dann – so lässt sie sich nicht wiederherstellen.", "Overwrites a file and then deletes it – so it cannot be recovered.");
+            A("d_shred", "Überschreibt eine Datei mit Zufallsdaten und löscht sie dann endgültig. Auf SSDs, USB-Sticks und in Cloud-Ordnern (z. B. OneDrive) ist das nicht 100 % sicher.", "Overwrites a file with random data, then deletes it for good. On SSDs, USB sticks and in cloud folders (e.g. OneDrive) this is not 100% guaranteed.");
             A("t_telemetry", "TELEMETRIE AUS", "TELEMETRY OFF");
             A("d_telemetry", "Verringert, wie viele Nutzungsdaten Windows automatisch an Microsoft sendet.", "Reduces how much usage data Windows automatically sends to Microsoft.");
             A("t_traces", "SPUREN LÖSCHEN", "CLEAR TRACES");
-            A("d_traces", "Entfernt Nutzungsspuren: temporäre Dateien, zuletzt geöffnete Dateien und die Zwischenablage.", "Removes usage traces: temporary files, recently opened files and the clipboard.");
+            A("d_traces", "Entfernt Nutzungsspuren: temporäre Dateien, die Liste zuletzt geöffneter Dateien und den Inhalt der Zwischenablage.", "Removes usage traces: temporary files, the list of recently opened files and the clipboard contents.");
             A("t_adid", "WERBE-ID AUS", "AD-ID OFF");
             A("d_adid", "Schaltet die Werbe-Kennung ab, mit der Windows personalisierte Werbung anzeigt.", "Turns off the advertising ID Windows uses to show personalized ads.");
             A("t_lockscreen", "BILDSCHIRM SPERREN", "LOCK SCREEN");
@@ -549,7 +585,7 @@ namespace ToolBox
             A("pg_tools_h", "Externe Tools", "External Tools");
             A("pg_tools_hint", "Auto-Clicker und Mausbeweger. Beide laufen auch im Hintergrund weiter – Start und Stopp per F7 und F8.", "Auto clicker and mouse mover. Both keep running in the background – start and stop with F7 and F8.");
             A("mv_title", "MAUSBEWEGER", "MOUSE MOVER");
-            A("mv_desc", "Bewegt den Mauszeiger automatisch alle paar Sekunden ein kleines Stück – so geht der PC nicht in den Ruhemodus und du wirst nicht als abwesend angezeigt.", "Automatically nudges the mouse cursor every few seconds – keeps the PC awake and stops you from appearing away.");
+            A("mv_desc", "Bewegt den Mauszeiger automatisch im eingestellten Takt – so geht der PC nicht in den Ruhemodus und du wirst nicht als abwesend angezeigt.", "Automatically moves the mouse cursor at the set interval – keeps the PC awake and stops you from appearing away.");
             A("mv_interval", "INTERVALL [SEKUNDEN]", "INTERVAL [SECONDS]");
             A("mv_mode", "MODUS", "MODE");
             A("mv_mode0", "Zufällige Position auf dem Bildschirm", "Random position on the screen");
@@ -561,7 +597,7 @@ namespace ToolBox
             A("active", "AKTIV", "ACTIVE");
             A("inactive", "INAKTIV", "INACTIVE");
             A("ck_title", "AUTO-CLICKER", "AUTO CLICKER");
-            A("ck_desc", "Klickt automatisch in einem einstellbaren Takt – Taste, Tempo, Anzahl und Zielpunkt frei wählbar. Start/Stopp auch per Taste F7.", "Automatically clicks at an adjustable rate – button, speed, count and target point are freely selectable. Start/stop also via the F7 key.");
+            A("ck_desc", "Klickt automatisch in einem einstellbaren Takt – Taste, Tempo, Anzahl und Zielpunkt frei wählbar. Start und Stopp auch per Taste F7.", "Automatically clicks at an adjustable rate – button, speed, count and target point are freely selectable. Start and stop also with the F7 key.");
             A("ck_interval", "KLICK-INTERVALL", "CLICK INTERVAL");
             A("ck_u_h", "std", "hrs");
             A("ck_u_m", "min", "min");
@@ -626,7 +662,7 @@ namespace ToolBox
             A("st_off", "AUS", "OFF");
             A("consent_title", "Anonyme Statistik", "Anonymous statistics");
             A("consent_text", "Darf die ToolBox anonyme Nutzungsstatistiken senden?\n\nGesendet werden nur:\n•  eine zufällige Installations-ID\n•  dein frei gewählter Benutzername\n•  Programm- und Windows-Version\n•  Sprache und Design\n•  welche Tools benutzt werden\n•  Login- und Logout-Zeitpunkte (Sitzungen)\n\nKeine E-Mail, kein Passwort, keine Dateien.\nDu kannst das jederzeit unter Einstellungen ändern.",
-                                  "May the ToolBox send anonymous usage statistics?\n\nOnly this is sent:\n•  a random installation ID\n•  program and Windows version\n•  language and theme\n•  which tools are used\n•  sign-in and sign-out times (sessions)\n\nNo email, no password, no files.\nYou can change this anytime in Settings.");
+                                  "May the ToolBox send anonymous usage statistics?\n\nOnly this is sent:\n•  a random installation ID\n•  your freely chosen username\n•  program and Windows version\n•  language and theme\n•  which tools are used\n•  sign-in and sign-out times (sessions)\n\nNo email, no password, no files.\nYou can change this anytime in Settings.");
             A("log_admin_ok", "[ OK ] administratorrechte aktiv", "[ OK ] administrator rights active");
             A("log_admin_no", "[WARN] keine administratorrechte - sfc / dism / temp eingeschränkt", "[WARN] no administrator rights - sfc / dism / temp limited");
             A("log_hk_ok", "[ OK ] hotkey {0} -> {1}", "[ OK ] hotkey {0} -> {1}");
@@ -697,7 +733,7 @@ namespace ToolBox
             A("t_programs", "PROGRAMME", "PROGRAMS");
             A("d_programs", "Zeigt eine Liste aller auf dem PC installierten Programme.", "Shows a list of all programs installed on the PC.");
             A("t_autostart", "AUTOSTART", "STARTUP");
-            A("d_autostart", "Zeigt die Programme, die automatisch starten, sobald Windows hochfährt.", "Shows the programs that start automatically when Windows boots.");
+            A("d_autostart", "Zeigt, welche Programme mit Windows automatisch starten (nur Anzeige – ändern unter Optimierung).", "Shows which programs start automatically with Windows (view only – change them under Optimize).");
             A("t_battery", "AKKUBERICHT", "BATTERY REPORT");
             A("d_battery", "Erstellt bei Laptops einen Bericht über den Zustand des Akkus.", "Creates a report about the battery's health (for laptops).");
             A("t_cleanmgr", "DATENTRÄGER-CLEANUP", "DISK CLEANUP");
@@ -725,11 +761,11 @@ namespace ToolBox
             A("t_powercfg", "ENERGIEOPTIONEN", "POWER OPTIONS");
             A("d_powercfg", "Öffnet die Energieoptionen, um zwischen Stromsparen und Leistung zu wechseln.", "Opens the power options to switch between saving energy and performance.");
             A("t_optimize", "LAUFWERK OPTIMIEREN", "OPTIMIZE DRIVE");
-            A("d_optimize", "Optimiert die Festplatte bzw. SSD, damit sie zuverlässig schnell bleibt.", "Optimizes the hard drive or SSD so it stays reliably fast.");
+            A("d_optimize", "Optimiert das Windows-Laufwerk C: (Festplatte oder SSD), damit es zuverlässig schnell bleibt.", "Optimizes the Windows drive C: (hard drive or SSD) so it stays reliably fast.");
             A("t_wucache", "UPDATE-CACHE LEEREN", "CLEAR UPDATE CACHE");
             A("d_wucache", "Löscht bereits heruntergeladene Update-Dateien – hilft, wenn Windows-Updates hängen bleiben.", "Deletes already downloaded update files – helps when Windows updates get stuck.");
             A("t_visualfx", "VISUELLE EFFEKTE", "VISUAL EFFECTS");
-            A("d_visualfx", "Schaltet Animationen und optische Effekte ab – ältere PCs fühlen sich dadurch flüssiger an.", "Turns off animations and visual effects – makes older PCs feel smoother.");
+            A("d_visualfx", "Öffnet die Leistungsoptionen von Windows. Dort schaltest du Animationen und optische Effekte ab – ältere PCs laufen dann flüssiger.", "Opens the Windows performance options. Turn off animations and visual effects there – older PCs then run smoother.");
             A("opt_info_t", "HINWEIS ZU WINUTIL", "ABOUT WINUTIL");
             A("opt_info", "Open-Source-Tool von Chris Titus Tech (github.com/ChrisTitusTech/winutil) – wird bei jedem Start frisch geladen und mit Admin-Rechten ausgeführt. Vorher Kachel 02 nutzen!",
                           "Open-source tool by Chris Titus Tech (github.com/ChrisTitusTech/winutil) – downloaded fresh on every start and run with admin rights. Use tile 02 first!");
@@ -759,7 +795,7 @@ namespace ToolBox
             A("name_none", "(keiner)", "(none)");
             A("name_edit", "ÄNDERN", "EDIT");
             A("chname", "BENUTZERNAME ÄNDERN", "CHANGE USERNAME");
-            A("chname_intro", "Dieser Name erscheint im Admin-Raster (2–24 Zeichen).", "This name appears in the admin grid (2–24 characters).");
+            A("chname_intro", "Dein Anzeigename (2–24 Zeichen). Bei eingeschalteter Statistik sieht ihn auch der Ersteller.", "Your display name (2–24 characters). With statistics on, the creator can see it too.");
             A("chname_ok", "SPEICHERN", "SAVE");
             A("log_name", "[ OK ] benutzername geändert", "[ OK ] username changed");
             A("acc_created", "erstellt : ", "created  : ");
@@ -2203,7 +2239,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "6.1";
+        public const string VERSION = "6.2";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -2361,7 +2397,9 @@ namespace ToolBox
     // =====================================================================
     static class Updater
     {
-        public const string REPO = "notanom4ly/toolbox";
+        // Neuer GitHub-Name! Der alte (notanom4ly) ist frei und könnte von Fremden registriert werden.
+        public const string REPO = "notnixxus/toolbox";
+        static string DownloadPrefix { get { return "https://github.com/" + REPO + "/releases/download/"; } }
         public const string ASSET = "ToolBox.exe";
 
         // 0 = noch nicht geprüft, 1 = prüft, 2 = aktuell, 3 = Update verfügbar, 4 = Fehler, 5 = lädt herunter
@@ -2414,11 +2452,12 @@ namespace ToolBox
                     foreach (Match m in Regex.Matches(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\""))
                     {
                         string u = m.Groups[1].Value.Replace("\\/", "/");
-                        if (u.EndsWith("/" + ASSET, StringComparison.OrdinalIgnoreCase)) { dl = u; break; }
+                        if (u.StartsWith(DownloadPrefix, StringComparison.OrdinalIgnoreCase) &&
+                            u.EndsWith("/" + ASSET, StringComparison.OrdinalIgnoreCase)) { dl = u; break; }
                     }
                     if (tag == "") throw new Exception("no tag");
                     Latest = tag.TrimStart('v', 'V');
-                    PageUrl = page != "" ? page : "https://github.com/" + REPO + "/releases/latest";
+                    PageUrl = page.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase) ? page : "https://github.com/" + REPO + "/releases/latest";
                     DownloadUrl = dl;
                     State = IsNewer(tag) ? 3 : 2;
                 }
@@ -2431,8 +2470,11 @@ namespace ToolBox
         public static void Download(Action<int> progress, Action<string> ok, Action<string> fail)
         {
             if (State != 3 || DownloadUrl == "") { if (fail != null) fail("no download"); return; }
+            if (!DownloadUrl.StartsWith(DownloadPrefix, StringComparison.OrdinalIgnoreCase)) { if (fail != null) fail("invalid url"); return; }
             State = 5;
-            string target = Path.Combine(Path.GetTempPath(), "ToolBox_update_" + Latest + ".exe");
+            string dir, target;
+            try { dir = UpdateDir(); target = Path.Combine(dir, ASSET); }
+            catch (Exception ex) { State = 3; if (fail != null) fail(ex.Message); return; }
             WebClient wc = Client();
             wc.DownloadProgressChanged += delegate (object s, DownloadProgressChangedEventArgs e) { if (progress != null) progress(e.ProgressPercentage); };
             wc.DownloadFileCompleted += delegate (object s, System.ComponentModel.AsyncCompletedEventArgs e)
@@ -2452,11 +2494,38 @@ namespace ToolBox
                     }
                     catch (Exception ex) { err = ex.Message; }
                 }
-                if (err != null) { State = 3; try { File.Delete(target); } catch { } if (fail != null) fail(err); }
+                if (err != null) { State = 3; try { Directory.Delete(dir, true); } catch { } if (fail != null) fail(err); }
                 else if (ok != null) ok(target);
             };
             try { wc.DownloadFileAsync(new Uri(DownloadUrl), target); }
-            catch (Exception ex) { State = 3; wc.Dispose(); if (fail != null) fail(ex.Message); }
+            catch (Exception ex) { State = 3; wc.Dispose(); try { Directory.Delete(dir, true); } catch { } if (fail != null) fail(ex.Message); }
+        }
+
+        // Eigener Ordner für den Download. Läuft die ToolBox mit Adminrechten, dürfen nur Administratoren
+        // und SYSTEM hineinschreiben – so kann kein anderes Programm die EXE vor der Installation austauschen.
+        static string UpdateDir()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "ToolBox_update_" + Guid.NewGuid().ToString("N"));
+            bool admin = false;
+            try { admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator); } catch { }
+            if (admin)
+            {
+                try
+                {
+                    System.Security.AccessControl.DirectorySecurity ds = new System.Security.AccessControl.DirectorySecurity();
+                    ds.SetAccessRuleProtection(true, false);
+                    foreach (WellKnownSidType t in new[] { WellKnownSidType.BuiltinAdministratorsSid, WellKnownSidType.LocalSystemSid })
+                        ds.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(new SecurityIdentifier(t, null),
+                            System.Security.AccessControl.FileSystemRights.FullControl,
+                            System.Security.AccessControl.InheritanceFlags.ContainerInherit | System.Security.AccessControl.InheritanceFlags.ObjectInherit,
+                            System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Allow));
+                    Directory.CreateDirectory(dir, ds);
+                    return dir;
+                }
+                catch { }
+            }
+            Directory.CreateDirectory(dir);
+            return dir;
         }
 
         // Ersetzt die laufende EXE nach dem Beenden und startet die neue Version
@@ -2466,22 +2535,22 @@ namespace ToolBox
             {
                 string cur = Application.ExecutablePath;
                 int pid = Process.GetCurrentProcess().Id;
-                string bat = Path.Combine(Path.GetTempPath(), "ToolBox_update.cmd");
-                string script =
-                    "@echo off\r\n" +
-                    ":wait\r\n" +
-                    "tasklist /FI \"PID eq " + pid + "\" 2>nul | find \"" + pid + "\" >nul && (timeout /t 1 /nobreak >nul & goto wait)\r\n" +
-                    "set n=0\r\n" +
-                    ":copy\r\n" +
-                    "copy /y \"" + newExe + "\" \"" + cur + "\" >nul 2>&1 || (set /a n+=1 & timeout /t 1 /nobreak >nul & if %n% lss 10 goto copy)\r\n" +
-                    "del \"" + newExe + "\" >nul 2>&1\r\n" +
-                    "start \"\" \"" + cur + "\" /nointro\r\n" +
-                    "del \"%~f0\"\r\n";
-                File.WriteAllText(bat, script, Encoding.Default);
-                ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", "/c \"" + bat + "\"");
-                psi.WindowStyle = ProcessWindowStyle.Hidden;
-                psi.CreateNoWindow = true;
+                string dir = Path.GetDirectoryName(newExe);
+                bool ownDir = Path.GetFileName(dir).StartsWith("ToolBox_update_", StringComparison.OrdinalIgnoreCase);
+                // PowerShell statt .cmd-Datei: kein Skript auf der Platte, das jemand austauschen könnte, und Pfade
+                // mit Umlauten funktionieren (eine .cmd würde in der falschen Codepage gelesen -> Update scheitert).
+                string ps =
+                    "$ErrorActionPreference = 'SilentlyContinue'\n" +
+                    "for ($i = 0; $i -lt 240 -and (Get-Process -Id " + pid + " -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 250 }\n" +
+                    "for ($i = 0; $i -lt 20; $i++) { try { Copy-Item -LiteralPath '" + MainForm.Q(newExe) + "' -Destination '" + MainForm.Q(cur) + "' -Force -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 500 } }\n" +
+                    (ownDir ? "Remove-Item -LiteralPath '" + MainForm.Q(dir) + "' -Recurse -Force\n"
+                            : "Remove-Item -LiteralPath '" + MainForm.Q(newExe) + "' -Force\n") +
+                    "Start-Process -FilePath '" + MainForm.Q(cur) + "' -ArgumentList '/nointro'\n";
+                ProcessStartInfo psi = new ProcessStartInfo(MainForm.PowerShellExe,
+                    "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand " +
+                    Convert.ToBase64String(Encoding.Unicode.GetBytes(ps)));
                 psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
                 Process.Start(psi);
                 return true;
             }
@@ -2827,6 +2896,13 @@ namespace ToolBox
         [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
         [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MEMSTAT m);
         [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
+        [DllImport("user32.dll", SetLastError = true)] static extern bool LockWorkStation();
+        [DllImport("user32.dll", SetLastError = true)] static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
+        [DllImport("user32.dll")] static extern bool CloseDesktop(IntPtr h);
+        [DllImport("user32.dll")] static extern IntPtr GetThreadDesktop(uint threadId);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetUserObjectInformation(IntPtr h, int index, StringBuilder info, int len, out int needed);
+        [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+        [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
         [DllImport("user32.dll")] static extern IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
         [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr hhk);
         [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
@@ -2848,7 +2924,20 @@ namespace ToolBox
 
         static string L(string k) { return I18n.L(k); }
         static string LF(string k, params object[] a) { return string.Format(I18n.L(k), a); }
-        static string Q(string s) { return s.Replace("'", "''"); }
+        // Für Text in einfachen PowerShell-Anführungszeichen. PowerShell zählt auch die typografischen
+        // Zeichen ‘ ’ ‚ ‛ als Anführungszeichen – deshalb werden alle verdoppelt. Sonst könnte z. B. ein
+        // Dateiname wie  x’; Befehl; ’  eigene Befehle mit Adminrechten einschleusen.
+        internal static string Q(string s)
+        {
+            if (s == null) return "";
+            StringBuilder sb = new StringBuilder(s.Length + 8);
+            foreach (char c in s)
+            {
+                sb.Append(c);
+                if (c == '\'' || c == '‘' || c == '’' || c == '‚' || c == '‛') sb.Append(c);
+            }
+            return sb.ToString();
+        }
 
         float k = 1f;
         Panel root;
@@ -2890,6 +2979,8 @@ namespace ToolBox
         LowLevelKeyboardProc kbProc;   // als Feld halten -> wird nicht vom GC eingesammelt
         bool kbLocked;
         Timer kbTimer = new Timer();
+        Timer lockWatch = new Timer();   // erkennt Strg+Alt+Entf (gesicherter Desktop) -> Sperren aufheben
+        bool kbWatch, msWatch;
         int kbRemain;
         NumericUpDown kbSeconds;
         HackButton kbButton;
@@ -2956,6 +3047,8 @@ namespace ToolBox
             clickTimer.Tick += ClickTick;
             kbTimer.Tick += KbTick;
             msTimer.Tick += MsTick;
+            lockWatch.Interval = 200;
+            lockWatch.Tick += LockWatchTick;
             anim.Interval = 80;
             anim.Tick += AnimTick;
 
@@ -3109,7 +3202,9 @@ namespace ToolBox
                     AdminApi.DashboardPath = path;
                 }
             }
-            try { Process.Start(path); Log(L("log_ad_dash"), K_MUTED); } catch { }
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            if (ext != ".html" && ext != ".htm") { AdminApi.DashboardPath = ""; return; }   // nur HTML-Dateien öffnen
+            try { OpenUnelevated(path); Log(L("log_ad_dash"), K_MUTED); } catch { }
         }
 
         void RefreshAdmin()
@@ -3423,7 +3518,7 @@ namespace ToolBox
             if (Updater.State != 3) { CheckUpdates(true); return; }
             if (Updater.DownloadUrl == "")
             {
-                try { Process.Start(Updater.PageUrl); } catch { }
+                try { if (Updater.PageUrl.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase)) OpenUnelevated(Updater.PageUrl); } catch { }
                 return;
             }
             DialogResult r = MessageBox.Show(this, LF("up_ask", Updater.Latest, Telemetry.VERSION), L("up_ask_title"),
@@ -3984,7 +4079,7 @@ namespace ToolBox
             if (authMode != 2)
             {
                 remember = new HackCheck(L("remember"));
-                remember.SetBounds(16, y + 4, 220, 24);
+                remember.SetBounds(16, y + 4, 200, 24);   // endet vor "passwort vergessen?" (rechts, 200 breit)
                 c.Controls.Add(remember);
                 if (authMode == 0)
                 {
@@ -4117,6 +4212,7 @@ namespace ToolBox
         void SignOut()
         {
             moverTimer.Stop();
+            SetThreadExecutionState(0x80000000);   // Ruhemodus wieder normal erlauben
             clickTimer.Stop();
             Telemetry.SessionEnd(false);
             Store.ClearRemember(user);
@@ -4434,23 +4530,23 @@ namespace ToolBox
             p.Controls.Add(mv);
 
             mvBadge = Badge(mv, cw);
-            LblBox(mv, L("mv_desc"), 16, 50, cw - 32, 50, Theme.D(9.5f), Theme.Muted);
+            LblBox(mv, L("mv_desc"), 16, 50, cw - 32, 52, Theme.D(9.5f), Theme.Muted);
 
             int mvSel = mvMode != null ? mvMode.SelectedIndex : 0;
             int mvVal = mvInterval != null ? (int)mvInterval.Value : 15;
-            FieldLabel(mv, L("mv_interval"), 16, 96);
-            mvInterval = Num(mv, 16, 116, cw - 32, 1, 3600, mvVal);
+            FieldLabel(mv, L("mv_interval"), 16, 106);
+            mvInterval = Num(mv, 16, 126, cw - 32, 1, 3600, mvVal);
 
-            FieldLabel(mv, L("mv_mode"), 16, 154);
-            mvMode = Combo(mv, 16, 174, cw - 32, mvSel, L("mv_mode0"), L("mv_mode1"));
+            FieldLabel(mv, L("mv_mode"), 16, 164);
+            mvMode = Combo(mv, 16, 184, cw - 32, mvSel, L("mv_mode0"), L("mv_mode1"));
 
             mvButton = new HackButton("", true);
-            mvButton.SetBounds(16, 220, cw - 32, 44);
+            mvButton.SetBounds(16, 230, cw - 32, 44);
             mvButton.Click += delegate { ToggleMover(); };
             mv.Controls.Add(mvButton);
 
-            mvStats1 = Lbl(mv, "", 16, 284, Theme.F(9f), Theme.Muted);
-            mvStats2 = Lbl(mv, "", 16, 306, Theme.F(9f), Theme.Muted);
+            mvStats1 = Lbl(mv, "", 16, 292, Theme.F(9f), Theme.Muted);
+            mvStats2 = Lbl(mv, "", 16, 314, Theme.F(9f), Theme.Muted);
             UpdateMoverUi();
 
             // vorhandene auswahl merken (bei sprach-/themenwechsel)
@@ -4599,6 +4695,7 @@ namespace ToolBox
             kbHook = SetWindowsHookEx(WH_KEYBOARD_LL, kbProc, GetModuleHandle(null), 0);
             if (kbHook == IntPtr.Zero) { Log(L("log_kbd_fail"), K_ACC); return; }
             kbLocked = true;
+            kbWatch = StartLockWatch();
             kbRemain = kbSeconds != null ? (int)kbSeconds.Value : 60;
             kbTimer.Interval = 1000;
             kbTimer.Start();
@@ -4613,6 +4710,48 @@ namespace ToolBox
             if (kbLocked) Log(L(auto ? "log_kbd_auto" : "log_kbd_off"), K_OK);
             kbLocked = false;
             UpdateKeyboardUi();
+        }
+
+        // Hat gerade unser eigener Desktop die Eingabe? Bei Strg+Alt+Entf, Sperrbildschirm oder UAC-Abfrage
+        // schaltet Windows auf einen gesicherten Desktop um – dann heben wir Maus- und Tastatursperre auf.
+        static string DesktopName(IntPtr h)
+        {
+            if (h == IntPtr.Zero) return null;
+            StringBuilder sb = new StringBuilder(256);
+            int need;
+            return GetUserObjectInformation(h, 2, sb, sb.Capacity * 2, out need) ? sb.ToString() : null;   // 2 = UOI_NAME
+        }
+
+        static bool OwnDesktopHasInput()
+        {
+            IntPtr h = OpenInputDesktop(0, false, 0x0001);   // DESKTOP_READOBJECTS
+            if (h == IntPtr.Zero) return false;              // kein Zugriff -> gesicherter Desktop ist aktiv
+            try
+            {
+                string inp = DesktopName(h), own = DesktopName(GetThreadDesktop(GetCurrentThreadId()));
+                return inp == null || own == null || string.Equals(inp, own, StringComparison.OrdinalIgnoreCase);
+            }
+            finally { CloseDesktop(h); }
+        }
+
+        // läuft alle 200 ms, solange eine Sperre aktiv ist
+        void LockWatchTick(object sender, EventArgs e)
+        {
+            if (!kbLocked && !msLocked) { lockWatch.Stop(); return; }
+            bool ok;
+            try { ok = OwnDesktopHasInput(); } catch { ok = true; }
+            if (ok) return;
+            if (kbLocked && kbWatch) UnlockKeyboard(false);
+            if (msLocked && msWatch) UnlockMouse(false);
+        }
+
+        // Nur überwachen, wenn die Prüfung beim Sperren funktioniert – sonst würde die Sperre sofort wieder aufgehen.
+        bool StartLockWatch()
+        {
+            bool ok;
+            try { ok = OwnDesktopHasInput(); } catch { ok = false; }
+            if (ok && !lockWatch.Enabled) lockWatch.Start();
+            return ok;
         }
 
         void KbTick(object sender, EventArgs e)
@@ -4699,6 +4838,7 @@ namespace ToolBox
             if (msHook == IntPtr.Zero) { Log(L("log_ms_fail"), K_ACC); return; }
             msHotReg = RegisterHotKey(Handle, HK_MOUSEUNLOCK, 0x0002 | 0x0004, 0x4D);   // Strg+Umschalt+M
             msLocked = true;
+            msWatch = StartLockWatch();
             msRemain = msSeconds != null ? (int)msSeconds.Value : 60;
             msTimer.Interval = 1000; msTimer.Start();
             Log(LF("log_ms_on", msRemain), K_ACC);
@@ -4727,7 +4867,7 @@ namespace ToolBox
         // ---- Bildschirm sperren ----
         void LockScreen()
         {
-            try { Process.Start("rundll32.exe", "user32.dll,LockWorkStation"); Log(L("log_lockscreen"), K_ACC); }
+            try { if (!LockWorkStation()) throw new System.ComponentModel.Win32Exception(); Log(L("log_lockscreen"), K_ACC); }
             catch (Exception ex) { Log(LF("log_error", L("t_lockscreen"), ex.Message), K_ACC); }
         }
 
@@ -4738,25 +4878,105 @@ namespace ToolBox
             {
                 od.Title = L("t_hash");
                 if (od.ShowDialog(this) != DialogResult.OK) return;
-                string f = od.FileName.Replace("'", "''");
                 RunInWindow(L("t_hash"),
-                    "$f = '" + f + "'\n" +
-                    "Write-Host ('datei: ' + $f) -ForegroundColor Cyan; Write-Host ''\n" +
-                    "'MD5','SHA1','SHA256' | ForEach-Object { $h = (Get-FileHash -Algorithm $_ -LiteralPath $f).Hash; Write-Host ('{0,-8} {1}' -f $_, $h) -ForegroundColor White }\n");
+                    "$f = '" + Q(od.FileName) + "'\n" +
+                    "Write-Host ('  ' + '" + Q(L("hash_file")) + "'.Replace('{0}', $f)) -ForegroundColor Cyan; Write-Host ''\n" +
+                    "'MD5','SHA1','SHA256' | ForEach-Object { $h = (Get-FileHash -Algorithm $_ -LiteralPath $f -ErrorAction SilentlyContinue).Hash; Write-Host ('  {0,-8} {1}' -f $_, $h) -ForegroundColor White }\n" +
+                    "Write-Host ''; Write-Host '  " + Q(L("hash_tip")) + "' -ForegroundColor DarkGray\n");
             }
         }
         void FindDupes()
         {
             using (FolderBrowserDialog fb = new FolderBrowserDialog())
             {
-                fb.Description = L("t_dupes");
-                if (fb.ShowDialog(this) != DialogResult.OK) return;
-                string d = fb.SelectedPath.Replace("'", "''");
-                RunInWindow(L("t_dupes"),
-                    "$d = '" + d + "'\nWrite-Host ('ordner: ' + $d) -ForegroundColor Cyan; Write-Host ''\n" +
-                    "Get-ChildItem $d -Recurse -File -ErrorAction SilentlyContinue | Group-Object Length | Where-Object Count -gt 1 | ForEach-Object { $_.Group | Get-FileHash -Algorithm MD5 -ErrorAction SilentlyContinue } | Group-Object Hash | Where-Object Count -gt 1 | ForEach-Object { Write-Host ''; Write-Host ('doppelt (' + $_.Count + '):') -ForegroundColor Yellow; $_.Group.Path | ForEach-Object { Write-Host ('   ' + $_) } }\n" +
-                    "Write-Host ''; Write-Host 'fertig' -ForegroundColor Green\n");
+                fb.Description = L("dup_pick");
+                fb.ShowNewFolderButton = false;
+                if (fb.ShowDialog(this) != DialogResult.OK || string.IsNullOrEmpty(fb.SelectedPath)) return;
+                RunInWindow(L("t_dupes"), PsDupes(fb.SelectedPath));
             }
+        }
+        // Doppelte Dateien: erst nach Größe vorsortieren (Hashtabelle statt Group-Object, das in
+        // Windows PowerShell 5.1 bei vielen Dateien sehr langsam ist), dann nur gleich große Dateien
+        // per SHA1 vergleichen. -LiteralPath, damit Ordner mit [ ] im Namen funktionieren.
+        // Leere Dateien und reine Cloud-Dateien (OneDrive „nur online“) werden ausgelassen.
+        string PsDupes(string folder)
+        {
+            string s = @"$ErrorActionPreference = 'SilentlyContinue'
+$d = '§DIR§'
+$cr = [string][char]13
+function Fmt([double]$b) { if ($b -ge 1GB) { return ('{0:N2} GB' -f ($b / 1GB)) }; if ($b -ge 1MB) { return ('{0:N1} MB' -f ($b / 1MB)) }; if ($b -ge 1KB) { return ('{0:N0} KB' -f ($b / 1KB)) }; return ('{0:N0} B' -f $b) }
+Write-Host ('  ' + '§FOLDER§'.Replace('{0}', $d)) -ForegroundColor Cyan
+if (-not (Test-Path -LiteralPath $d -PathType Container)) { Write-Host '  §NOFOLDER§' -ForegroundColor Red; return }
+if ($d.Length -le 3) { Write-Host '  §DRIVE§' -ForegroundColor DarkYellow }
+Write-Host ''
+
+$sw = [System.Diagnostics.Stopwatch]::StartNew()
+$bySize = @{}
+$n = 0; $cloud = 0
+Get-ChildItem -LiteralPath $d -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+    $n++
+    if ($sw.ElapsedMilliseconds -ge 250) { $sw.Restart(); Write-Host -NoNewline ($cr + '  ' + '§COLLECT§'.Replace('{0}', $n.ToString('N0'))) -ForegroundColor DarkGray }
+    $len = $_.Length
+    if ($len -le 0) { return }
+    if (([int64]$_.Attributes -band 0x441000) -ne 0) { $cloud++; return }
+    $l = $bySize[$len]
+    if ($null -eq $l) { $l = New-Object System.Collections.Generic.List[string]; $bySize[$len] = $l }
+    $l.Add($_.FullName)
+}
+Write-Host ($cr + '  ' + '§COLLECT§'.Replace('{0}', $n.ToString('N0'))) -ForegroundColor DarkGray
+
+$cand = New-Object System.Collections.Generic.List[object]
+$total = 0
+foreach ($k in $bySize.Keys) { $l = $bySize[$k]; if ($l.Count -gt 1) { $cand.Add([pscustomobject]@{ Size = [int64]$k; Paths = $l }); $total += $l.Count } }
+$bySize = $null
+$alg = [System.Security.Cryptography.SHA1]::Create()
+$groups = New-Object System.Collections.Generic.List[object]
+$done = 0
+foreach ($c in $cand) {
+    $byHash = @{}
+    foreach ($p in $c.Paths) {
+        $done++
+        if ($sw.ElapsedMilliseconds -ge 250) { $sw.Restart(); Write-Host -NoNewline ($cr + '  ' + '§COMPARE§'.Replace('{0}', $done.ToString('N0')).Replace('{1}', $total.ToString('N0'))) -ForegroundColor DarkGray }
+        $h = $null
+        try { $fs = [System.IO.File]::OpenRead($p); try { $h = [System.BitConverter]::ToString($alg.ComputeHash($fs)) } finally { $fs.Dispose() } } catch { $h = $null }
+        if ($h) { $g = $byHash[$h]; if ($null -eq $g) { $g = New-Object System.Collections.Generic.List[string]; $byHash[$h] = $g }; $g.Add($p) }
+    }
+    foreach ($g in $byHash.Values) { if ($g.Count -gt 1) { $groups.Add([pscustomobject]@{ Size = $c.Size; Paths = $g }) } }
+}
+if ($total -gt 0) { Write-Host ($cr + '  ' + '§COMPARE§'.Replace('{0}', $done.ToString('N0')).Replace('{1}', $total.ToString('N0'))) -ForegroundColor DarkGray }
+
+Write-Host ''
+if ($groups.Count -eq 0) {
+    Write-Host '  §NONE§' -ForegroundColor Green
+} else {
+    Write-Host '  §ORDER§' -ForegroundColor DarkGray
+    $extra = 0; $free = [int64]0
+    foreach ($g in @($groups | Sort-Object { $_.Size * ($_.Paths.Count - 1) })) {
+        Write-Host ''
+        Write-Host ('  ' + '§GROUP§'.Replace('{0}', [string]$g.Paths.Count).Replace('{1}', (Fmt $g.Size))) -ForegroundColor Yellow
+        foreach ($p in @($g.Paths | Sort-Object)) { Write-Host ('     ' + $p) }
+        $extra += $g.Paths.Count - 1
+        $free += $g.Size * ($g.Paths.Count - 1)
+    }
+    Write-Host ''
+    Write-Host ('  ' + '§FOUND§'.Replace('{0}', $extra.ToString('N0')).Replace('{1}', $groups.Count.ToString('N0')).Replace('{2}', (Fmt $free))) -ForegroundColor Green
+}
+if ($cloud -gt 0) { Write-Host ('  ' + '§CLOUD§'.Replace('{0}', $cloud.ToString('N0'))) -ForegroundColor DarkYellow }
+Write-Host '  §TIP§' -ForegroundColor DarkGray
+";
+            return Head(L("t_dupes")) + s
+                .Replace("§FOLDER§", Q(L("dup_folder")))
+                .Replace("§NOFOLDER§", Q(L("dup_nofolder")))
+                .Replace("§DRIVE§", Q(L("dup_drive")))
+                .Replace("§COLLECT§", Q(L("dup_collect")))
+                .Replace("§COMPARE§", Q(L("dup_compare")))
+                .Replace("§NONE§", Q(L("dup_none")))
+                .Replace("§ORDER§", Q(L("dup_order")))
+                .Replace("§GROUP§", Q(L("dup_group")))
+                .Replace("§FOUND§", Q(L("dup_found")))
+                .Replace("§CLOUD§", Q(L("dup_cloud")))
+                .Replace("§TIP§", Q(L("dup_tip")))
+                .Replace("§DIR§", Q(folder));   // zuletzt: Ordnernamen dürfen selbst § enthalten
         }
         void ShredFile()
         {
@@ -4765,18 +4985,33 @@ namespace ToolBox
                 od.Title = L("t_shred");
                 if (od.ShowDialog(this) != DialogResult.OK) return;
                 if (!Confirm(L("t_shred"), LF("c_shred", od.FileName))) return;
-                string f = od.FileName.Replace("'", "''");
-                RunInWindow(L("t_shred"),
-                    "$f = '" + f + "'\n" +
-                    "if (Test-Path -LiteralPath $f) {\n" +
-                    "  $len = (Get-Item -LiteralPath $f).Length\n" +
-                    "  $fs = [System.IO.File]::OpenWrite($f)\n" +
-                    "  $buf = New-Object byte[] 65536; $r = New-Object System.Random; $w = 0\n" +
-                    "  while ($w -lt $len) { $r.NextBytes($buf); $n = [Math]::Min($buf.Length, $len - $w); $fs.Write($buf, 0, $n); $w += $n }\n" +
-                    "  $fs.Close(); Remove-Item -LiteralPath $f -Force\n" +
-                    "  Write-Host 'datei ueberschrieben und geloescht' -ForegroundColor Green\n" +
-                    "} else { Write-Host 'datei nicht gefunden' -ForegroundColor Red }\n");
+                RunInWindow(L("t_shred"), PsShred(od.FileName));
             }
+        }
+
+        // Überschreibt die Datei einmal mit Zufallsdaten, schreibt das sicher auf den Datenträger (Flush)
+        // und löscht sie dann. Schreibgeschützte Dateien werden vorher freigegeben.
+        string PsShred(string file)
+        {
+            string s = @"$f = '§FILE§'
+if (Test-Path -LiteralPath $f -PathType Leaf) {
+  try {
+    $it = Get-Item -LiteralPath $f -Force -ErrorAction Stop
+    if ($it.IsReadOnly) { $it.IsReadOnly = $false }
+    $len = [int64]$it.Length
+    $fs = [System.IO.File]::Open($f, 'Open', 'Write', 'None')
+    try {
+      $buf = New-Object byte[] 65536; $r = New-Object System.Random; $w = [int64]0
+      while ($w -lt $len) { $r.NextBytes($buf); $n = [int][Math]::Min([int64]$buf.Length, $len - $w); $fs.Write($buf, 0, $n); $w += $n }
+      $fs.Flush($true)
+    } finally { $fs.Close() }
+    Remove-Item -LiteralPath $f -Force -ErrorAction Stop
+    Write-Host '  §DONE§' -ForegroundColor Green
+  } catch { Write-Host ('  §FAIL§ ' + $_.Exception.Message) -ForegroundColor Red }
+} else { Write-Host '  §NOTFOUND§' -ForegroundColor Red }
+";
+            return s.Replace("§DONE§", Q(L("sh_done"))).Replace("§FAIL§", Q(L("sh_fail")))
+                    .Replace("§NOTFOUND§", Q(L("sh_notfound"))).Replace("§FILE§", Q(file));
         }
 
         void ToggleMover()
@@ -4784,12 +5019,14 @@ namespace ToolBox
             if (moverTimer.Enabled)
             {
                 moverTimer.Stop();
+                SetThreadExecutionState(0x80000000);   // ES_CONTINUOUS -> Ruhemodus wieder normal erlauben
                 Log(LF("log_mv_stop", mvCount), K_MUTED);
             }
             else
             {
                 moverTimer.Interval = (int)mvInterval.Value * 1000;
                 moverTimer.Start();
+                SetThreadExecutionState(0x80000000 | 0x00000001 | 0x00000002);   // CONTINUOUS | SYSTEM_REQUIRED | DISPLAY_REQUIRED
                 Telemetry.Track("mover");
                 Log(LF("log_mv_start", mvInterval.Value), K_ACC);
             }
@@ -4824,6 +5061,9 @@ namespace ToolBox
                 y = Math.Min(Math.Max(cur.Y + rnd.Next(-50, 51), scr.Top), scr.Bottom - 1);
             }
             Cursor.Position = new Point(x, y);
+            // SetCursorPos allein zählt für Windows nicht als Eingabe -> zusätzlich eine echte
+            // (unsichtbare) Mausbewegung senden, damit Bildschirmschoner und "abwesend" nicht anspringen
+            mouse_event(0x0001, 0, 0, 0, UIntPtr.Zero);   // MOUSEEVENTF_MOVE, 0/0
             mvCount++;
             mvLast = "X=" + x + "  Y=" + y + "  @ " + DateTime.Now.ToString("HH:mm:ss");
             if (mvStats1 != null && !mvStats1.IsDisposed)
@@ -4922,7 +5162,7 @@ namespace ToolBox
                     delegate { if (ConfirmTempDelete()) RunInWindow(L("t_temp"), PsTemp()); }),
                 new Tool("ports", "$ Get-NetTCPConnection -State Listen", false, delegate { RunInWindow(L("t_ports"), PsPorts()); }),
                 new Tool("events", "$ Get-WinEvent -Level 1,2", false, delegate { RunInWindow(L("t_events"), PsEvents()); }),
-                new Tool("hosts", "$ hosts-datei anzeigen", false, delegate { RunInWindow(L("t_hosts"), PsHosts()); }),
+                new Tool("hosts", "$ Get-Content $env:windir\\System32\\drivers\\etc\\hosts", false, delegate { RunInWindow(L("t_hosts"), PsHosts()); }),
             };
             int y = AddTiles(p, tools, 2, 86, 64);
 
@@ -4950,7 +5190,7 @@ namespace ToolBox
             Panel p = NewPage(L("pg_net_h"), L("pg_net_hint"), 2);
 
             Tool[] tools = {
-                new Tool("devices", "$ ping-sweep (lokales netz)\n$ Get-NetNeighbor + DNS-Namen", false, delegate { RunInWindow(L("t_devices"), PsDevices()); }),
+                new Tool("devices", "$ Ping.SendPingAsync (/24)\n$ Get-NetNeighbor + Dns.GetHostEntry", false, delegate { RunInWindow(L("t_devices"), PsDevices()); }),
                 new Tool("ipconfig", "$ ipconfig /all", false,                  delegate { RunInWindow(L("t_ipconfig"), PsIpconfig()); }),
                 new Tool("pubip", "$ Invoke-RestMethod https://api.ipify.org", false, delegate { RunInWindow(L("t_pubip"), PsPubIp()); }),
                 new Tool("ping", "$ ping 8.8.8.8\n$ ping google.com", false, delegate { RunInWindow(L("t_ping"), PsPing()); }),
@@ -5004,7 +5244,7 @@ namespace ToolBox
                 new Tool("taskmgr", "$ taskmgr.exe", false,               delegate { Launch(L("t_taskmgr"), "taskmgr.exe"); }),
                 new Tool("devmgr", "$ devmgmt.msc", false,               delegate { Launch(L("t_devmgr"), "devmgmt.msc"); }),
                 new Tool("services", "$ services.msc", false,              delegate { Launch(L("t_services"), "services.msc"); }),
-                new Tool("bigfiles", "$ groesste Dateien im Profil", false, delegate { RunInWindow(L("t_bigfiles"), PsBigFiles()); }),
+                new Tool("bigfiles", "$ Get-ChildItem $env:USERPROFILE -Recurse -File\n$ Sort-Object Length -Descending", false, delegate { RunInWindow(L("t_bigfiles"), PsBigFiles()); }),
                 new Tool("winkey", "$ OA3xOriginalProductKey", false, delegate { RunInWindow(L("t_winkey"), PsWinKey()); }),
                 new Tool("envvars", "$ Get-ChildItem Env:", false, delegate { RunInWindow(L("t_envvars"), PsEnvVars()); }),
             };
@@ -5142,7 +5382,7 @@ namespace ToolBox
                 "if ($null -eq $old) { Remove-ItemProperty $k -Name SystemRestorePointCreationFrequency -ErrorAction SilentlyContinue }\n" +
                 "else { Set-ItemProperty $k -Name SystemRestorePointCreationFrequency -Value $old -Type DWord }\n" +
                 "Write-Host ''\n" + Head(L("ps_rp_list")) +
-                "Get-ComputerRestorePoint | Select-Object -Last 5 | Select-Object @{n='Zeit';e={$_.ConvertToDateTime($_.CreationTime)}}, Description | Format-Table -AutoSize\n";
+                "Get-ComputerRestorePoint | Select-Object -Last 5 | Select-Object @{n='" + Q(L("col_time")) + "';e={$_.ConvertToDateTime($_.CreationTime)}}, Description | Format-Table -AutoSize\n";
         }
 
         string PsUltimate()
@@ -5192,8 +5432,10 @@ namespace ToolBox
             int half = (cw - 32 - 12) / 2;
             bool rem = Store.IsRemembered(user), hasCode = !string.IsNullOrEmpty(user.RecHash);
             bool hasName = !string.IsNullOrEmpty(user.Name);
-            Lbl(acc, L("acc_name"), 16, 52, Theme.F(9.5f), Theme.Muted);
-            LblBox(acc, hasName ? user.Name : L("name_none"), 92, 52, cw - 32 - 92 - 62, 20, Theme.FB(9.5f), hasName ? Theme.Text : Theme.Warn).AutoEllipsis = true;
+            // werte immer rechts NEBEN die beschriftung setzen – sonst verdeckt "name     :" den anfang des werts
+            Label kName = Lbl(acc, L("acc_name"), 16, 52, Theme.F(9.5f), Theme.Muted);
+            int vx = Math.Max(92, kName.Right);
+            LblBox(acc, hasName ? user.Name : L("name_none"), vx, 52, cw - 94 - vx, 20, Theme.FB(9.5f), hasName ? Theme.Text : Theme.Warn).AutoEllipsis = true;
             HackButton chn = new HackButton(L("name_edit"), !hasName);
             chn.Font = Theme.FB(8f);
             chn.SetBounds(cw - 16 - 56, 50, 56, 22);
@@ -5201,10 +5443,10 @@ namespace ToolBox
             acc.Controls.Add(chn);
             LblBox(acc, L("acc_email") + user.Email, 16, 76, cw - 32, 20, Theme.F(9.5f), Theme.Text).AutoEllipsis = true;
             Lbl(acc, L("acc_created") + new DateTime(user.Created).ToString("dd.MM.yyyy  HH:mm"), 16, 98, Theme.F(9.5f), Theme.Muted);
-            Lbl(acc, L("acc_remember"), 16, 120, Theme.F(9.5f), Theme.Muted);
-            Lbl(acc, rem ? L("on") : L("off"), 92, 120, Theme.FB(9.5f), rem ? Theme.Ok : Theme.Muted);
-            Lbl(acc, L("acc_code"), 180, 120, Theme.F(9.5f), Theme.Muted);
-            Lbl(acc, hasCode ? L("code_yes") : L("code_no"), 240, 120, Theme.FB(9.5f), hasCode ? Theme.Ok : Theme.Warn);
+            Label kRem = Lbl(acc, L("acc_remember"), 16, 120, Theme.F(9.5f), Theme.Muted);
+            Label vRem = Lbl(acc, rem ? L("on") : L("off"), Math.Max(92, kRem.Right), 120, Theme.FB(9.5f), rem ? Theme.Ok : Theme.Muted);
+            Label kCode = Lbl(acc, L("acc_code"), Math.Max(180, vRem.Right + 16), 120, Theme.F(9.5f), Theme.Muted);
+            Lbl(acc, hasCode ? L("code_yes") : L("code_no"), kCode.Right, 120, Theme.FB(9.5f), hasCode ? Theme.Ok : Theme.Warn);
 
             HackButton cpw = new HackButton(L("chpw"), false);
             cpw.Font = Theme.FB(9f);
@@ -5315,36 +5557,45 @@ namespace ToolBox
         // ---- PowerShell-Helfer für neue Tools ----
         string PsWlanPw()
         {
-            return Head(L("t_wlanpw")) +
-                "$names = (netsh wlan show profiles) | Select-String 'All User Profile|Profil' | ForEach-Object { ($_ -replace '^[^:]*:\\s*','').Trim() }\n" +
-                "if (-not $names) { Write-Host '(keine WLAN-Profile gefunden)' -ForegroundColor Yellow; return }\n" +
-                "foreach ($n in $names) {\n" +
-                "  $x = netsh wlan show profile name=\"$n\" key=clear\n" +
-                "  $k = ($x | Select-String 'Key Content|Schl.sselinhalt' | Select-Object -First 1)\n" +
-                "  $pw = if ($k) { ($k.Line -replace '^[^:]*:\\s*','').Trim() } else { '(offen / kein passwort)' }\n" +
-                "  Write-Host ('  ' + $n) -ForegroundColor Cyan\n" +
-                "  Write-Host ('      ' + $pw) -ForegroundColor White\n" +
-                "}\n";
+            // Nur echte Profilzeilen ("    Profil für alle Benutzer : Name") – nicht die Überschriften
+            // ("Benutzerprofile", "Gruppenrichtlinienprofile …"), die früher als Fantasie-Netze auftauchten.
+            string s = @"$names = @(netsh wlan show profiles | ForEach-Object { if ($_ -match '^\s+\S.*?\s+:\s+(.+)$') { $Matches[1].Trim() } })
+if ($names.Count -eq 0) { Write-Host '  §NONE§' -ForegroundColor Yellow }
+foreach ($n in $names) {
+  $x = netsh wlan show profile name=""$n"" key=clear
+  $k = $x | Select-String 'Key Content|Schl.sselinhalt' | Select-Object -First 1
+  $pw = if ($k) { ($k.Line -replace '^[^:]*:\s*', '').Trim() } else { '§OPEN§' }
+  Write-Host ('  ' + $n) -ForegroundColor Cyan
+  Write-Host ('      ' + $pw) -ForegroundColor White
+}
+";
+            return Head(L("t_wlanpw")) + s.Replace("§NONE§", Q(L("wpw_none"))).Replace("§OPEN§", Q(L("wpw_open")));
         }
         string PsDnsCf()
         {
-            return Head(L("t_dnscf")) +
-                "$a = Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1\n" +
-                "if ($a) {\n" +
-                "  Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses 1.1.1.1,1.0.0.1\n" +
-                "  Write-Host ('DNS auf 1.1.1.1 / 1.0.0.1 gesetzt (Adapter: ' + $a.Name + ')') -ForegroundColor Green\n" +
-                "  Write-Host 'zuruecksetzen auf automatisch: Netzwerkadapter -> Eigenschaften -> IPv4 -> DNS automatisch' -ForegroundColor DarkGray\n" +
-                "} else { Write-Host 'kein aktiver Netzwerk-Adapter gefunden' -ForegroundColor Yellow }\n";
+            // Der Adapter mit Standard-Gateway (= Internet), echte Netzwerkkarten vor VPN/virtuellen Adaptern
+            string s = @"$cfg = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } | Sort-Object { -not $_.NetAdapter.HardwareInterface }, { $_.NetIPv4Interface.InterfaceMetric } | Select-Object -First 1
+if ($cfg) {
+  try {
+    Set-DnsClientServerAddress -InterfaceIndex $cfg.InterfaceIndex -ServerAddresses '1.1.1.1', '1.0.0.1' -ErrorAction Stop
+    Clear-DnsClientCache
+    Write-Host ('  ' + '§SET§'.Replace('{0}', [string]$cfg.InterfaceAlias)) -ForegroundColor Green
+    Write-Host '  §UNDO§' -ForegroundColor DarkGray
+  } catch { Write-Host ('  §FAIL§ ' + $_.Exception.Message) -ForegroundColor Red }
+} else { Write-Host '  §NONE§' -ForegroundColor Yellow }
+";
+            return Head(L("t_dnscf")) + s.Replace("§SET§", Q(L("dcf_set"))).Replace("§UNDO§", Q(L("dcf_undo")))
+                                         .Replace("§FAIL§", Q(L("dcf_fail"))).Replace("§NONE§", Q(L("dcf_none")));
         }
         string PsPorts()
         {
             return Head(L("t_ports")) +
-                "Get-NetTCPConnection -State Listen | Sort-Object LocalPort | Select-Object LocalAddress, LocalPort, @{n='Prozess';e={(Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName}} | Format-Table -AutoSize\n";
+                "Get-NetTCPConnection -State Listen | Sort-Object LocalPort | Select-Object LocalAddress, LocalPort, @{n='" + Q(L("ps_process")) + "';e={(Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName}} | Format-Table -AutoSize\n";
         }
         string PsEvents()
         {
             return Head(L("t_events")) +
-                "Get-WinEvent -FilterHashtable @{LogName='System','Application'; Level=1,2} -MaxEvents 25 -ErrorAction SilentlyContinue | Select-Object TimeCreated, LevelDisplayName, ProviderName, Id, @{n='Meldung';e={($_.Message -split \"`n\")[0]}} | Format-Table -AutoSize -Wrap\n";
+                "Get-WinEvent -FilterHashtable @{LogName='System','Application'; Level=1,2} -MaxEvents 25 -ErrorAction SilentlyContinue | Select-Object TimeCreated, LevelDisplayName, ProviderName, Id, @{n='" + Q(L("col_msg")) + "';e={($_.Message -split \"`n\")[0]}} | Format-Table -AutoSize -Wrap\n";
         }
         string PsHosts()
         {
@@ -5356,14 +5607,14 @@ namespace ToolBox
         string PsBigFiles()
         {
             return Head(L("t_bigfiles")) +
-                "Write-Host ('suche groesste dateien in ' + $env:USERPROFILE + ' ...') -ForegroundColor Cyan; Write-Host ''\n" +
-                "Get-ChildItem $env:USERPROFILE -Recurse -File -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 30 @{n='MB';e={[math]::Round($_.Length/1MB,1)}}, FullName | Format-Table -AutoSize\n";
+                "Write-Host ('  ' + '" + Q(L("big_search")) + "'.Replace('{0}', $env:USERPROFILE)) -ForegroundColor Cyan; Write-Host ''\n" +
+                "Get-ChildItem -LiteralPath $env:USERPROFILE -Recurse -File -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 30 @{n='MB';e={[math]::Round($_.Length/1MB,1)}}, FullName | Format-Table -AutoSize\n";
         }
         string PsWinKey()
         {
             return Head(L("t_winkey")) +
                 "$k = (Get-CimInstance -ClassName SoftwareLicensingService).OA3xOriginalProductKey\n" +
-                "if ($k) { Write-Host ('BIOS/OEM-Schluessel: ' + $k) -ForegroundColor Green } else { Write-Host 'kein OEM-Schluessel im BIOS hinterlegt' -ForegroundColor Yellow }\n";
+                "if ($k) { Write-Host ('  " + Q(L("wk_found")) + " ' + $k) -ForegroundColor Green } else { Write-Host '  " + Q(L("wk_none")) + "' -ForegroundColor Yellow }\n";
         }
         string PsEnvVars()
         {
@@ -5376,7 +5627,7 @@ namespace ToolBox
                 "Add-Type @'\nusing System;using System.Runtime.InteropServices;public class WS{[DllImport(\"psapi.dll\")]public static extern bool EmptyWorkingSet(IntPtr h);}\n'@\n" +
                 "$n = 0\n" +
                 "Get-Process | ForEach-Object { try { if ([WS]::EmptyWorkingSet($_.Handle)) { $n++ } } catch {} }\n" +
-                "Write-Host ('arbeitsspeicher von ' + $n + ' prozessen freigegeben') -ForegroundColor Green\n";
+                "Write-Host ('  ' + '" + Q(L("ram_done")) + "'.Replace('{0}', [string]$n)) -ForegroundColor Green\n";
         }
         string PsTelemetry()
         {
@@ -5386,7 +5637,7 @@ namespace ToolBox
                 "Set-ItemProperty $p -Name AllowTelemetry -Value 0 -Type DWord -Force\n" +
                 "Stop-Service DiagTrack -Force -ErrorAction SilentlyContinue\n" +
                 "Set-Service DiagTrack -StartupType Disabled -ErrorAction SilentlyContinue\n" +
-                "Write-Host 'telemetrie reduziert: AllowTelemetry=0, Dienst DiagTrack deaktiviert' -ForegroundColor Green\n";
+                "Write-Host '  " + Q(L("tel_done")) + "' -ForegroundColor Green\n";
         }
         string PsTraces()
         {
@@ -5395,7 +5646,7 @@ namespace ToolBox
                 "Remove-Item \"$env:windir\\Prefetch\\*\" -Force -ErrorAction SilentlyContinue\n" +
                 "Remove-Item \"$env:APPDATA\\Microsoft\\Windows\\Recent\\*\" -Force -ErrorAction SilentlyContinue\n" +
                 "cmd /c 'echo off | clip'\n" +
-                "Write-Host 'temp, prefetch, zuletzt verwendet und zwischenablage geleert' -ForegroundColor Green\n";
+                "Write-Host '  " + Q(L("tr_done")) + "' -ForegroundColor Green\n";
         }
         string PsAdId()
         {
@@ -5403,15 +5654,15 @@ namespace ToolBox
                 "$p = 'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo'\n" +
                 "if (-not (Test-Path $p)) { New-Item $p -Force | Out-Null }\n" +
                 "Set-ItemProperty $p -Name Enabled -Value 0 -Type DWord -Force\n" +
-                "Write-Host 'werbe-id deaktiviert' -ForegroundColor Green\n";
+                "Write-Host '  " + Q(L("adid_done")) + "' -ForegroundColor Green\n";
         }
         Panel BuildFilesPage()
         {
             Panel p = NewPage(L("pg_files_h"), L("pg_files_hint"), 6);
             Tool[] tools = {
                 new Tool("hash", "$ Get-FileHash (MD5/SHA1/SHA256)", false, delegate { FileHash(); }),
-                new Tool("dupes", "$ doppelte Dateien finden", false, delegate { FindDupes(); }),
-                new Tool("shred", "$ ueberschreiben + loeschen", true, delegate { ShredFile(); }),
+                new Tool("dupes", "$ Get-ChildItem -Recurse -File\n$ SHA1 (files of equal size)", false, delegate { FindDupes(); }),
+                new Tool("shred", "$ [IO.File]::Open() -> random bytes\n$ Remove-Item", true, delegate { ShredFile(); }),
             };
             AddTiles(p, tools, 2, 86, 64);
             return p;
@@ -5420,9 +5671,9 @@ namespace ToolBox
         {
             Panel p = NewPage(L("pg_priv_h"), L("pg_priv_hint"), 7);
             Tool[] tools = {
-                new Tool("telemetry", "$ AllowTelemetry=0 ; DiagTrack aus", true, delegate { if (Confirm(L("t_telemetry"), L("c_telemetry"))) RunInWindow(L("t_telemetry"), PsTelemetry()); }),
-                new Tool("traces", "$ temp/prefetch/recent/clip leeren", true, delegate { if (Confirm(L("t_traces"), L("c_traces"))) RunInWindow(L("t_traces"), PsTraces()); }),
-                new Tool("adid", "$ Werbe-ID aus", false, delegate { RunInWindow(L("t_adid"), PsAdId()); }),
+                new Tool("telemetry", "$ AllowTelemetry = 0\n$ Set-Service DiagTrack -StartupType Disabled", true, delegate { if (Confirm(L("t_telemetry"), L("c_telemetry"))) RunInWindow(L("t_telemetry"), PsTelemetry()); }),
+                new Tool("traces", "$ del %TEMP%\\*, Prefetch\\*, Recent\\*\n$ echo off | clip", true, delegate { if (Confirm(L("t_traces"), L("c_traces"))) RunInWindow(L("t_traces"), PsTraces()); }),
+                new Tool("adid", "$ AdvertisingInfo\\Enabled = 0", false, delegate { RunInWindow(L("t_adid"), PsAdId()); }),
                 new Tool("lockscreen", "$ LockWorkStation", false, delegate { LockScreen(); }),
             };
             AddTiles(p, tools, 2, 86, 64);
@@ -5432,7 +5683,12 @@ namespace ToolBox
         string Head(string text) { return "Write-Host '>>> " + Q(text) + "' -ForegroundColor " + Theme.PsColors[Theme.Current] + "\n"; }
         const string MPCMD = "& \"$env:ProgramFiles\\Windows Defender\\MpCmdRun.exe\"";
 
-        string PsWinget() { return Head(L("t_winget")) + "winget upgrade --all --accept-source-agreements --accept-package-agreements\n"; }
+        string PsWinget()
+        {
+            return Head(L("t_winget")) +
+                "if (Get-Command winget -ErrorAction SilentlyContinue) { winget upgrade --all --accept-source-agreements --accept-package-agreements }\n" +
+                "else { Write-Host '  " + Q(L("wg_missing")) + "' -ForegroundColor Yellow }\n";
+        }
 
         string PsScan(int type)
         {
@@ -5614,7 +5870,7 @@ $list | Format-Table DisplayName, DisplayVersion, Publisher -AutoSize
             return Head(L("t_battery")) +
                 "$out = Join-Path ([Environment]::GetFolderPath('Desktop')) '" + Q(L("ps_battery_file")) + "'\n" +
                 "powercfg /batteryreport /output \"$out\"\n" +
-                "if (Test-Path $out) { Write-Host ('" + Q(L("ps_saved")) + ": ' + $out) -ForegroundColor Green; Start-Process $out }\n" +
+                "if (Test-Path -LiteralPath $out) { Write-Host ('" + Q(L("ps_saved")) + ": ' + $out) -ForegroundColor Green; Start-Process -FilePath \"$env:windir\\explorer.exe\" -ArgumentList ('\"' + $out + '\"') }\n" +
                 "else { Write-Host '" + Q(L("ps_nobattery")) + "' -ForegroundColor Yellow }\n";
         }
 
@@ -5646,15 +5902,49 @@ $list | Format-Table DisplayName, DisplayVersion, Publisher -AutoSize
             if (header != null) header.Pulse();
             try
             {
-                ProcessStartInfo psi = new ProcessStartInfo(file);
-                psi.UseShellExecute = true;
-                Process.Start(psi);
+                if (file.Contains("://") || file.StartsWith("ms-settings:", StringComparison.OrdinalIgnoreCase))
+                    OpenUnelevated(file);   // Webseiten/Einstellungen ohne Adminrechte öffnen
+                else
+                {
+                    ProcessStartInfo psi = new ProcessStartInfo(SysPath(file));
+                    psi.UseShellExecute = true;
+                    Process.Start(psi);
+                }
                 Log(LF("log_opened", title.ToLowerInvariant()), K_ACC);
             }
             catch (Exception ex)
             {
                 Log(LF("log_error", title, ex.Message), K_ACC);
             }
+        }
+
+        // Systemprogramme immer mit vollem Pfad aus System32 starten. Sonst sucht Windows zuerst im Ordner
+        // der ToolBox (z. B. Downloads) – eine dort abgelegte gleichnamige Datei liefe mit Adminrechten.
+        internal static string SysPath(string file)
+        {
+            if (Path.IsPathRooted(file)) return file;
+            string p = Path.Combine(Environment.SystemDirectory, file);
+            return File.Exists(p) ? p : file;
+        }
+
+        internal static string PowerShellExe
+        {
+            get
+            {
+                string p = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+                return File.Exists(p) ? p : "powershell.exe";
+            }
+        }
+
+        // Öffnet Webseiten und Dateien über den Explorer des angemeldeten Nutzers – also OHNE die
+        // Adminrechte der ToolBox (ein Browser sollte nie als Administrator laufen).
+        internal static void OpenUnelevated(string target)
+        {
+            ProcessStartInfo psi = new ProcessStartInfo(
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
+                "\"" + target.Replace("\"", "") + "\"");
+            psi.UseShellExecute = false;
+            Process.Start(psi);
         }
 
         void RunInWindow(string title, string script)
@@ -5672,7 +5962,7 @@ $list | Format-Table DisplayName, DisplayVersion, Publisher -AutoSize
             string enc = Convert.ToBase64String(Encoding.Unicode.GetBytes(full));
             try
             {
-                ProcessStartInfo psi = new ProcessStartInfo("powershell.exe",
+                ProcessStartInfo psi = new ProcessStartInfo(PowerShellExe,
                     "-NoExit -NoProfile -ExecutionPolicy Bypass -EncodedCommand " + enc);
                 psi.UseShellExecute = true;
                 Process.Start(psi);

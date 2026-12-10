@@ -29,6 +29,25 @@ eigenen PC betrifft.**
   **demselben** PC. Kopiert jemand die Datei, ist sie auf einem anderen PC wertlos.
 - Falsches/abgelaufenes Passwort → der Reiter sperrt sich automatisch wieder.
 
+### Programm selbst (ab v6.2)
+- **Updates nur vom richtigen Ort:** Die ToolBox sucht Updates unter `github.com/notnixxus/toolbox`
+  (neuer GitHub-Name) und akzeptiert nur Download-Links aus genau diesem Repo. Die neue EXE wird in
+  einen Ordner geladen, in den nur Administratoren schreiben dürfen, und ohne `.cmd`-Datei
+  installiert. Damit kann kein anderes Programm sie unterwegs austauschen.
+- **Keine untergeschobenen Programme:** PowerShell, Geräte-Manager, Dienste & Co. werden immer mit
+  vollem Pfad aus `System32` gestartet, Windows-DLLs nur aus `System32` geladen. Eine gleichnamige
+  Datei im Download-Ordner neben der ToolBox wird also nie mit Adminrechten ausgeführt.
+- **Browser ohne Adminrechte:** Webseiten, Akkubericht und Dashboard öffnen über den Explorer des
+  angemeldeten Nutzers, nicht mit den Adminrechten der ToolBox.
+- **Datei- und Ordnernamen** werden für PowerShell sicher maskiert, auch typografische
+  Anführungszeichen (’). Ein präparierter Dateiname kann so keine Befehle einschleusen.
+
+### Datei teilen (Dashboard, ab v6.2)
+- Hochladen nur noch mit **Dashboard-Passwort** (der Server gibt dafür ein Ticket aus, das
+  10 Minuten gilt). Fremde können deinen Speicher nicht mehr als Datei-Host missbrauchen.
+- Die Liste der geteilten Dateien ist **nicht** mehr abrufbar. Nur wer einen Link/QR-Code hat,
+  kann genau diese Datei laden. Dafür einmal `supabase-security-v6.2.sql` ausführen.
+
 ### Statistik-Daten (Supabase)
 - **Row Level Security** auf allen Tabellen, **kein** direkter Lese-/Schreibzugriff
   mit dem öffentlichen Key. Erlaubt sind nur die geprüften Funktionen.
@@ -51,6 +70,12 @@ Härtung (`supabase-security-v4.6.sql`):
   (`esc()`), damit manipulierte Einträge kein HTML einschleusen können.
 
 ## Was du noch tun solltest
+- **Alten GitHub-Namen schützen:** ToolBox-Versionen bis 6.1 suchen Updates noch unter
+  `github.com/notanom4ly/toolbox`. Solange GitHub von dort weiterleitet, bekommen sie das Update
+  auf 6.2 (das danach den neuen Namen nutzt). Würde ein Fremder den alten Namen registrieren, könnte
+  er diesen alten Versionen ein falsches Update unterschieben. Deshalb: v6.2 zügig veröffentlichen
+  und in ein paar Wochen, wenn alle aktualisiert haben, eine kostenlose GitHub-Organisation mit dem
+  Namen `notanom4ly` anlegen. Dann kann ihn niemand mehr übernehmen.
 - **Pro-IP-Ratenbegrenzung** gehört auf die Server-/Netzwerkebene. In Supabase:
   *Project Settings → API* bzw. eine Edge Function / WAF davor. SQL allein kann
   das nicht, weil die IP in der Datenbank-Funktion nicht zuverlässig vorliegt.

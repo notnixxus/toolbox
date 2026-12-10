@@ -70,6 +70,14 @@ Admin-Reiter sehen darf. Neue Nutzer stehen auf AUS.
 Führe **`supabase-username-v4.8.sql`** aus. Danach wählt man bei der Registrierung
 einen Benutzernamen, der im Admin-Reiter und im Dashboard statt der ID erscheint.
 
+## 4e. Datei teilen absichern (ab v6.2, wichtig)
+
+Führe **`supabase-security-v6.2.sql`** im SQL-Editor aus. Vorher konnte jeder mit dem
+öffentlichen Schlüssel Dateien in deinen Speicher hochladen und alle geteilten Dateien
+auflisten. Danach geht Hochladen nur noch mit deinem Dashboard-Passwort, und niemand
+kann mehr sehen, welche Dateien du geteilt hast. Anschließend die neue `index.html`
+(Dashboard v6.2) bei Netlify hochladen.
+
 ## 5. Dashboard öffnen
 
 1. **`dashboard.html`** im Browser öffnen (Doppelklick).
