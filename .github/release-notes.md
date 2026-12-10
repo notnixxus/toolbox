@@ -1,21 +1,25 @@
 **Download:** `ToolBox.exe` unten bei *Assets*.
 
-### Neu in v6.3: neues Aussehen
+### Neu in v6.4: Gaming-Look
 
-Die ToolBox sieht jetzt aus wie ein normales Windows-Programm – ruhiger und übersichtlicher.
-Alle Funktionen sind gleich geblieben.
+Die ToolBox hat ein neues, auffälligeres Aussehen. Alle Funktionen sind gleich geblieben.
 
-- Normale Windows-Titelleiste, die Bereiche stehen links in einer Seitenleiste (wie in den Windows-Einstellungen)
-- Hell oder dunkel: automatisch wie in Windows eingestellt oder fest unter *Einstellungen → Darstellung*
-- Sechs Akzentfarben: Rot, Grün, Blau, Violett, Orange, Petrol
-- Windows-Schrift Segoe UI, klare Karten statt Terminal-Optik
-- Texte in normaler Schreibweise, ohne Großbuchstaben-Überschriften und Zeichen wie `//` oder `[ OK ]`
+- Dunkle Oberfläche mit leuchtendem Farbverlauf im Hintergrund und feinen schrägen Linien
+- Große, schräge Überschriften in Großbuchstaben mit Leuchten
+- Kacheln mit farbigen Symbolen, die beim Darüberfahren aufleuchten
+- Hauptknöpfe, Schalter und Häkchen im Farbverlauf
+- Seitenleiste mit leuchtender Markierung für den aktiven Bereich
+- Sechs Farbverläufe unter *Einstellungen → Darstellung*: Rot, Grün, Blau, Violett, Orange, Türkis
+- Neues Programm-Symbol im Farbverlauf
+
+Die Oberfläche ist jetzt immer dunkel, die Einstellung „hell“ gibt es nicht mehr.
+Deine gewählte Farbe und alle anderen Einstellungen bleiben erhalten.
+Die Schrift der Überschriften (Barlow Condensed, SIL Open Font License) steckt in der `ToolBox.exe`,
+du musst nichts installieren.
+
+### Seit v6.3
+- Normale Windows-Titelleiste, die Bereiche stehen links in einer Seitenleiste
 - Der Verlauf unten zeigt Uhrzeit und was passiert ist, Warnungen und Fehler sind farbig markiert
-- Neues Programm-Symbol: ein Werkzeugkasten
-- Ruhigere Start-Animation (abschaltbar unter *Einstellungen → Effekte*)
-
-Deine Einstellungen bleiben erhalten. Die bisherigen Designfarben heißen jetzt Akzentfarben,
-deine gewählte Farbe wird übernommen.
 
 ### Seit v6.2
 - Sicherer: Updates nur noch von **notnixxus/toolbox**, Windows-Programme werden immer aus dem Windows-Ordner gestartet, das Handy-/Browser-Dashboard ist entfernt
