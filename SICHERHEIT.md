@@ -21,8 +21,8 @@ eigenen PC betrifft.**
 ## Was geschützt IST
 
 ### Admin-Bereich (im Programm)
-- Reiter **[07] ADMIN** ist **standardmäßig für niemanden sichtbar**. Der Betreiber öffnet ihn mit **Strg+Umschalt+A** + **Dashboard-Passwort** und schaltet unter „Zugriff verwalten" pro Nutzer frei, wer ihn sehen darf (neue Nutzer: AUS).
-- Freigeschaltete Nutzer sehen nur **anonyme** Zahlen (keine E-Mails, keine Namen). Die Freigabe hängt an der zufälligen Installations-ID; das **Verwalten** der Freigaben (an/aus) verlangt immer das Dashboard-Passwort.
+- Reiter **[07] ADMIN** ist **standardmäßig für niemanden sichtbar**. Der Betreiber öffnet ihn mit **Strg+Umschalt+A** + **Admin-Passwort** und schaltet unter „Zugriff verwalten" pro Nutzer frei, wer ihn sehen darf (neue Nutzer: AUS).
+- Freigeschaltete Nutzer sehen nur **anonyme** Zahlen (keine E-Mails, keine Namen). Die Freigabe hängt an der zufälligen Installations-ID; das **Verwalten** der Freigaben (an/aus) verlangt immer das Admin-Passwort.
 - Das Passwort steht **nicht** im Code. Es wird auf dem Supabase-Server geprüft.
 - Nach dem Freischalten wird es mit **Windows-DPAPI** verschlüsselt gespeichert
   (`%APPDATA%\ToolBox\admin.key`). Lesbar **nur** mit demselben Windows-Konto auf
@@ -37,23 +37,23 @@ eigenen PC betrifft.**
 - **Keine untergeschobenen Programme:** PowerShell, Geräte-Manager, Dienste & Co. werden immer mit
   vollem Pfad aus `System32` gestartet, Windows-DLLs nur aus `System32` geladen. Eine gleichnamige
   Datei im Download-Ordner neben der ToolBox wird also nie mit Adminrechten ausgeführt.
-- **Browser ohne Adminrechte:** Webseiten, Akkubericht und Dashboard öffnen über den Explorer des
+- **Browser ohne Adminrechte:** Webseiten und der Akkubericht öffnen über den Explorer des
   angemeldeten Nutzers, nicht mit den Adminrechten der ToolBox.
 - **Datei- und Ordnernamen** werden für PowerShell sicher maskiert, auch typografische
   Anführungszeichen (’). Ein präparierter Dateiname kann so keine Befehle einschleusen.
 
-### Datei teilen (Dashboard, ab v6.2)
-- Hochladen nur noch mit **Dashboard-Passwort** (der Server gibt dafür ein Ticket aus, das
-  10 Minuten gilt). Fremde können deinen Speicher nicht mehr als Datei-Host missbrauchen.
-- Die Liste der geteilten Dateien ist **nicht** mehr abrufbar. Nur wer einen Link/QR-Code hat,
-  kann genau diese Datei laden. Dafür einmal `supabase-security-v6.2.sql` ausführen.
+### Nur noch PC – kein Handy-/Browser-Dashboard (ab v6.2)
+- Das frühere Web-Dashboard (Netlify) und „Datei teilen“ per QR-Code sind **entfernt**. Die ToolBox
+  läuft nur noch auf dem PC; die Zahlen zeigt der Admin-Reiter im Programm.
+- `supabase-security-v6.2.sql` schließt den alten Speicher „share“. Über ihn konnte bisher jeder mit
+  dem öffentlichen Schlüssel Dateien hochladen und alle geteilten Dateien auflisten.
 
 ### Statistik-Daten (Supabase)
 - **Row Level Security** auf allen Tabellen, **kein** direkter Lese-/Schreibzugriff
   mit dem öffentlichen Key. Erlaubt sind nur die geprüften Funktionen.
 - Funktionen laufen als `security definer` mit **festem `search_path`**
   (verhindert das Unterschieben eigener Funktionen).
-- **Dashboard-Passwort** ist 20 Zeichen zufällig. Das ist der eigentliche Schutz
+- **Admin-Passwort** ist 20 Zeichen zufällig. Das ist der eigentliche Schutz
   der Admin-Zahlen. Zusätzlich bremst der Server falsche Versuche um 0,4 s aus
   (`supabase-security-v4.6.sql`), was automatisiertes Durchprobieren unattraktiv macht.
 
@@ -65,9 +65,7 @@ Härtung (`supabase-security-v4.6.sql`):
   Länge und Zeichensatz (keine Steuerzeichen) – gegen Müll- und Trick-Daten.
 - **Spam-Schutz:** höchstens 30 Tool-Einträge und 10 neue Sitzungen je
   Installation und Minute; „launches" lassen sich nicht hochzählen.
-- **Brute-Force-Bremse** auf das Dashboard-Passwort (0,4 s pro Fehlversuch).
-- Die Web-Oberfläche (`dashboard.html`) maskiert alle vom Server kommenden Texte
-  (`esc()`), damit manipulierte Einträge kein HTML einschleusen können.
+- **Brute-Force-Bremse** auf das Admin-Passwort (0,4 s pro Fehlversuch).
 
 ## Was du noch tun solltest
 - **Alten GitHub-Namen schützen:** ToolBox-Versionen bis 6.1 suchen Updates noch unter
@@ -79,8 +77,10 @@ Härtung (`supabase-security-v4.6.sql`):
 - **Pro-IP-Ratenbegrenzung** gehört auf die Server-/Netzwerkebene. In Supabase:
   *Project Settings → API* bzw. eine Edge Function / WAF davor. SQL allein kann
   das nicht, weil die IP in der Datenbank-Funktion nicht zuverlässig vorliegt.
-- **Dashboard-Passwort geheim halten** und bei Verdacht in
+- **Admin-Passwort geheim halten** und bei Verdacht in der Tabelle
   `dashboard_config` neu setzen (alle Admin-Freischaltungen werden damit ungültig).
+- **Alte Web-Reste entfernen:** in Supabase unter *Storage* den Eimer `share` löschen und – falls
+  vorhanden – die alte Dashboard-Seite bei Netlify löschen (*Site configuration → Delete site*).
 - Bei Datenmüll: das auskommentierte Aufräum-Statement am Ende der Security-SQL.
 
 ## Was bewusst offen bleibt (und harmlos ist)

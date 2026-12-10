@@ -1,7 +1,7 @@
-# ToolBox online schalten – Anleitung
+# ToolBox-Statistik einrichten – Anleitung
 
-Damit siehst du **wie viele Leute die ToolBox heruntergeladen haben**, **wie viele gerade online sind**,
-aktive Nutzer pro Tag, beliebteste Tools, Versionen usw.
+Damit siehst du im **Admin-Reiter der ToolBox**, **wie viele Leute die ToolBox heruntergeladen haben**,
+**wie viele gerade online sind**, aktive Nutzer, die letzten Sitzungen und die beliebtesten Tools.
 
 Es werden **nur anonyme Daten** gesendet: eine zufällige Installations-ID, Programm- und Windows-Version,
 Sprache, Design und welche Tools benutzt werden. **Keine E-Mail, kein Passwort, keine Dateien.**
@@ -19,7 +19,7 @@ Beim ersten Start fragt die ToolBox jeden Nutzer, ob er das erlaubt (abschaltbar
 
 1. Datei **`supabase-setup.sql`** (in diesem Ordner) mit einem Editor öffnen.
 2. Die Zeile mit `HIER-EIGENES-GEHEIMES-PASSWORT` suchen und dort ein **eigenes geheimes Passwort** eintragen.
-   Das ist das Passwort für dein Dashboard – nicht weitergeben.
+   Das ist dein **Admin-Passwort** für den Admin-Reiter in der ToolBox – nicht weitergeben.
 3. In Supabase links auf **SQL Editor** → **New query**, den kompletten Inhalt einfügen und **Run** klicken.
    Es sollte „Success. No rows returned“ erscheinen.
 
@@ -56,7 +56,7 @@ powershell -ExecutionPolicy Bypass -File src\build.ps1
 ## 4b. Sicherheits-Update (empfohlen)
 
 Führe zusätzlich **`supabase-security-v4.6.sql`** im SQL-Editor aus. Das begrenzt
-Eingaben, bremst Spam und erschwert das Erraten des Dashboard-Passworts. Ältere
+Eingaben, bremst Spam und erschwert das Erraten des Admin-Passworts. Ältere
 ToolBox-Versionen laufen weiter. Details: **SICHERHEIT.md**.
 
 ## 4c. Admin-Freischaltung pro Nutzer (ab v4.7)
@@ -68,40 +68,20 @@ Admin-Reiter sehen darf. Neue Nutzer stehen auf AUS.
 ## 4d. Benutzername im Admin-Raster (ab v4.8)
 
 Führe **`supabase-username-v4.8.sql`** aus. Danach wählt man bei der Registrierung
-einen Benutzernamen, der im Admin-Reiter und im Dashboard statt der ID erscheint.
+einen Benutzernamen, der im Admin-Reiter statt der ID erscheint.
 
-## 4e. Datei teilen absichern (ab v6.2, wichtig)
+## 4e. Altes „Datei teilen“ abschalten (ab v6.2, wichtig)
 
-Führe **`supabase-security-v6.2.sql`** im SQL-Editor aus. Vorher konnte jeder mit dem
-öffentlichen Schlüssel Dateien in deinen Speicher hochladen und alle geteilten Dateien
-auflisten. Danach geht Hochladen nur noch mit deinem Dashboard-Passwort, und niemand
-kann mehr sehen, welche Dateien du geteilt hast. Anschließend die neue `index.html`
-(Dashboard v6.2) bei Netlify hochladen.
+Das frühere Handy-/Browser-Dashboard gibt es nicht mehr – die ToolBox läuft nur noch auf dem PC.
+Führe **`supabase-security-v6.2.sql`** im SQL-Editor aus. Es schließt den Speicher „share“, in den
+bisher jeder mit dem öffentlichen Schlüssel Dateien hochladen konnte. Danach kannst du in Supabase
+unter **Storage** den Eimer `share` löschen und – falls vorhanden – deine alte Seite bei Netlify
+löschen (**Site configuration → Delete site**).
 
-## 5. Dashboard öffnen
+## 5. Zahlen ansehen
 
-1. **`dashboard.html`** im Browser öffnen (Doppelklick).
-2. Project URL, anon key, dein Dashboard-Passwort und (optional) das GitHub-Repo eintragen, z. B. `deinname/toolbox`.
-3. **Verbinden** – die Zahlen aktualisieren sich alle 15 Sekunden.
-
-Mit **Demo ansehen** kannst du dir das Dashboard schon vorher mit Beispieldaten anschauen.
-
-## 6. Handy-Version online stellen (Netlify)
-
-Die Handy-Version ist eine einzige Datei. So stellst du sie online:
-
-1. Die fertige Datei besorgen – entweder **`online/dashboard-standalone.html`** aus dem Projekt
-   oder bei GitHub → **Releases** → `dashboard-…` → **`index.html`** herunterladen.
-2. Falls sie `dashboard-standalone.html` heißt: in **`index.html`** umbenennen.
-3. Auf **https://app.netlify.com** anmelden, auf die Seite **Deploys** gehen und die
-   **`index.html`** einfach per **Drag & Drop** in das Feld ziehen.
-4. Fertig – du bekommst eine Adresse wie `https://dein-name.netlify.app`.
-
-Bei einer neuen Version einfach die neue `index.html` wieder ins selbe Feld ziehen –
-sie überschreibt die alte.
-
-> Tipp: Unter **Site configuration → Change site name** kannst du dir eine schönere
-> Adresse geben, z. B. `toolbox-handy.netlify.app`.
+In der ToolBox **Strg+Umschalt+A** drücken und dein Admin-Passwort eingeben. Der Reiter **ADMIN**
+zeigt dann die Zahlen; mit **Aktualisieren** holst du die neuesten.
 
 ---
 
@@ -110,7 +90,7 @@ sie überschreibt die alte.
 | Anzeige | Bedeutung |
 |---|---|
 | Gerade online | ToolBox-Fenster, die sich in den letzten 2 Minuten gemeldet haben (jede laufende ToolBox meldet sich jede Minute) |
-| Downloads | Summe aller Downloads deiner GitHub-Releases |
+| Downloads | wie oft die `ToolBox.exe` aus deinen GitHub-Releases heruntergeladen wurde |
 | Installationen | verschiedene PCs, auf denen die ToolBox mit erlaubter Statistik gestartet wurde |
 | Aktiv heute / 7 Tage | verschiedene PCs, die an dem Tag / in den 7 Tagen benutzt wurden |
 | Programmstarts | wie oft die ToolBox insgesamt gestartet wurde |

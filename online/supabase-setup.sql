@@ -4,7 +4,8 @@
 --  komplett einfügen und auf "Run" klicken.
 --
 --  WICHTIG: Unten bei  dashboard_key  ein eigenes geheimes Passwort
---  eintragen. Nur damit kann das Dashboard die Zahlen lesen.
+--  eintragen (dein Admin-Passwort). Nur damit kann der Admin-Reiter
+--  der ToolBox die Zahlen lesen.
 -- =====================================================================
 
 -- ---------- Tabellen ----------
@@ -49,7 +50,7 @@ alter table public.tool_events      enable row level security;
 alter table public.dashboard_config enable row level security;
 revoke all on public.installs, public.activity, public.tool_events, public.dashboard_config from anon, authenticated;
 
--- ---------- Dashboard-Passwort (HIER ÄNDERN!) ----------
+-- ---------- Admin-Passwort (HIER ÄNDERN!) ----------
 insert into public.dashboard_config (key, value)
 values ('dashboard_key', 'HIER-EIGENES-GEHEIMES-PASSWORT')
 on conflict (key) do update set value = excluded.value;

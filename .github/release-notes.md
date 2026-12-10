@@ -7,7 +7,7 @@
 - Windows-Programme (Task-Manager, PowerShell, Geräte-Manager …) werden immer direkt aus dem Windows-Ordner gestartet – eine gleichnamige Datei im Download-Ordner kann nichts mehr ausrichten
 - Webseiten und Windows-Einstellungen öffnen sich ohne Admin-Rechte
 - Dateinamen mit besonderen Anführungszeichen können keine Befehle mehr einschleusen
-- Dashboard **„Datei teilen"**: Hochladen nur noch mit Dashboard-Passwort (vorher konnte jeder hochladen) – dafür einmal `online/supabase-security-v6.2.sql` in Supabase ausführen
+- **Handy-/Browser-Dashboard entfernt** – die ToolBox läuft nur noch auf dem PC, die Zahlen zeigt der Admin-Reiter. Einmal `online/supabase-security-v6.2.sql` in Supabase ausführen: Das schließt den alten Speicher für „Datei teilen“, in den bisher jeder hochladen konnte
 
 **Repariert**
 - **Doppelte Dateien**: funktioniert jetzt auch bei Ordnern mit `[ ]` im Namen, zeigt den Fortschritt, überspringt leere Dateien und OneDrive-Dateien, die nur in der Cloud liegen, und zeigt am Ende, wie viel Platz frei werden kann

@@ -118,7 +118,7 @@ Jede Aktion zeigt in der Kachel, **was sie bewirkt**. Fährst du mit der Maus da
 - **Anonyme Nutzungsstatistik:** Beim ersten Start fragt die ToolBox, ob sie senden darf. Gesendet werden nur eine zufällige Installations-ID, Programm- und Windows-Version, Sprache und Design sowie welche Tools benutzt werden. **Keine E-Mail, kein Passwort, keine Dateien.** Jederzeit abschaltbar unter Einstellungen.
 - **Update-Prüfung:** Beim Start fragt die ToolBox bei GitHub nach der neuesten Version. Dabei wird nichts über dich gesendet.
   Details: **[DATENSCHUTZ.md](DATENSCHUTZ.md)**
-- **Admin-Reiter** *(ab v4.7)*: Der Reiter **[07] ADMIN** zeigt Live-Zahlen, Sitzungen und Top-Tools direkt im Programm. Er ist **standardmäßig für niemanden sichtbar**. Als Betreiber öffnest du ihn mit **Strg+Umschalt+A** und dem **Dashboard-Passwort** und schaltest dort unter **„Zugriff verwalten"** gezielt einzelne Nutzer frei – auch solche, die gerade online sind. Nur diese sehen den Reiter dann (ohne Passwort). Das Passwort steht **nicht** im Code; es wird auf dem Server geprüft und per Windows-DPAPI nur für diesen PC verschlüsselt gespeichert.
+- **Admin-Reiter** *(ab v4.7)*: Der Reiter **[07] ADMIN** zeigt Live-Zahlen, Sitzungen und Top-Tools direkt im Programm. Er ist **standardmäßig für niemanden sichtbar**. Als Betreiber öffnest du ihn mit **Strg+Umschalt+A** und dem **Admin-Passwort** und schaltest dort unter **„Zugriff verwalten"** gezielt einzelne Nutzer frei – auch solche, die gerade online sind. Nur diese sehen den Reiter dann (ohne Passwort). Das Passwort steht **nicht** im Code; es wird auf dem Server geprüft und per Windows-DPAPI nur für diesen PC verschlüsselt gespeichert.
 
 ---
 
@@ -128,7 +128,7 @@ Ehrliche Einordnung in **[SICHERHEIT.md](SICHERHEIT.md)**. Kurz:
 
 - **Geschützt:** dein Server, deine Daten und dein Admin-Passwort (Row Level Security, feste `search_path`, 20-stelliges Zufallspasswort, Brute-Force-Bremse, Eingabe- und Spam-Limits).
 - **Nicht möglich (bei jeder Client-App so):** die EXE auf fremden PCs vor „Modden" schützen oder den öffentlichen Supabase-Key verstecken. Ein Modder betrifft nur seinen eigenen PC, nicht deinen Server.
-- **Server härten:** einmal **[`online/supabase-security-v4.6.sql`](online/supabase-security-v4.6.sql)** und **[`online/supabase-admin-access-v4.7.sql`](online/supabase-admin-access-v4.7.sql)** und **[`online/supabase-username-v4.8.sql`](online/supabase-username-v4.8.sql)** und **[`online/supabase-security-v6.2.sql`](online/supabase-security-v6.2.sql)** (Datei teilen nur mit Passwort) im Supabase SQL-Editor ausführen.
+- **Server härten:** einmal **[`online/supabase-security-v4.6.sql`](online/supabase-security-v4.6.sql)** und **[`online/supabase-admin-access-v4.7.sql`](online/supabase-admin-access-v4.7.sql)** und **[`online/supabase-username-v4.8.sql`](online/supabase-username-v4.8.sql)** und **[`online/supabase-security-v6.2.sql`](online/supabase-security-v6.2.sql)** (schaltet das alte „Datei teilen“ ab) im Supabase SQL-Editor ausführen.
 
 ---
 
@@ -153,7 +153,7 @@ Danach liegt `ToolBox.exe` im Hauptordner.
 | [`src/ToolBox.cs`](src/ToolBox.cs) | kompletter Quellcode (WinForms, C#) |
 | [`src/build.ps1`](src/build.ps1) | Build-Skript inkl. Icon-Erzeugung |
 | [`src/app.manifest`](src/app.manifest) | Admin-Rechte & DPI-Einstellungen |
-| [`online/`](online) | Supabase-Setup und Live-Dashboard (Statistik + Admin-Übersicht der Sitzungen) |
+| [`online/`](online) | Supabase-Setup für die Statistik und den Admin-Reiter |
 
 ---
 

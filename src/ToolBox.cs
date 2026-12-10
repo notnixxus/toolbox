@@ -542,15 +542,12 @@ namespace ToolBox
             A("pg_ad_h", "Admin", "Admin");
             A("pg_ad_hint", "Nur für dich sichtbar. Live-Daten aus Supabase.", "Visible only to you. Live data from Supabase.");
             A("ad_unlock_t", "ADMIN FREISCHALTEN", "UNLOCK ADMIN");
-            A("ad_unlock_intro", "Dashboard-Passwort eingeben. Es wird auf dem Server geprüft und verschlüsselt auf diesem PC gespeichert.", "Enter the dashboard password. It is checked on the server and stored encrypted on this PC.");
-            A("ad_pw", "DASHBOARD-PASSWORT", "DASHBOARD PASSWORD");
+            A("ad_unlock_intro", "Admin-Passwort eingeben. Es wird auf dem Server geprüft und verschlüsselt auf diesem PC gespeichert.", "Enter the admin password. It is checked on the server and stored encrypted on this PC.");
+            A("ad_pw", "ADMIN-PASSWORT", "ADMIN PASSWORD");
             A("ad_unlock_ok", "FREISCHALTEN", "UNLOCK");
             A("ad_e_wrong", "Passwort falsch.", "Wrong password.");
             A("ad_e_net", "keine verbindung zum server", "no connection to the server");
             A("ad_lock", "SPERREN", "LOCK");
-            A("ad_dash", "DASHBOARD", "DASHBOARD");
-            A("ad_dash_tip", "öffnet dashboard.html im browser\n(beim ersten mal datei auswählen)", "opens dashboard.html in the browser\n(choose the file the first time)");
-            A("ad_dash_pick", "dashboard.html auswählen", "Select dashboard.html");
             A("ad_refresh", "\u27F3 AKTUALISIEREN", "\u27F3 REFRESH");
             A("ad_loading", "lade ...", "loading ...");
             A("ad_k_online", "ONLINE", "ONLINE");
@@ -573,7 +570,6 @@ namespace ToolBox
             A("log_ad_on", "[ OK ] admin-bereich freigeschaltet", "[ OK ] admin area unlocked");
             A("log_ad_off", "[ OK ] admin-bereich gesperrt", "[ OK ] admin area locked");
             A("log_ad_wrong", "[ !! ] admin-passwort ungültig  ::  bereich gesperrt", "[ !! ] admin password invalid  ::  area locked");
-            A("log_ad_dash", "[ OK ] dashboard geöffnet", "[ OK ] dashboard opened");
             A("yes", "JA", "YES");
             A("no", "NEIN", "NO");
             A("creator", "ersteller :: ", "creator :: ");
@@ -2559,7 +2555,7 @@ namespace ToolBox
     }
 
     // =====================================================================
-    //  Admin-Bereich (v4.6) – versteckt, nur mit Dashboard-Passwort
+    //  Admin-Bereich (v4.6) – versteckt, nur mit Admin-Passwort
     //  Das Passwort steht NICHT im Code: Es wird beim Freischalten auf dem
     //  Supabase-Server geprüft und danach mit Windows-DPAPI verschlüsselt
     //  gespeichert (nur für dieses Windows-Konto + ToolBox-Konto lesbar).
@@ -2567,7 +2563,6 @@ namespace ToolBox
     static class AdminApi
     {
         static string KeyFile { get { return Path.Combine(Store.Dir, "admin.key"); } }
-        static string DashFile { get { return Path.Combine(Store.Dir, "admin.dash"); } }
         static readonly byte[] Entropy = Encoding.UTF8.GetBytes("ToolBox.Admin");
 
         public static string Key = "";
@@ -2585,6 +2580,7 @@ namespace ToolBox
         public static void LoadFor(string email)
         {
             Key = "";
+            try { string old = Path.Combine(Store.Dir, "admin.dash"); if (File.Exists(old)) File.Delete(old); } catch { }   // Rest vom entfernten Web-Dashboard
             try
             {
                 if (!File.Exists(KeyFile)) return;
@@ -2613,11 +2609,6 @@ namespace ToolBox
             try { if (File.Exists(KeyFile)) File.Delete(KeyFile); } catch { }
         }
 
-        public static string DashboardPath
-        {
-            get { try { return File.Exists(DashFile) ? File.ReadAllText(DashFile, Encoding.UTF8).Trim() : ""; } catch { return ""; } }
-            set { try { Directory.CreateDirectory(Store.Dir); File.WriteAllText(DashFile, value ?? "", Encoding.UTF8); } catch { } }
-        }
 
         static string J(string s) { return (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\""); }
 
@@ -2677,7 +2668,9 @@ namespace ToolBox
                                 foreach (object r in rel)
                                 {
                                     List<object> assets = MiniJson.Get(r, "assets") as List<object>;
-                                    if (assets != null) foreach (object a in assets) total += MiniJson.Num(MiniJson.Get(a, "download_count"));
+                                    if (assets != null) foreach (object a in assets)
+                                if (string.Equals(MiniJson.Str(MiniJson.Get(a, "name")), Updater.ASSET, StringComparison.OrdinalIgnoreCase))
+                                    total += MiniJson.Num(MiniJson.Get(a, "download_count"));
                                 }
                             Downloads = total;
                         }
@@ -2721,7 +2714,9 @@ namespace ToolBox
                         foreach (object r in rel)
                         {
                             List<object> assets = MiniJson.Get(r, "assets") as List<object>;
-                            if (assets != null) foreach (object a in assets) total += MiniJson.Num(MiniJson.Get(a, "download_count"));
+                            if (assets != null) foreach (object a in assets)
+                                if (string.Equals(MiniJson.Str(MiniJson.Get(a, "name")), Updater.ASSET, StringComparison.OrdinalIgnoreCase))
+                                    total += MiniJson.Num(MiniJson.Get(a, "download_count"));
                         }
                     Downloads = total;
                 }
@@ -3187,25 +3182,6 @@ namespace ToolBox
             BuildUi();
         }
 
-        void OpenDashboard()
-        {
-            string path = AdminApi.DashboardPath;
-            if (path == "" || !File.Exists(path))
-            {
-                using (OpenFileDialog od = new OpenFileDialog())
-                {
-                    od.Title = L("ad_dash_pick");
-                    od.Filter = "dashboard.html|*.html;*.htm";
-                    od.FileName = "dashboard.html";
-                    if (od.ShowDialog(this) != DialogResult.OK) return;
-                    path = od.FileName;
-                    AdminApi.DashboardPath = path;
-                }
-            }
-            string ext = Path.GetExtension(path).ToLowerInvariant();
-            if (ext != ".html" && ext != ".htm") { AdminApi.DashboardPath = ""; return; }   // nur HTML-Dateien öffnen
-            try { OpenUnelevated(path); Log(L("log_ad_dash"), K_MUTED); } catch { }
-        }
 
         void RefreshAdmin()
         {
@@ -3314,7 +3290,7 @@ namespace ToolBox
         {
             Panel p = NewPage(L("pg_ad_h"), L("pg_ad_hint"), 9);
 
-            bool op = AdminApi.Key != "";   // Betreiber (mit Dashboard-Passwort)
+            bool op = AdminApi.Key != "";   // Betreiber (mit Admin-Passwort)
             HackButton rf = new HackButton(L("ad_refresh"), true);
             rf.Font = Theme.FB(8.5f);
             rf.SetBounds(746 - 120, 18, 120, 30);
@@ -3327,15 +3303,9 @@ namespace ToolBox
                 lockB.SetBounds(746 - 120 - 8 - 96, 18, 96, 30);
                 lockB.Click += delegate { LockAdmin(); };
                 p.Controls.Add(lockB);
-                HackButton dash = new HackButton(L("ad_dash"), false);
-                dash.Font = Theme.FB(8.5f);
-                dash.SetBounds(746 - 120 - 8 - 96 - 8 - 112, 18, 112, 30);
-                dash.Click += delegate { OpenDashboard(); };
-                p.Controls.Add(dash);
-                tip.SetToolTip(dash, L("ad_dash_tip"));
                 HackButton mg = new HackButton(L("ad_manage"), false);
                 mg.Font = Theme.FB(8.5f);
-                mg.SetBounds(746 - 120 - 8 - 96 - 8 - 112 - 8 - 150, 18, 150, 30);
+                mg.SetBounds(746 - 120 - 8 - 96 - 8 - 150, 18, 150, 30);
                 mg.Click += delegate { ManageAccess(); };
                 p.Controls.Add(mg);
                 tip.SetToolTip(mg, L("ad_manage_tip"));
