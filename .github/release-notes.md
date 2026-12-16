@@ -8,8 +8,8 @@ Die ToolBox bekommt das gemeinsame Design aller Apps von notnixxus. Alle Funktio
 - Neuer Standard-Farbverlauf **NX Violett** (Violett → Cyan) statt Rot
 - Erfolg, Warnung und Fehler in den neuen, besser lesbaren Farben
 
-Hast du schon eine Farbe gewählt, bleibt sie erhalten. Den neuen Verlauf stellst du unter
-*Einstellungen → Darstellung → NX Violett* ein.
+Wer die ToolBox schon benutzt, behält die gespeicherte Farbe (bisheriger Standard: Rot). Den neuen Verlauf
+stellst du unter *Einstellungen → Darstellung → NX Violett* ein.
 
 ### Seit v6.4: Gaming-Look
 
