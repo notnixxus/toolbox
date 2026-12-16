@@ -24,7 +24,7 @@ Systemreparatur, Netzwerk-Tools und mehr – alles in einem Programm.
 
 ## Funktionen
 
-**Aussehen (neu in v6.4):** Gaming-Look – dunkle Oberfläche mit leuchtendem Farbverlauf, große
+**Aussehen (neu in v6.5):** NX 2 – Midnight Violet, das gemeinsame Design aller Apps – dunkle Oberfläche mit leuchtendem Farbverlauf (Standard: Violett → Cyan), große
 schräge Überschriften und Kacheln mit farbigen Symbolen. Links stehen die Bereiche in einer
 Seitenleiste, darüber dein Konto, darunter CPU, RAM und die Version. Den Farbverlauf wählst du
 unter *Einstellungen → Darstellung* aus sechs Farben. Mit **Strg+1 … Strg+9** springst du direkt

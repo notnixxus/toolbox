@@ -1,6 +1,17 @@
 **Download:** `ToolBox.exe` unten bei *Assets*.
 
-### Neu in v6.4: Gaming-Look
+### Neu in v6.5: NX 2 – Midnight Violet
+
+Die ToolBox bekommt das gemeinsame Design aller Apps von notnixxus. Alle Funktionen sind gleich geblieben.
+
+- Neue, ruhigere Grundfarben: fast schwarze Flächen mit leichtem Violettstich, bessere Kontraste bei Text und Rändern
+- Neuer Standard-Farbverlauf **NX Violett** (Violett → Cyan) statt Rot
+- Erfolg, Warnung und Fehler in den neuen, besser lesbaren Farben
+
+Hast du schon eine Farbe gewählt, bleibt sie erhalten. Den neuen Verlauf stellst du unter
+*Einstellungen → Darstellung → NX Violett* ein.
+
+### Seit v6.4: Gaming-Look
 
 Die ToolBox hat ein neues, auffälligeres Aussehen. Alle Funktionen sind gleich geblieben.
 
