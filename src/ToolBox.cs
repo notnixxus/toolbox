@@ -129,32 +129,32 @@ namespace ToolBox
     }
 
     // =====================================================================
-    //  Farben & Schriften: dunkler Gaming-Look mit einem leuchtenden
-    //  Farbverlauf nach Wahl (Rot, Grün, Blau, Violett, Orange, Türkis)
+    //  Farben & Schriften: NX 2 – Midnight Violet (dunkel) mit einem leuchtenden
+    //  Farbverlauf nach Wahl (Standard: Violett → Cyan; dazu Rot, Grün, Blau, Orange, Türkis)
     // =====================================================================
     static class Theme
     {
         static Color Rgb(int r, int g, int b) { return Color.FromArgb(r, g, b); }
 
         // Flächen, Linien und Schrift – immer dunkel
-        public static readonly Color Bg = Rgb(16, 18, 23);                 // hintergrund der seiten
-        public static readonly Color Side = Rgb(10, 11, 15);               // seitenleiste und titelleiste
-        public static readonly Color SideLine = Rgb(28, 31, 39);
-        public static readonly Color Surface = Rgb(20, 23, 29);            // karten und verlauf
-        public static readonly Color TileTop = Rgb(31, 35, 44), TileBottom = Rgb(22, 25, 32);   // kacheln (von oben nach unten)
-        public static readonly Color Line = Rgb(38, 43, 54), LineStrong = Rgb(60, 67, 82);     // ränder
-        public static readonly Color Control = Rgb(30, 34, 43), ControlHover = Rgb(38, 43, 54), ControlPressed = Rgb(24, 27, 34);   // nebenknöpfe
-        public static readonly Color Field = Rgb(11, 13, 17);              // eingabefelder
-        public static readonly Color Track = Rgb(30, 34, 42);              // leere balken
-        public static readonly Color Text = Rgb(236, 239, 244), Muted = Rgb(149, 158, 175), Faint = Rgb(120, 129, 146);
-        public static readonly Color NavText = Rgb(162, 170, 186), NavIcon = Rgb(111, 120, 137);   // seitenleiste
-        public static readonly Color Ok = Rgb(61, 220, 132), Warn = Rgb(255, 176, 32), Danger = Rgb(255, 107, 107);
-        public static readonly Color WarnA = Rgb(255, 176, 32), WarnB = Rgb(255, 122, 0);      // verlauf für "vorsicht"
-        public static readonly Color InkDark = Rgb(14, 16, 21);            // dunkle schrift auf hellen verläufen
+        public static readonly Color Bg = Rgb(10, 10, 15);                 // hintergrund der seiten
+        public static readonly Color Side = Rgb(7, 7, 11);               // seitenleiste und titelleiste
+        public static readonly Color SideLine = Rgb(26, 26, 36);
+        public static readonly Color Surface = Rgb(18, 18, 26);            // karten und verlauf
+        public static readonly Color TileTop = Rgb(30, 30, 41), TileBottom = Rgb(21, 21, 30);   // kacheln (von oben nach unten)
+        public static readonly Color Line = Rgb(42, 42, 56), LineStrong = Rgb(59, 59, 79);     // ränder
+        public static readonly Color Control = Rgb(26, 26, 36), ControlHover = Rgb(34, 34, 46), ControlPressed = Rgb(20, 20, 28);   // nebenknöpfe
+        public static readonly Color Field = Rgb(7, 7, 11);              // eingabefelder
+        public static readonly Color Track = Rgb(34, 34, 46);              // leere balken
+        public static readonly Color Text = Rgb(242, 242, 247), Muted = Rgb(148, 148, 168), Faint = Rgb(126, 126, 148);
+        public static readonly Color NavText = Rgb(160, 160, 180), NavIcon = Rgb(118, 118, 140);   // seitenleiste
+        public static readonly Color Ok = Rgb(52, 211, 153), Warn = Rgb(251, 191, 36), Danger = Rgb(248, 113, 113);
+        public static readonly Color WarnA = Rgb(251, 191, 36), WarnB = Rgb(249, 115, 22);      // verlauf für "vorsicht"
+        public static readonly Color InkDark = Rgb(10, 10, 15);            // dunkle schrift auf hellen verläufen
 
         // Die sechs Farbverläufe (von -> nach), Reihenfolge wie die Namen th0 … th5
-        static readonly Color[] From = { Rgb(255, 61, 61), Rgb(30, 215, 96), Rgb(47, 123, 255), Rgb(139, 92, 246), Rgb(255, 138, 31), Rgb(0, 201, 167) };
-        static readonly Color[] To = { Rgb(255, 138, 31), Rgb(168, 230, 60), Rgb(34, 211, 238), Rgb(236, 72, 153), Rgb(255, 201, 60), Rgb(0, 180, 216) };
+        static readonly Color[] From = { Rgb(255, 61, 61), Rgb(30, 215, 96), Rgb(47, 123, 255), Rgb(109, 74, 255), Rgb(255, 138, 31), Rgb(0, 201, 167) };
+        static readonly Color[] To = { Rgb(255, 138, 31), Rgb(168, 230, 60), Rgb(34, 211, 238), Rgb(34, 211, 238), Rgb(255, 201, 60), Rgb(0, 180, 216) };
         public static readonly string[] PsColors = { "Red", "Green", "Blue", "Magenta", "DarkYellow", "Cyan" };
         public static int Count { get { return From.Length; } }
         public static Color FromOf(int i) { return From[Math.Max(0, Math.Min(From.Length - 1, i))]; }
@@ -168,11 +168,13 @@ namespace ToolBox
         public static Color GlyphInk;   // symbole auf dem verlauf (kacheln, app-symbol)
         public static Color AccentTint; // zarte akzent-fläche auf karten (z. b. status "aktiv")
 
-        static Theme() { InitFonts(); Apply(0); }
+        static Theme() { InitFonts(); Apply(Default); }
+
+        public const int Default = 3;   // NX 2 – Violett → Cyan, das gemeinsame Design aller Apps
 
         public static void Apply(int i)
         {
-            if (i < 0 || i >= From.Length) i = 0;
+            if (i < 0 || i >= From.Length) i = Default;
             Current = i;
             A = From[i]; B = To[i];
             Accent = Readable(Mix(A, B, 0.45), Surface);
@@ -1249,7 +1251,7 @@ namespace ToolBox
             A("th0", "Rot", "Red");
             A("th1", "Grün", "Green");
             A("th2", "Blau", "Blue");
-            A("th3", "Violett", "Violet");
+            A("th3", "NX Violett", "NX Violet");
             A("th4", "Orange", "Orange");
             A("th5", "Türkis", "Teal");
 
@@ -1449,7 +1451,7 @@ namespace ToolBox
 
         public static void LoadPrefs(out string lastEmail, out int lang, out int theme)
         {
-            lastEmail = ""; lang = 0; theme = 0;
+            lastEmail = ""; lang = 0; theme = Theme.Default;
             try
             {
                 if (!File.Exists(PrefFile)) return;
@@ -2213,7 +2215,7 @@ namespace ToolBox
         int gen;
         Rectangle updRect = Rectangle.Empty;
         static readonly Font NameFont = Theme.Display(13f), InitFont = Theme.Display(12f), FootFont = Theme.Display(7.5f), FootVal = Theme.Display(8.5f);
-        static readonly Color MailColor = Color.FromArgb(125, 133, 150), OnlineColor = Color.FromArgb(154, 163, 180);
+        static readonly Color MailColor = Color.FromArgb(126, 126, 148), OnlineColor = Color.FromArgb(160, 160, 180);
 
         public const int TOP = 84, ITEM = 38, ITEMH = 36, SPLIT_GAP = 14;
 
@@ -2306,7 +2308,7 @@ namespace ToolBox
             for (int i = 7; i >= 1; i--)
                 using (SolidBrush gb = new SolidBrush(Theme.Alpha(14, Theme.Glow))) g.FillEllipse(gb, ax - i * s, ay - i * s, av + 2 * i * s, av + 2 * i * s);
             using (LinearGradientBrush lb = new LinearGradientBrush(new RectangleF(ax - 1, ay - 1, av + 2, av + 2), Theme.A, Theme.B, 45f)) g.FillEllipse(lb, ax, ay, av, av);
-            using (SolidBrush b = new SolidBrush(Color.FromArgb(22, 24, 30))) g.FillEllipse(b, ax + 2 * s, ay + 2 * s, av - 4 * s, av - 4 * s);
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(20, 20, 28))) g.FillEllipse(b, ax + 2 * s, ay + 2 * s, av - 4 * s, av - 4 * s);
             g.SmoothingMode = SmoothingMode.None;
             string initial = UserName.Length > 0 ? Theme.Caps(UserName.Substring(0, 1)) : "?";
             TextRenderer.DrawText(g, initial, InitFont, Rectangle.Round(new RectangleF(ax, ay, av, av)), Color.White,
@@ -2350,7 +2352,7 @@ namespace ToolBox
                     TextRenderer.DrawText(g, Items[i], sel ? fs : f, new Rectangle((int)(50 * s), (int)r.Y, (int)(W - 58 * s), (int)r.Height),
                         sel ? Color.White : (i == hot ? Theme.Text : Theme.NavText), one);
                     if (i == SplitBefore && i > 0)
-                        using (Pen p = new Pen(Color.FromArgb(31, 35, 44))) g.DrawLine(p, 22 * s, r.Y - 8 * s, W - 22 * s, r.Y - 8 * s);
+                        using (Pen p = new Pen(Color.FromArgb(30, 30, 41))) g.DrawLine(p, 22 * s, r.Y - 8 * s, W - 22 * s, r.Y - 8 * s);
                 }
 
             // ---- unten: von unten nach oben aufbauen ----
@@ -2427,7 +2429,7 @@ namespace ToolBox
         int artPad;
         string artKey = "";
         static readonly Font HintFont = Theme.Ui(9.5f);
-        static readonly Color HintColor = Color.FromArgb(142, 151, 168);
+        static readonly Color HintColor = Color.FromArgb(148, 148, 168);
 
         public PageHead()
         {

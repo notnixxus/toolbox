@@ -1,21 +1,13 @@
-<div align="center">
+<p align="center"><img src=".github/banner.svg" alt="ToolBox – Ein Werkzeugkasten für Windows – alles in einem Programm" width="100%"></p>
 
-<img src=".github/logo.png" width="64" alt="">
+<p align="center"><a href="../../releases/latest/download/ToolBox.exe"><img src="https://img.shields.io/badge/Download-ToolBox.exe-6D4AFF?style=flat-square&labelColor=12121A&color=6D4AFF&logo=windows&logoColor=white" alt="Download: ToolBox.exe"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-6D4AFF?style=flat-square&labelColor=12121A&color=6D4AFF&logo=windows&logoColor=white" alt="Windows: 10 / 11">
+  <img src="https://img.shields.io/github/v/release/notnixxus/toolbox?style=flat-square&labelColor=12121A&color=6D4AFF&label=Version" alt="Version"></p>
 
 # ToolBox
 
 Ein Werkzeugkasten für Windows: Auto-Clicker, Mausbeweger, Virenscan,
 Systemreparatur, Netzwerk-Tools und mehr – alles in einem Programm.
-
-[![Download](https://img.shields.io/badge/Download-ToolBox.exe-c8372d?logo=windows&logoColor=white)](../../releases/latest/download/ToolBox.exe)
-![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011-555555?logo=windows)
-![Version](https://img.shields.io/github/v/release/notnixxus/toolbox?color=555555&label=Version)
-
-von **notnixxus**
-
-</div>
-
----
 
 ## Download
 
@@ -111,7 +103,7 @@ Umgebungsvariablen, Task-Manager, Geräte-Manager und Dienste.
 ### Einstellungen
 - **Lokales Konto** mit E-Mail und Passwort, *Anmeldung merken*, Passwort ändern und zurücksetzen per Wiederherstellungscode
 - **Sprache:** Deutsch / English
-- **Darstellung:** sechs Farbverläufe für Knöpfe, Markierungen und das Leuchten im Hintergrund: Rot, Grün, Blau, Violett, Orange, Türkis
+- **Darstellung:** sechs Farbverläufe für Knöpfe, Markierungen und das Leuchten im Hintergrund: Rot, Grün, Blau, **NX Violett** (Standard: Violett → Cyan, das gemeinsame Design aller Apps), Orange, Türkis
 - **Anonyme Statistik** an- und ausschalten
 - **Start-Animation:** Beim Öffnen erscheint kurz ein Konsolenfenster mit dem ToolBox-Schriftzug in deiner Akzentfarbe, weiter geht es mit einer beliebigen Taste. Abschaltbar unter *Einstellungen → Effekte* oder per Startparameter `/nointro`.
 - **Updates:** Die ToolBox prüft beim Start, ob auf GitHub eine neue Version liegt, und zeigt das unten in der Seitenleiste an. Unter *Einstellungen → Updates* lädt **Jetzt installieren** die neue `ToolBox.exe`, ersetzt die alte und startet neu.
@@ -174,3 +166,7 @@ Danach liegt `ToolBox.exe` im Hauptordner.
 ToolBox von **notnixxus**
 
 </div>
+
+---
+
+<sub>Design: <b>NX 2 – Midnight Violet</b>, das gemeinsame Design aller Apps von <a href="https://github.com/notnixxus">notnixxus</a>.</sub>
