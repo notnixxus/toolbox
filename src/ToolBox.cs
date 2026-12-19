@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("6.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("6.6.0.0")]
 // Windows-DLLs (dwmapi, uxtheme, …) nur aus System32 laden – nie eine gleichnamige DLL aus dem Ordner,
 // in dem die EXE liegt (z. B. Downloads). Schützt die mit Adminrechten laufende ToolBox.
 [assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
@@ -153,7 +153,7 @@ namespace ToolBox
         public static readonly Color WarnA = Rgb(255, 227, 143), WarnB = Rgb(255, 159, 69);    // verlauf für "vorsicht"
         public static readonly Color InkDark = Rgb(26, 20, 51);            // schrift und symbole auf der folie
 
-        // Die sechs Folien: Farben entlang der Folie, Reihenfolge wie die Namen th0 … th5
+        // Die sieben Folien: Farben entlang der Folie, Reihenfolge wie die Namen th0 … th6
         static readonly int[][] Foils = {
             new int[] { 0xFF9BD6, 0xBBA2FF, 0x84D9FF, 0x9EFFD2, 0xFFF19C, 0xFFB0D8, 0xB8A0FF },   // regenbogen
             new int[] { 0xFF9EC0, 0xFFC4D6, 0xFFD0B0, 0xFFEBC4, 0xFFBFD0, 0xF0A2D6, 0xFFB4C8 },   // rosé
@@ -161,16 +161,17 @@ namespace ToolBox
             new int[] { 0x7CFFC2, 0x7BE6FF, 0x9CB2FF, 0xC7A0FF, 0x88F4DE, 0xA6FFB6, 0x7CDEFF },   // aurora
             new int[] { 0xFFE596, 0xFFC487, 0xFFAD9E, 0xFFD7A5, 0xFFF2B8, 0xFFBD8C, 0xFFDF96 },   // gold
             new int[] { 0xD9B8FF, 0xB5A6FF, 0xF0BEFF, 0xC6C6FF, 0xE6B6FF, 0xBDAEFF, 0xD2C0FF },   // lavendel
+            new int[] { 0x9C88FF, 0xB3A2FF, 0x96AEFF, 0x7CCBFF, 0x66E2F2, 0xA6F0FF, 0x8FD8FF },   // nx violett (violett → cyan, das design aller apps)
         };
         static readonly float[] FoilPos = { 0f, 0.17f, 0.34f, 0.50f, 0.64f, 0.80f, 1f };
         // je folie: schrift und symbole (gut lesbar auf dunklem grund), leuchten, leuchtfleck im hintergrund
-        static readonly int[] Accents = { 0xC6B2FF, 0xFFB3CC, 0xA9E4FF, 0x8CF5CF, 0xFFD48A, 0xCDB6FF };
-        static readonly int[] Glows = { 0xBEAAFF, 0xFFAAC8, 0xA0D2FF, 0x82F0C8, 0xFFD28C, 0xCDB4FF };
-        static readonly int[] Spots = { 0x3A2A86, 0x5A2A6E, 0x23407E, 0x1F4A70, 0x5A3A5E, 0x46308E };
-        public static readonly string[] PsColors = { "Magenta", "Red", "Cyan", "Green", "Yellow", "Blue" };
+        static readonly int[] Accents = { 0xC6B2FF, 0xFFB3CC, 0xA9E4FF, 0x8CF5CF, 0xFFD48A, 0xCDB6FF, 0xA592FF };
+        static readonly int[] Glows = { 0xBEAAFF, 0xFFAAC8, 0xA0D2FF, 0x82F0C8, 0xFFD28C, 0xCDB4FF, 0x9C86FF };
+        static readonly int[] Spots = { 0x3A2A86, 0x5A2A6E, 0x23407E, 0x1F4A70, 0x5A3A5E, 0x46308E, 0x33289A };
+        public static readonly string[] PsColors = { "Magenta", "Red", "Cyan", "Green", "Yellow", "Blue", "Magenta" };
         public static int Count { get { return Foils.Length; } }
 
-        public static int Current;      // gewählte folie (0..5)
+        public static int Current;      // gewählte folie (0..6)
         public static Color Accent;     // schrift und symbole in der farbe der folie
         public static Color Glow;       // leuchten und weiche schatten
         public static Color Ink;        // schrift auf der folie (knöpfe, markierung)
@@ -1364,6 +1365,7 @@ namespace ToolBox
             A("th3", "Aurora", "Aurora");
             A("th4", "Gold", "Gold");
             A("th5", "Lavendel", "Lavender");
+            A("th6", "NX Violett", "NX Violet");
 
             // ---- Login / Registrierung ----
             A("login_title", "Anmelden", "Sign in");
@@ -2672,7 +2674,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "6.5";
+        public const string VERSION = "6.6";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -5741,7 +5743,7 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
             {
                 int idx = i;
                 Swatch s = new Swatch(i, L("th" + i), i == Theme.Current);
-                s.SetBounds(12 + (i % 3) * (sw + 8), 80 + (i / 3) * 56, sw + 8, 56);
+                s.SetBounds(12 + (i % 3) * (sw + 8), 80 + (i / 3) * 38, sw + 8, 38);   // drei reihen à 38, die karte bleibt gleich hoch
                 s.Click += delegate { if (idx != Theme.Current) SetTheme(idx); };
                 des.Controls.Add(s);
             }

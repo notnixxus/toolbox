@@ -1,6 +1,14 @@
 **Download:** `ToolBox.exe` unten bei *Assets*.
 
-### Neu in v6.5: Holo-Look
+### Neu in v6.6: Folie „NX Violett“
+
+- Siebte Folie unter *Einstellungen → Darstellung*: **NX Violett**, ein Verlauf von Violett nach Cyan –
+  das gemeinsame Design aller Apps von notnixxus
+- Die Farbfelder unter *Darstellung* stehen jetzt in drei Reihen, die Seite bleibt gleich lang
+
+Deine gewählte Folie bleibt erhalten.
+
+### Seit v6.5: Holo-Look
 
 Die ToolBox sieht neu aus: wie eine Hologramm-Sammelkarte. Alle Funktionen sind gleich geblieben.
 
