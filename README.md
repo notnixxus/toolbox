@@ -36,7 +36,7 @@ von **notnixxus**
 Hologramm-Sammelkarte. Hauptknöpfe, die Markierung in der Seitenleiste und die großen Überschriften
 glänzen in Regenbogenfarben, die Kacheln wirken wie Glas. Links stehen die Bereiche in einer
 Seitenleiste, darüber dein Konto, darunter CPU, RAM und die Version. Die Folie wählst du unter
-*Einstellungen → Darstellung* aus sechs Farben. Mit **Strg+1 … Strg+9** springst du direkt zu einem
+*Einstellungen → Darstellung* aus sieben Farben. Mit **Strg+1 … Strg+9** springst du direkt zu einem
 Bereich. Unten zeigt der **Verlauf**, was zuletzt passiert ist.
 
 ### Externe Tools
@@ -112,7 +112,7 @@ Umgebungsvariablen, Task-Manager, Geräte-Manager und Dienste.
 ### Einstellungen
 - **Lokales Konto** mit E-Mail und Passwort, *Anmeldung merken*, Passwort ändern und zurücksetzen per Wiederherstellungscode
 - **Sprache:** Deutsch / English
-- **Darstellung:** sechs Folien für Knöpfe, Markierungen und Überschriften: Regenbogen, Rosé, Eis, Aurora, Gold, Lavendel
+- **Darstellung:** sieben Folien für Knöpfe, Markierungen und Überschriften: Regenbogen, Rosé, Eis, Aurora, Gold, Lavendel und **NX Violett** (Violett → Cyan, das gemeinsame Design aller Apps von notnixxus)
 - **Anonyme Statistik** an- und ausschalten
 - **Start-Animation:** Beim Öffnen erscheint kurz ein Konsolenfenster mit dem ToolBox-Schriftzug in deiner Akzentfarbe, weiter geht es mit einer beliebigen Taste. Abschaltbar unter *Einstellungen → Effekte* oder per Startparameter `/nointro`.
 - **Updates:** Die ToolBox prüft beim Start, ob auf GitHub eine neue Version liegt, und zeigt das unten in der Seitenleiste an. Unter *Einstellungen → Updates* lädt **Jetzt installieren** die neue `ToolBox.exe`, ersetzt die alte und startet neu.
