@@ -1,21 +1,23 @@
 **Download:** `ToolBox.exe` unten bei *Assets*.
 
-### Neu in v6.4: Gaming-Look
+### Neu in v6.5: Holo-Look
 
-Die ToolBox hat ein neues, auffälligeres Aussehen. Alle Funktionen sind gleich geblieben.
+Die ToolBox sieht neu aus: wie eine Hologramm-Sammelkarte. Alle Funktionen sind gleich geblieben.
 
-- Dunkle Oberfläche mit leuchtendem Farbverlauf im Hintergrund und feinen schrägen Linien
-- Große, schräge Überschriften in Großbuchstaben mit Leuchten
-- Kacheln mit farbigen Symbolen, die beim Darüberfahren aufleuchten
-- Hauptknöpfe, Schalter und Häkchen im Farbverlauf
-- Seitenleiste mit leuchtender Markierung für den aktiven Bereich
-- Sechs Farbverläufe unter *Einstellungen → Darstellung*: Rot, Grün, Blau, Violett, Orange, Türkis
-- Neues Programm-Symbol im Farbverlauf
+- Dunkles Violett mit einem sanften Leuchten oben rechts
+- Schillernde Folie mit Glanzstreifen für Hauptknöpfe, Schalter, Häkchen und die Markierung in der Seitenleiste
+- Große Überschriften aus Folie in der breiten Schrift Michroma
+- Kacheln wie Glas, ihre Symbole liegen auf einem Stück Folie
+- Sechs Folien unter *Einstellungen → Darstellung*: Regenbogen, Rosé, Eis, Aurora, Gold, Lavendel
+- Neues Programm-Symbol: der Werkzeugkasten auf Folie
 
-Die Oberfläche ist jetzt immer dunkel, die Einstellung „hell“ gibt es nicht mehr.
-Deine gewählte Farbe und alle anderen Einstellungen bleiben erhalten.
-Die Schrift der Überschriften (Barlow Condensed, SIL Open Font License) steckt in der `ToolBox.exe`,
+Weil alle Farben neu sind, wähle unter *Einstellungen → Darstellung* einfach die Folie, die dir gefällt.
+Alle anderen Einstellungen bleiben erhalten.
+Die Schrift der Überschriften (Michroma, SIL Open Font License) steckt in der `ToolBox.exe`,
 du musst nichts installieren.
+
+### Seit v6.4
+- Die Oberfläche ist immer dunkel, die Einstellung „hell“ gibt es nicht mehr
 
 ### Seit v6.3
 - Normale Windows-Titelleiste, die Bereiche stehen links in einer Seitenleiste
