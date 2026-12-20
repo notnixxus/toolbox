@@ -17,7 +17,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("ToolBox")]
 [assembly: System.Reflection.AssemblyProduct("ToolBox")]
 [assembly: System.Reflection.AssemblyCompany("notnixxus")]
-[assembly: System.Reflection.AssemblyVersion("6.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("6.6.0.0")]
 // Windows-DLLs (dwmapi, uxtheme, …) nur aus System32 laden – nie eine gleichnamige DLL aus dem Ordner,
 // in dem die EXE liegt (z. B. Downloads). Schützt die mit Adminrechten laufende ToolBox.
 [assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
@@ -129,67 +129,57 @@ namespace ToolBox
     }
 
     // =====================================================================
-    //  Farben & Schriften: Holo-Look – dunkles Indigo und eine schillernde
-    //  Hologramm-Folie nach Wahl (Regenbogen, Rosé, Eis, Aurora, Gold, Lavendel)
+    //  Farben & Schriften: Schwarz, Weiß und ein Grau. Hauptknöpfe hell mit
+    //  schwarzer Schrift, Nebenknöpfe nur umrandet, große Wörter in dünner Schrift.
+    //  Wählbar ist die Farbe für Hauptknöpfe, Schalter und die Markierung.
     // =====================================================================
     static class Theme
     {
         static Color Rgb(int r, int g, int b) { return Color.FromArgb(r, g, b); }
         static Color Hex(int v) { return Color.FromArgb((v >> 16) & 255, (v >> 8) & 255, v & 255); }
 
-        // Flächen, Linien und Schrift – immer dunkel (Indigo)
-        public static readonly Color BgTop = Rgb(27, 21, 69);              // hintergrund ganz oben
-        public static readonly Color Bg = Rgb(22, 17, 57);                 // hintergrund weiter unten und in dialogen
-        public static readonly Color Side = Rgb(20, 15, 53);               // seitenleiste (oben) und titelleiste
-        public static readonly Color SideLine = Rgb(46, 39, 94);           // fensterrand (windows 11)
-        public static readonly Color Surface = Rgb(34, 29, 69);            // karten und verlauf
-        public static readonly Color Line = Rgb(56, 50, 96), LineStrong = Rgb(82, 74, 132);    // ränder
-        public static readonly Color Control = Rgb(44, 38, 86), ControlHover = Rgb(55, 48, 102), ControlPressed = Rgb(34, 29, 70);   // nebenknöpfe
-        public static readonly Color Field = Rgb(18, 14, 44);              // eingabefelder
-        public static readonly Color Track = Rgb(54, 48, 94);              // leere balken
-        public static readonly Color Text = Rgb(244, 242, 255), Muted = Rgb(173, 167, 207), Faint = Rgb(140, 134, 184);
-        public static readonly Color NavText = Rgb(203, 198, 234), NavIcon = Rgb(143, 136, 191);   // seitenleiste
-        public static readonly Color Ok = Rgb(110, 231, 168), Warn = Rgb(255, 200, 112), Danger = Rgb(255, 128, 148);
-        public static readonly Color WarnA = Rgb(255, 227, 143), WarnB = Rgb(255, 159, 69);    // verlauf für "vorsicht"
-        public static readonly Color InkDark = Rgb(26, 20, 51);            // schrift und symbole auf der folie
+        // Flächen, Linien und Schrift – immer schwarz
+        public static readonly Color Bg = Rgb(0, 0, 0);                    // hintergrund (fenster, seiten, dialoge)
+        public static readonly Color Side = Bg;                            // seitenleiste und titelleiste
+        public static readonly Color SideLine = Rgb(42, 42, 42);           // fensterrand (windows 11)
+        public static readonly Color Surface = Bg;                         // karten: nur ein rand, innen schwarz
+        public static readonly Color Raised = Rgb(18, 18, 18);             // dunkle flächen: symbole, maus darüber
+        public static readonly Color Line = Rgb(42, 42, 42), LineStrong = Rgb(68, 68, 68);       // ränder
+        public static readonly Color Control = Bg, ControlHover = Rgb(18, 18, 18), ControlPressed = Rgb(30, 30, 30);   // nebenknöpfe
+        public static readonly Color Field = Rgb(18, 18, 18);              // eingabefelder
+        public static readonly Color Track = Rgb(42, 42, 42);              // leere balken
+        public static readonly Color Text = Rgb(236, 236, 236), Muted = Rgb(142, 142, 142), Faint = Rgb(107, 107, 107);
+        public static readonly Color NavText = Muted, NavIcon = Muted;     // seitenleiste
+        public static readonly Color Ok = Rgb(111, 207, 151), Warn = Rgb(242, 194, 107), Danger = Rgb(255, 122, 122);
+        public static readonly Color InkDark = Rgb(0, 0, 0);               // schrift und symbole auf hellen flächen
 
-        // Die sechs Folien: Farben entlang der Folie, Reihenfolge wie die Namen th0 … th5
-        static readonly int[][] Foils = {
-            new int[] { 0xFF9BD6, 0xBBA2FF, 0x84D9FF, 0x9EFFD2, 0xFFF19C, 0xFFB0D8, 0xB8A0FF },   // regenbogen
-            new int[] { 0xFF9EC0, 0xFFC4D6, 0xFFD0B0, 0xFFEBC4, 0xFFBFD0, 0xF0A2D6, 0xFFB4C8 },   // rosé
-            new int[] { 0x9FE8FF, 0xC3D2FF, 0xE6F5FF, 0xA4EEF4, 0xB6C0FF, 0xD8F1FF, 0x9CD6FF },   // eis
-            new int[] { 0x7CFFC2, 0x7BE6FF, 0x9CB2FF, 0xC7A0FF, 0x88F4DE, 0xA6FFB6, 0x7CDEFF },   // aurora
-            new int[] { 0xFFE596, 0xFFC487, 0xFFAD9E, 0xFFD7A5, 0xFFF2B8, 0xFFBD8C, 0xFFDF96 },   // gold
-            new int[] { 0xD9B8FF, 0xB5A6FF, 0xF0BEFF, 0xC6C6FF, 0xE6B6FF, 0xBDAEFF, 0xD2C0FF },   // lavendel
-        };
-        static readonly float[] FoilPos = { 0f, 0.17f, 0.34f, 0.50f, 0.64f, 0.80f, 1f };
-        // je folie: schrift und symbole (gut lesbar auf dunklem grund), leuchten, leuchtfleck im hintergrund
-        static readonly int[] Accents = { 0xC6B2FF, 0xFFB3CC, 0xA9E4FF, 0x8CF5CF, 0xFFD48A, 0xCDB6FF };
-        static readonly int[] Glows = { 0xBEAAFF, 0xFFAAC8, 0xA0D2FF, 0x82F0C8, 0xFFD28C, 0xCDB4FF };
-        static readonly int[] Spots = { 0x3A2A86, 0x5A2A6E, 0x23407E, 0x1F4A70, 0x5A3A5E, 0x46308E };
-        public static readonly string[] PsColors = { "Magenta", "Red", "Cyan", "Green", "Yellow", "Blue" };
-        public static int Count { get { return Foils.Length; } }
+        // Die sechs Farben für Hauptknöpfe, Schalter und Markierung, Reihenfolge wie die Namen th0 … th5.
+        // Alle so hell, dass schwarze Schrift darauf gut lesbar ist.
+        static readonly int[] Accents = { 0xECECEC, 0x7AAEFF, 0x63D69E, 0xFFB061, 0xFF8080, 0xBBA1FF };
+        public static readonly string[] PsColors = { "White", "Cyan", "Green", "Yellow", "Red", "Magenta" };
+        public static int Count { get { return Accents.Length; } }
 
-        public static int Current;      // gewählte folie (0..5)
-        public static Color Accent;     // schrift und symbole in der farbe der folie
-        public static Color Glow;       // leuchten und weiche schatten
-        public static Color Ink;        // schrift auf der folie (knöpfe, markierung)
-        public static Color AccentTint; // zarte akzent-fläche auf karten (z. b. status "aktiv")
-        public static Color Spot;       // leuchtfleck oben rechts im hintergrund
+        public static int Current;        // gewählte farbe (0..5)
+        public static Color Accent;       // hauptknöpfe, schalter, markierung, links
+        public static Color AccentHover;  // hauptknopf unter der maus
+        public static Color AccentPressed;
+        public static Color Ink;          // schrift auf der akzentfarbe (schwarz)
+        public static Color AccentTint;   // zarte fläche (z. b. plakette "aktiv")
 
         static Theme() { InitFonts(); Apply(0); }
 
         public static void Apply(int i)
         {
-            if (i < 0 || i >= Foils.Length) i = 0;
+            if (i < 0 || i >= Accents.Length) i = 0;
             Current = i;
-            Accent = Readable(Hex(Accents[i]), Surface);
-            Glow = Hex(Glows[i]);
+            Accent = Hex(Accents[i]);
+            AccentHover = i == 0 ? Color.White : Lighten(Accent, 0.2);
+            AccentPressed = Scale(Accent, 0.84);
             Ink = InkDark;
-            AccentTint = Mix(Surface, Accent, 0.14);
-            Spot = Hex(Spots[i]);
-            Backdrop.Reset();
+            AccentTint = Mix(Bg, Accent, 0.13);
         }
+
+        public static Color AccentOf(int i) { return Hex(Accents[Math.Max(0, Math.Min(Accents.Length - 1, i))]); }
 
         public static Color Scale(Color c, double f)
         {
@@ -209,115 +199,10 @@ namespace ToolBox
 
         public static Color Alpha(int a, Color c) { return Color.FromArgb(Math.Max(0, Math.Min(255, a)), c.R, c.G, c.B); }
 
-        // Kontrast nach WCAG (1 … 21)
-        static double Lin(int v) { double x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
-        static double Lum(Color c) { return 0.2126 * Lin(c.R) + 0.7152 * Lin(c.G) + 0.0722 * Lin(c.B); }
-        public static double Contrast(Color a, Color b)
-        {
-            double x = Lum(a) + 0.05, y = Lum(b) + 0.05;
-            return x > y ? x / y : y / x;
-        }
-
-        // so lange aufhellen, bis die farbe auf dem grund gut lesbar ist (mindestens 4,5 : 1)
-        static Color Readable(Color c, Color bg)
-        {
-            for (int n = 0; n < 12 && Contrast(c, bg) < 4.6; n++) c = Lighten(c, 0.08);
-            return c;
-        }
-
-        // ---- die Folie ----
-        // farbe der folie v an der stelle t (0 … 1)
-        public static Color FoilAt(int v, double t)
-        {
-            int[] f = Foils[Math.Max(0, Math.Min(Foils.Length - 1, v))];
-            t = Math.Max(0, Math.Min(1, t));
-            int i = 1;
-            while (i < FoilPos.Length - 1 && t > FoilPos[i]) i++;
-            return Mix(Hex(f[i - 1]), Hex(f[i]), (t - FoilPos[i - 1]) / (FoilPos[i] - FoilPos[i - 1]));
-        }
-
-        // heller glanzstreifen quer über der folie: deckkraft (0 … 0,5) an der stelle t
-        public static double GlintAt(double t) { return Math.Max(0, 1 - Math.Abs(t - 0.46) / 0.12) * 0.5; }
-
-        // pinsel mit der folie v; angle wie bei LinearGradientBrush (0 = von links nach rechts, 90 = von oben nach unten),
-        // light > 0 hellt auf (maus darüber), < 0 dunkelt ab (gedrückt), alpha < 255 = durchscheinend
-        static LinearGradientBrush FoilBrush(RectangleF r, float angle, double light, int v, int alpha)
-        {
-            int[] f = Foils[Math.Max(0, Math.Min(Foils.Length - 1, v))];
-            Color[] cs = new Color[f.Length];
-            for (int i = 0; i < f.Length; i++)
-            {
-                Color c = Hex(f[i]);
-                if (light > 0) c = Lighten(c, light); else if (light < 0) c = Scale(c, 1 + light);
-                cs[i] = Alpha(alpha, c);
-            }
-            LinearGradientBrush lb = new LinearGradientBrush(RectangleF.Inflate(r, 1, 1), cs[0], cs[cs.Length - 1], angle);
-            ColorBlend cb = new ColorBlend(cs.Length);
-            cb.Colors = cs; cb.Positions = FoilPos;
-            lb.InterpolationColors = cb;
-            return lb;
-        }
-
-        // fläche (path, umrandet von r) mit der folie füllen, auf wunsch mit glanzstreifen
-        public static void FoilFill(Graphics g, GraphicsPath path, RectangleF r, float angle, double light, bool glint, int v)
-        {
-            if (r.Width < 1 || r.Height < 1) return;
-            SmoothingMode sm = g.SmoothingMode;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (LinearGradientBrush lb = FoilBrush(r, angle, light, v, 255)) g.FillPath(lb, path);
-            if (glint)
-                using (LinearGradientBrush gb = new LinearGradientBrush(RectangleF.Inflate(r, 1, 1), Color.Transparent, Color.Transparent, angle + 12f))
-                {
-                    Color clear = Color.FromArgb(0, 255, 255, 255);
-                    ColorBlend cb = new ColorBlend(5);
-                    cb.Colors = new Color[] { clear, clear, Color.FromArgb(128, 255, 255, 255), clear, clear };
-                    cb.Positions = new float[] { 0f, 0.34f, 0.46f, 0.58f, 1f };
-                    gb.InterpolationColors = cb;
-                    g.FillPath(gb, path);
-                }
-            g.SmoothingMode = sm;
-        }
-
-        // abgerundete fläche mit der gewählten folie
-        public static void FoilRect(Graphics g, RectangleF r, float rad, float angle, double light, bool glint)
-        {
-            if (r.Width < 1 || r.Height < 1) return;
-            using (GraphicsPath gp = Round(r, rad)) FoilFill(g, gp, r, angle, light, glint, Current);
-        }
-
-        // schmaler rand aus folie um eine abgerundete fläche (z. b. kachel unter der maus)
-        public static void FoilEdge(Graphics g, RectangleF r, float rad, float width)
-        {
-            if (r.Width < 2 || r.Height < 2) return;
-            SmoothingMode sm = g.SmoothingMode;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            RectangleF er = new RectangleF(r.X + width / 2, r.Y + width / 2, r.Width - width, r.Height - width);
-            using (LinearGradientBrush lb = FoilBrush(r, 10f, 0, Current, 255))
-            using (Pen p = new Pen(lb, width))
-            using (GraphicsPath gp = Round(er, Math.Max(0, rad - width / 2))) g.DrawPath(p, gp);
-            g.SmoothingMode = sm;
-        }
-
-        // senkrechte linie aus folie (rand der seitenleiste)
-        public static void FoilLine(Graphics g, RectangleF r, int alpha)
-        {
-            if (r.Width <= 0 || r.Height < 1) return;
-            using (LinearGradientBrush lb = FoilBrush(r, 90f, 0, Current, alpha)) g.FillRectangle(lb, r);
-        }
-
-        // ---- Schriften: Segoe UI für Text, die breite Michroma für Überschriften ----
-        // Michroma (SIL Open Font License, src/fonts) steckt in der exe und wird beim Start
-        // für GDI+ und GDI angemeldet. Fehlt sie, nehmen Überschriften Segoe UI Semibold (schmaler, passt also immer).
+        // ---- Schriften: Segoe UI, für große Wörter Segoe UI Light (beide sind bei Windows dabei) ----
         public const string Mono = "Consolas";   // nur für echte Befehle und den Wiederherstellungscode
-        static string ui = "Segoe UI", uiSemi = "Segoe UI Semibold";
+        static string ui = "Segoe UI", uiSemi = "Segoe UI Semibold", uiLight = "Segoe UI Light";
         static bool uiSemiAsBold;
-        static FontFamily displayFamily;          // die eingebaute schrift (null = nicht geladen)
-#pragma warning disable 414   // beide werden nur gehalten: die schrift muss bis zum programmende geladen bleiben
-        static PrivateFontCollection fontStore;
-        static IntPtr fontMem = IntPtr.Zero;
-#pragma warning restore 414
-
-        [DllImport("gdi32.dll")] static extern IntPtr AddFontMemResourceEx(IntPtr data, uint size, IntPtr reserved, out uint count);
 
         static void InitFonts()
         {
@@ -328,57 +213,18 @@ namespace ToolBox
                     foreach (FontFamily ff in fc.Families) have.Add(ff.Name);
                 if (!have.Contains("Segoe UI")) ui = have.Contains("Tahoma") ? "Tahoma" : FontFamily.GenericSansSerif.Name;
                 if (!have.Contains("Segoe UI Semibold")) { uiSemi = ui; uiSemiAsBold = true; }
+                if (!have.Contains("Segoe UI Light")) uiLight = ui;
             }
             catch { }
-            LoadDisplayFont();
-        }
-
-        // eingebaute schrift aus der exe laden: für GDI+ (Font-Objekte) und für GDI (TextRenderer, Labels)
-        static bool LoadDisplayFont()
-        {
-            IntPtr mem = IntPtr.Zero;
-            PrivateFontCollection pfc = null;
-            try
-            {
-                byte[] data;
-                using (Stream st = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("ToolBox.Display.ttf"))
-                {
-                    if (st == null || st.Length < 1000 || st.Length > 4000000) return false;
-                    data = new byte[st.Length];
-                    int read = 0, n;
-                    while (read < data.Length && (n = st.Read(data, read, data.Length - read)) > 0) read += n;
-                    if (read != data.Length) return false;
-                }
-                mem = Marshal.AllocCoTaskMem(data.Length);   // GDI+ liest die schrift von hier, solange das programm läuft
-                Marshal.Copy(data, 0, mem, data.Length);
-                bool gdi;
-                try { uint count; gdi = AddFontMemResourceEx(mem, (uint)data.Length, IntPtr.Zero, out count) != IntPtr.Zero; }
-                catch (DllNotFoundException) { gdi = true; }          // Mono: dort zeichnet TextRenderer über GDI+
-                catch (EntryPointNotFoundException) { gdi = true; }
-                if (!gdi) { Marshal.FreeCoTaskMem(mem); return false; }
-                pfc = new PrivateFontCollection();
-                pfc.AddMemoryFont(mem, data.Length);
-                if (pfc.Families.Length == 0 || !pfc.Families[0].IsStyleAvailable(FontStyle.Regular)) { pfc.Dispose(); return false; }
-                using (Font test = new Font(pfc.Families[0], 11f, FontStyle.Regular)) { }
-                fontStore = pfc; fontMem = mem;
-                displayFamily = pfc.Families[0];
-                return true;
-            }
-            catch
-            {
-                // den speicher nicht freigeben: GDI hat die schrift vielleicht schon angemeldet
-                if (pfc != null) try { pfc.Dispose(); } catch { }
-                return false;
-            }
         }
 
         public static Font Ui(float size) { return new Font(ui, size); }
         public static Font UiSemi(float size) { return uiSemiAsBold ? new Font(uiSemi, size, FontStyle.Bold) : new Font(uiSemi, size); }
-        public static Font Display(float size) { return displayFamily != null ? new Font(displayFamily, size, FontStyle.Regular) : UiSemi(size); }
+        public static Font UiLight(float size) { return new Font(uiLight, size); }
         public static Font Code(float size, bool bold = false) { return bold ? new Font(Mono, size, FontStyle.Bold) : new Font(Mono, size); }
 
         // abstand von der oberkante einer textzeile (TextRenderer, ohne rand) bis zur oberkante der großbuchstaben, in pixeln.
-        // damit sitzen überschriften genau, egal welche schrift geladen ist (Michroma hat oben viel luft).
+        // damit sitzen überschriften genau auf der gewünschten höhe.
         static readonly Dictionary<string, int> capCache = new Dictionary<string, int>();
         public static int CapOffset(Font f)
         {
@@ -422,8 +268,8 @@ namespace ToolBox
             return p;
         }
 
-        // gefüllte, abgerundete Fläche mit Rand (edge.A == 0 -> ohne Rand)
-        public static void RoundRect(Graphics g, RectangleF r, float rad, Color fill, Color edge)
+        // gefüllte, abgerundete Fläche mit Rand (edge.A == 0 -> ohne Rand), rand width breit (nach innen)
+        public static void RoundRect(Graphics g, RectangleF r, float rad, Color fill, Color edge, float width = 1f)
         {
             SmoothingMode sm = g.SmoothingMode;
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -431,176 +277,46 @@ namespace ToolBox
                 using (GraphicsPath gp = Round(r, rad))
                 using (SolidBrush b = new SolidBrush(fill)) g.FillPath(b, gp);
             if (edge.A > 0)
-                using (GraphicsPath gp = Round(new RectangleF(r.X + 0.5f, r.Y + 0.5f, r.Width - 1, r.Height - 1), Math.Max(0, rad - 0.5f)))
-                using (Pen p = new Pen(edge)) g.DrawPath(p, gp);
+            {
+                float h = width / 2f;
+                using (GraphicsPath gp = Round(new RectangleF(r.X + h, r.Y + h, r.Width - width, r.Height - width), Math.Max(0, rad - h)))
+                using (Pen p = new Pen(edge, width)) g.DrawPath(p, gp);
+            }
             g.SmoothingMode = sm;
         }
 
-        // abgerundete Fläche mit Farbverlauf (winkel: 0 = von links nach rechts, 90 = von oben nach unten)
-        public static void GradRect(Graphics g, RectangleF r, float rad, Color a, Color b, float angle)
-        {
-            if (r.Width < 1 || r.Height < 1) return;
-            SmoothingMode sm = g.SmoothingMode;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            RectangleF br = RectangleF.Inflate(r, 1, 1);   // etwas größer, sonst entsteht an der kante eine naht
-            using (LinearGradientBrush lb = new LinearGradientBrush(br, a, b, angle))
-            using (GraphicsPath gp = Round(r, rad)) g.FillPath(lb, gp);
-            g.SmoothingMode = sm;
-        }
-
-        // weiches Leuchten um eine abgerundete Fläche (mehrere halbtransparente Schichten nach außen)
-        public static void GlowRect(Graphics g, RectangleF r, float rad, Color c, int alpha, float spread)
-        {
-            int n = Math.Max(2, (int)Math.Round(spread));
-            int step = Math.Max(1, (int)Math.Round(255 * (1 - Math.Pow(1 - alpha / 255.0, 1.0 / n))));
-            SmoothingMode sm = g.SmoothingMode;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (SolidBrush b = new SolidBrush(Alpha(step, c)))
-                for (int i = n; i >= 1; i--)
-                    using (GraphicsPath gp = Round(RectangleF.Inflate(r, i, i), rad + i)) g.FillPath(b, gp);
-            g.SmoothingMode = sm;
-        }
-
-        // malt, was hinter einem Steuerelement liegt: den Hintergrund der Seite oder die Farbe der Karte
+        // malt, was hinter einem Steuerelement liegt: die Farbe der Fläche darunter
         public static void Behind(Control c, Graphics g)
         {
             Control p = c.Parent;
-            GlowPanel gp = p as GlowPanel;
-            if (gp == null) { g.Clear(p != null && p.BackColor.A == 255 ? p.BackColor : Bg); return; }
-            GraphicsState st = g.Save();
-            g.TranslateTransform(-c.Left, -c.Top);
-            gp.PaintBackdrop(g, c.Bounds);
-            g.Restore(st);
+            g.Clear(p != null && p.BackColor.A == 255 ? p.BackColor : Bg);
         }
 
-        // Große Überschrift als fertiges Bild: Schrift (über GDI, damit die eingebaute Schrift greift),
-        // gefüllt mit der Folie samt Glanzstreifen, darunter ein weiches Leuchten.
-        // pad = Rand um die Schrift (für das Leuchten), ink = wo die Schrift im Bild wirklich liegt.
-        public static Bitmap FoilText(string text, Font f, double glowAlpha, float blur, out int pad, out Rectangle ink)
-        {
-            TextFormatFlags fl = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
-            Size ts = TextRenderer.MeasureText(text, f, Size.Empty, fl);
-            int r = Math.Max(1, (int)Math.Round(blur));
-            pad = 3 * r + 2;
-            ink = Rectangle.Empty;
-            if (string.IsNullOrEmpty(text) || ts.Width <= 0 || ts.Height <= 0) return null;
-            int w = ts.Width + 2 * pad, h = ts.Height + 2 * pad;
-
-            // 1) schrift schwarz auf weiß zeichnen und daraus die deckung (0 … 1) lesen
-            double[] cov = new double[w * h];
-            using (Bitmap m = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
-            {
-                using (Graphics mg = Graphics.FromImage(m))
-                {
-                    mg.Clear(Color.White);
-                    TextRenderer.DrawText(mg, text, f, new Point(pad, pad), Color.Black, Color.White, fl);
-                }
-                int[] px = new int[w * h];
-                System.Drawing.Imaging.BitmapData bd = m.LockBits(new Rectangle(0, 0, w, h), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                try { for (int y = 0; y < h; y++) Marshal.Copy(new IntPtr(bd.Scan0.ToInt64() + (long)y * bd.Stride), px, y * w, w); }
-                finally { m.UnlockBits(bd); }
-                for (int i = 0; i < px.Length; i++)
-                {
-                    int v = px[i];
-                    cov[i] = 1.0 - (((v >> 16) & 255) + ((v >> 8) & 255) + (v & 255)) / 765.0;
-                }
-            }
-
-            // 2) wo liegt die schrift? (die folie spannt sich genau darüber; zum ausrichten)
-            int x0 = w, y0 = h, x1 = -1, y1 = -1;
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                    if (cov[y * w + x] > 0.04)
-                    {
-                        if (x < x0) x0 = x; if (x > x1) x1 = x;
-                        if (y < y0) y0 = y; if (y > y1) y1 = y;
-                    }
-            if (x1 < 0) return null;
-            ink = Rectangle.FromLTRB(x0, y0, x1 + 1, y1 + 1);
-
-            // 3) leuchten: deckung weichzeichnen (dreimal kastenunschärfe ~ gauß)
-            double[] bl = (double[])cov.Clone();
-            double[] tmp = new double[w * h];
-            for (int pass = 0; pass < 3; pass++)
-            {
-                BoxBlur(bl, tmp, w, h, r, true);
-                BoxBlur(tmp, bl, w, h, r, false);
-            }
-
-            // 4) folie leicht schräg (10°) über die schrift, glanzstreifen etwas steiler (22°)
-            double c1 = Math.Cos(10 * Math.PI / 180), s1 = Math.Sin(10 * Math.PI / 180);
-            double c2 = Math.Cos(22 * Math.PI / 180), s2 = Math.Sin(22 * Math.PI / 180);
-            double lo1 = x0 * c1 + y0 * s1, hi1 = x1 * c1 + y1 * s1;
-            double lo2 = x0 * c2 + y0 * s2, hi2 = x1 * c2 + y1 * s2;
-            Color gl = Glow;
-            int cur = Current;
-            int[] outPx = new int[w * h];
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    int i = y * w + x;
-                    double ta = Math.Max(0, Math.Min(1, cov[i])), ga = Math.Max(0, Math.Min(1, bl[i] * glowAlpha));
-                    double oa = ta + ga * (1 - ta);
-                    if (oa <= 0.002) continue;
-                    double cr = 0, cg = 0, cb = 0;
-                    if (ta > 0)
-                    {
-                        Color fc = FoilAt(cur, (x * c1 + y * s1 - lo1) / Math.Max(1, hi1 - lo1));
-                        double gw = GlintAt((x * c2 + y * s2 - lo2) / Math.Max(1, hi2 - lo2));
-                        cr = fc.R + (255 - fc.R) * gw; cg = fc.G + (255 - fc.G) * gw; cb = fc.B + (255 - fc.B) * gw;
-                    }
-                    double rr = (cr * ta + gl.R * ga * (1 - ta)) / oa;
-                    double rg = (cg * ta + gl.G * ga * (1 - ta)) / oa;
-                    double rb = (cb * ta + gl.B * ga * (1 - ta)) / oa;
-                    outPx[i] = ((int)Math.Round(oa * 255) << 24) | (Math.Min(255, (int)rr) << 16) | (Math.Min(255, (int)rg) << 8) | Math.Min(255, (int)rb);
-                }
-            Bitmap res = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-            System.Drawing.Imaging.BitmapData rd = res.LockBits(new Rectangle(0, 0, w, h), System.Drawing.Imaging.ImageLockMode.WriteOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-            try { for (int y = 0; y < h; y++) Marshal.Copy(outPx, y * w, new IntPtr(rd.Scan0.ToInt64() + (long)y * rd.Stride), w); }
-            finally { res.UnlockBits(rd); }
-            return res;
-        }
-
-        // kastenunschärfe in einer richtung (laufende summe)
-        static void BoxBlur(double[] src, double[] dst, int w, int h, int r, bool horizontal)
-        {
-            int n = horizontal ? w : h, lines = horizontal ? h : w;
-            double norm = 1.0 / (2 * r + 1);
-            for (int l = 0; l < lines; l++)
-            {
-                double sum = 0;
-                for (int i = -r; i <= r; i++)
-                {
-                    int j = Math.Max(0, Math.Min(n - 1, i));
-                    sum += horizontal ? src[l * w + j] : src[j * w + l];
-                }
-                for (int i = 0; i < n; i++)
-                {
-                    if (horizontal) dst[l * w + i] = sum * norm; else dst[i * w + l] = sum * norm;
-                    int add = Math.Min(n - 1, i + r + 1), rem = Math.Max(0, i - r);
-                    sum += (horizontal ? src[l * w + add] : src[add * w + l]) - (horizontal ? src[l * w + rem] : src[rem * w + l]);
-                }
-            }
-        }
-
-        // App-Symbol: dunkler Werkzeugkasten auf einem Stück Folie (mehrere Größen in einer .ico)
-        public static void DrawMark(Graphics g, float x, float y, float size, int variant)
+        // App-Symbol: Werkzeugkasten, hell umrandet auf einer dunklen Fläche (wie das Schloss in der Vorlage)
+        public static void DrawMark(Graphics g, float x, float y, float size)
         {
             SmoothingMode sm = g.SmoothingMode;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            RectangleF r = new RectangleF(x, y, size, size);
-            using (GraphicsPath gp = Round(r, size * 0.24f)) FoilFill(g, gp, r, 45f, 0, size >= 24, variant);
-            Glyph.Draw(g, Glyph.Box, new RectangleF(x + size * 0.17f, y + size * 0.17f, size * 0.66f, size * 0.66f), InkDark, Math.Max(1.4f, size * 0.075f));
+            // feine linien wie in der vorlage; bei kleinen größen etwas kräftiger, damit das zeichen lesbar bleibt
+            float w = size <= 32 ? 1f : size * 0.035f, gw = size <= 32 ? Math.Max(1.2f, size * 0.06f) : size * 0.045f;
+            RectangleF r = new RectangleF(x + w / 2, y + w / 2, size - w, size - w);
+            using (GraphicsPath gp = Round(r, size * 0.27f))
+            {
+                using (SolidBrush b = new SolidBrush(Raised)) g.FillPath(b, gp);
+                using (Pen p = new Pen(Text, w)) g.DrawPath(p, gp);
+            }
+            float m = size * 0.22f;
+            Glyph.Draw(g, Glyph.Box, new RectangleF(x + m, y + m, size - 2 * m, size - 2 * m), Text, gw);
             g.SmoothingMode = sm;
         }
 
-        public static Icon MakeIcon(int variant)
+        public static Icon MakeIcon()
         {
-            return new Icon(new MemoryStream(MakeIconBytes(variant)));
+            return new Icon(new MemoryStream(MakeIconBytes()));
         }
 
         // .ico mit mehreren Größen: klassische 32-Bit-Bitmaps bis 64 px, 256 px als PNG (wie bei Windows üblich)
-        public static byte[] MakeIconBytes(int variant)
+        public static byte[] MakeIconBytes()
         {
             int[] sizes = { 16, 20, 24, 32, 40, 48, 64, 256 };
             List<byte[]> data = new List<byte[]>();
@@ -610,7 +326,7 @@ namespace ToolBox
                     using (Graphics g = Graphics.FromImage(bmp))
                     {
                         g.Clear(Color.Transparent);
-                        DrawMark(g, 0, 0, sz, variant);
+                        DrawMark(g, 0, 0, sz);
                     }
                     if (sz >= 256)
                         using (MemoryStream ms = new MemoryStream()) { bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png); data.Add(ms.ToArray()); }
@@ -659,166 +375,14 @@ namespace ToolBox
         }
     }
 
-    // =====================================================================
-    //  Hintergrund: Indigo, nach unten etwas dunkler, oben rechts ein weicher
-    //  Leuchtfleck. Einmal berechnet (fein gerastert gegen Stufen), danach nur kopiert.
-    // =====================================================================
-    static class Backdrop
+    // Fläche für Fenster und Seiten: schwarz
+    class PagePanel : Panel
     {
-        // bereich mit verlauf und leuchtfleck in logischen pixeln; x = 0 ist der linke rand der seitenfläche.
-        // darunter ist der hintergrund einfarbig – so passt alles zusammen, auch wenn eine seite gescrollt ist.
-        const int X0 = -216, X1 = 1136, H = 500;
-        public const int SpotX = 613;                                     // mitte des leuchtflecks (x)
-        static readonly double[] SpotAt = { SpotX, -66, 720, 400 };       // mitte x, mitte y, radius x, radius y
-        static readonly int[,] Bayer = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
-
-        static Bitmap glow, side;
-        static int glowKey = -1;
-        static string sideKey = "";
-
-        public static void Reset()
-        {
-            if (glow != null) { glow.Dispose(); glow = null; }
-            glowKey = -1;
-            if (side != null) { side.Dispose(); side = null; }
-            sideKey = "";
-        }
-
-        // malt den Hintergrund in area (koordinaten von g); origin = ursprung des musters
-        public static void Paint(Graphics g, Rectangle area, Point origin, float k)
-        {
-            if (area.Width <= 0 || area.Height <= 0) return;
-            using (SolidBrush b = new SolidBrush(Theme.Bg)) g.FillRectangle(b, area);
-            int bh = (int)Math.Ceiling(H * k);
-            Rectangle band = Rectangle.Intersect(area, new Rectangle(area.X, origin.Y, area.Width, bh));
-            if (band.Width > 0 && band.Height > 0)
-                using (LinearGradientBrush lb = new LinearGradientBrush(new Rectangle(band.X, origin.Y - 1, band.Width, bh + 2), Theme.BgTop, Theme.Bg, 90f))
-                    g.FillRectangle(lb, band);
-            Bitmap bmp = Glow(k);
-            if (bmp != null)
-            {
-                Rectangle img = new Rectangle(origin.X + (int)Math.Round(X0 * k), origin.Y, bmp.Width, bmp.Height);
-                Rectangle dst = Rectangle.Intersect(area, img);
-                if (dst.Width > 0 && dst.Height > 0)
-                    g.DrawImage(bmp, dst, new Rectangle(dst.X - img.X, dst.Y - img.Y, dst.Width, dst.Height), GraphicsUnit.Pixel);
-            }
-        }
-
-        // ein pixel: verlauf von oben nach unten plus leuchtfleck, mit feinem raster (bayer) gegen stufen
-        static int Pixel(double r, double g, double b, int x, int y)
-        {
-            double t = (Bayer[y & 3, x & 3] + 0.5) / 16.0;
-            int ir = Math.Max(0, Math.Min(255, (int)(r + t))), ig = Math.Max(0, Math.Min(255, (int)(g + t))), ib = Math.Max(0, Math.Min(255, (int)(b + t)));
-            return (255 << 24) | (ir << 16) | (ig << 8) | ib;
-        }
-
-        static Bitmap ToBitmap(int[] px, int w, int h)
-        {
-            Bitmap bmp = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-            System.Drawing.Imaging.BitmapData bd = bmp.LockBits(new Rectangle(0, 0, w, h), System.Drawing.Imaging.ImageLockMode.WriteOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-            try { for (int y = 0; y < h; y++) Marshal.Copy(px, y * w, new IntPtr(bd.Scan0.ToInt64() + (long)y * bd.Stride), w); }
-            finally { bmp.UnlockBits(bd); }
-            return bmp;
-        }
-
-        static Bitmap Glow(float k)
-        {
-            int key = Theme.Current * 100000 + (int)Math.Round(k * 1000);
-            if (glow != null && glowKey == key) return glow;
-            if (glow != null) { glow.Dispose(); glow = null; }
-            glowKey = -1;
-            try
-            {
-                int w = (int)Math.Ceiling((X1 - X0) * k), h = (int)Math.Ceiling(H * k);
-                Color top = Theme.BgTop, bot = Theme.Bg, sc = Theme.Spot;
-                int[] px = new int[w * h];
-                for (int y = 0; y < h; y++)
-                {
-                    double ly = y / k, v = Math.Min(1, ly / H);
-                    double br = top.R + (bot.R - top.R) * v, bg = top.G + (bot.G - top.G) * v, bb = top.B + (bot.B - top.B) * v;
-                    double dy = (ly - SpotAt[1]) / SpotAt[3];
-                    for (int x = 0; x < w; x++)
-                    {
-                        double dx = (x / k + X0 - SpotAt[0]) / SpotAt[2];
-                        double d = Math.Sqrt(dx * dx + dy * dy) / 0.7;
-                        double r = br, gg = bg, b = bb;
-                        if (d < 1) { double a = 1 - d; r += (sc.R - r) * a; gg += (sc.G - gg) * a; b += (sc.B - b) * a; }
-                        px[y * w + x] = Pixel(r, gg, b, x, y);
-                    }
-                }
-                glow = ToBitmap(px, w, h);
-                glowKey = key;
-            }
-            catch { glow = null; }
-            return glow;
-        }
-
-        // Hintergrund der Seitenleiste (w x h geräte-pixel): wie die Seite, aber abgedunkelt, unten links ein
-        // bläulicher Schimmer; rechts eine schmale Kante aus Folie, die leicht nach innen leuchtet.
-        public static Bitmap Side(int w, int h, float k)
-        {
-            string key = w + "x" + h + "|" + k + "|" + Theme.Current;
-            if (side != null && sideKey == key) return side;
-            if (side != null) { side.Dispose(); side = null; }
-            sideKey = "";
-            if (w <= 0 || h <= 0) return null;
-            try
-            {
-                Color top = Theme.BgTop, bot = Color.FromArgb(20, 16, 54), sc = Color.FromArgb(34, 48, 110), dark = Color.FromArgb(10, 7, 30);
-                double[] spot = { 59, 708, 520, 320 };
-                const double shade = 0.38;   // so stark ist die seitenleiste abgedunkelt
-                int[] px = new int[w * h];
-                for (int y = 0; y < h; y++)
-                {
-                    double ly = y / k, v = Math.Min(1, ly / 656.0);
-                    double br = top.R + (bot.R - top.R) * v, bg = top.G + (bot.G - top.G) * v, bb = top.B + (bot.B - top.B) * v;
-                    double dy = (ly - spot[1]) / spot[3];
-                    for (int x = 0; x < w; x++)
-                    {
-                        double dx = (x / k - spot[0]) / spot[2];
-                        double d = Math.Sqrt(dx * dx + dy * dy) / 0.7;
-                        double r = br, gg = bg, b = bb;
-                        if (d < 1) { double a = 1 - d; r += (sc.R - r) * a; gg += (sc.G - gg) * a; b += (sc.B - b) * a; }
-                        r += (dark.R - r) * shade; gg += (dark.G - gg) * shade; b += (dark.B - b) * shade;
-                        px[y * w + x] = Pixel(r, gg, b, x, y);
-                    }
-                }
-                Bitmap bmp = ToBitmap(px, w, h);
-                using (Graphics g = Graphics.FromImage(bmp))
-                {
-                    float ew = Math.Max(1f, 1.5f * k), gw = 10 * k;
-                    RectangleF gr = new RectangleF(w - ew - gw, 0, gw, h);
-                    using (LinearGradientBrush lb = new LinearGradientBrush(RectangleF.Inflate(gr, 1, 0), Theme.Alpha(0, Theme.Glow), Theme.Alpha(64, Theme.Glow), 0f))
-                        g.FillRectangle(lb, gr);
-                    Theme.FoilLine(g, new RectangleF(w - ew, 0, ew, h), 210);
-                }
-                side = bmp;
-                sideKey = key;
-            }
-            catch { side = null; }
-            return side;
-        }
-    }
-
-    // Fläche mit dem Holo-Hintergrund (Fenster und Seiten). Beim Scrollen wandert das Muster mit dem Inhalt.
-    class GlowPanel : Panel
-    {
-        public Point Origin;   // ursprung des musters bei scrollposition 0 (geräte-pixel)
-        public float K = 1f;   // dpi-faktor
-
-        public GlowPanel()
+        public PagePanel()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
             BackColor = Theme.Bg;
         }
-
-        public void PaintBackdrop(Graphics g, Rectangle area)
-        {
-            Point s = AutoScrollPosition;
-            Backdrop.Paint(g, area, new Point(Origin.X + s.X, Origin.Y + s.Y), K);
-        }
-
-        protected override void OnPaintBackground(PaintEventArgs e) { PaintBackdrop(e.Graphics, e.ClipRectangle); }
     }
 
     // =====================================================================
@@ -1358,12 +922,12 @@ namespace ToolBox
             A("lang", "Sprache", "Language");
             A("lang_desc", "Gilt für die ganze Oberfläche und die PowerShell-Fenster.", "Applies to the whole interface and the PowerShell windows.");
             A("design", "Darstellung", "Appearance");
-            A("th0", "Regenbogen", "Rainbow");
-            A("th1", "Rosé", "Rosé");
-            A("th2", "Eis", "Ice");
-            A("th3", "Aurora", "Aurora");
-            A("th4", "Gold", "Gold");
-            A("th5", "Lavendel", "Lavender");
+            A("th0", "Weiß", "White");
+            A("th1", "Blau", "Blue");
+            A("th2", "Grün", "Green");
+            A("th3", "Orange", "Orange");
+            A("th4", "Rot", "Red");
+            A("th5", "Violett", "Violet");
 
             // ---- Login / Registrierung ----
             A("login_title", "Anmelden", "Sign in");
@@ -1450,7 +1014,7 @@ namespace ToolBox
             A("ps_recycled", "Papierkorb wurde geleert.", "Recycle bin has been emptied.");
 
             // v6.3: neue Oberfläche (Seitenleiste, hell/dunkel)
-            A("design_desc", "Die schillernde Folie für Knöpfe, Markierungen und Überschriften.", "The shimmering foil for buttons, highlights and headings.");
+            A("design_desc", "Die Farbe für Hauptknöpfe, Schalter und die Markierung.", "The color for main buttons, switches and the highlight.");
             A("credit", "ToolBox {0} von {1}", "ToolBox {0} by {1}");
             A("no_admin", "Ohne Adminrechte", "No admin rights");
             A("online_n", "{0} online", "{0} online");
@@ -1783,7 +1347,7 @@ namespace ToolBox
     }
 
     // =====================================================================
-    //  Karte: leicht aufgehellte, abgerundete Fläche wie Glas, Überschrift in Michroma
+    //  Karte: schwarze Fläche mit feinem grauem Rand und runden Ecken
     // =====================================================================
     class Card : Panel
     {
@@ -1805,16 +1369,14 @@ namespace ToolBox
             if (!Flat)
             {
                 Theme.Behind(this, g);
-                float rad = 14 * s;
-                Theme.RoundRect(g, new RectangleF(0, 0, Width, Height), rad, BackColor, Color.FromArgb(24, 255, 255, 255));
-                using (Pen p = new Pen(Color.FromArgb(36, 255, 255, 255)))   // feine helle kante oben
-                    g.DrawLine(p, rad, 1, Width - rad, 1);
+                Theme.RoundRect(g, new RectangleF(0, 0, Width, Height), 14 * s, BackColor, Theme.Line);
             }
+            else g.Clear(BackColor);
             if (!string.IsNullOrEmpty(Title))
                 TextRenderer.DrawText(g, Title, CardFont, new Rectangle((int)(16 * s), (int)(TitleCapY * s) - Theme.CapOffset(CardFont), Width - (int)(32 * s), (int)(26 * s)),
                     Theme.Text, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
-            // eingabefelder: dunkle mulde mit rand, der in der farbe der folie leuchtet, solange das feld aktiv ist
+            // eingabefelder: dunkelgraue fläche mit grauem rand, der hell wird, solange das feld aktiv ist
             foreach (Control c in Controls)
             {
                 if (!c.Visible) continue;
@@ -1823,8 +1385,7 @@ namespace ToolBox
                 if (c is TextBox) box = new RectangleF(c.Left - 9 * s, c.Top + c.Height / 2f - 14 * s, c.Width + 18 * s, 28 * s);
                 else if (c is NumericUpDown || c is ComboBox) box = RectangleF.Inflate(c.Bounds, 1, 1);
                 else continue;
-                if (on) Theme.GlowRect(g, box, 8 * s, Theme.Glow, 60, 3 * s);
-                Theme.RoundRect(g, box, c is TextBox ? 8 * s : 2 * s, c is TextBox ? Theme.Field : Color.Empty, on ? Theme.Accent : Theme.LineStrong);
+                Theme.RoundRect(g, box, c is TextBox ? 9 * s : 2 * s, c is TextBox ? Theme.Field : Color.Empty, on ? Theme.Accent : Theme.Line);
             }
             base.OnPaint(e);
         }
@@ -1836,11 +1397,11 @@ namespace ToolBox
             field.Leave += delegate { Invalidate(); };
         }
 
-        static readonly Font CardFont = Theme.Display(9.5f);
+        static readonly Font CardFont = Theme.UiSemi(10.5f);
     }
 
     // =====================================================================
-    //  Knopf: Hauptaktion (Folie), Nebenaktion, läuft gerade (Stopp), Link
+    //  Knopf: Hauptaktion (hell), Nebenaktion (umrandet), läuft gerade (Stopp), Link
     // =====================================================================
     class HackButton : Button
     {
@@ -1885,7 +1446,7 @@ namespace ToolBox
             else if (TextAlign == ContentAlignment.MiddleLeft) tf |= TextFormatFlags.Left;
             else tf |= TextFormatFlags.HorizontalCenter;
 
-            if (mode == 3)   // link: nur text in der farbe der folie, unterstrichen beim darüberfahren
+            if (mode == 3)   // link: nur text in der akzentfarbe, unterstrichen beim darüberfahren
             {
                 TextRenderer.DrawText(g, Text, hover ? LinkHover : LinkFont, new Rectangle(0, 0, W, H), Enabled ? Theme.Accent : Theme.Faint, tf);
                 if (Focused && ShowFocusCues) FocusRing(g, s);
@@ -1895,28 +1456,30 @@ namespace ToolBox
             RectangleF r = new RectangleF(0, 0, W, H);
             float rad = 10 * s;
             Color txt;
-            if (!Enabled) { Theme.RoundRect(g, r, rad, Theme.ControlPressed, Theme.Line); txt = Theme.Faint; }
-            else if (mode == 0)
+            if (!Enabled) { Theme.RoundRect(g, r, rad, Theme.Control, Theme.Line); txt = Theme.Faint; }
+            else if (mode == 0)   // hauptknopf: helle fläche, schwarze schrift
             {
-                Theme.FoilRect(g, r, rad, 10f, down ? -0.08 : (hover ? 0.16 : 0), true);
+                Theme.RoundRect(g, r, rad, down ? Theme.AccentPressed : (hover ? Theme.AccentHover : Theme.Accent), Color.Empty);
                 txt = Theme.Ink;
             }
-            else
+            else if (mode == 2)   // läuft: dunkle fläche mit rand in der akzentfarbe
             {
-                Color fill = down ? Theme.ControlPressed : (hover ? Theme.ControlHover : Theme.Control);
-                Color edge = mode == 2 ? Color.Empty : (hover ? Theme.Alpha(170, Theme.Accent) : Theme.LineStrong);
-                Theme.RoundRect(g, r, rad, fill, edge);
-                if (mode == 2) Theme.FoilEdge(g, r, rad, Math.Max(1f, 1.2f * s));
+                Theme.RoundRect(g, r, rad, down ? Theme.ControlPressed : Theme.Raised, Theme.Accent);
                 txt = Theme.Text;
+            }
+            else                  // nebenknopf: nur umrandet, graue schrift
+            {
+                Theme.RoundRect(g, r, rad, down ? Theme.ControlPressed : (hover ? Theme.ControlHover : Theme.Control), hover ? Theme.LineStrong : Theme.Line);
+                txt = hover || down ? Theme.Text : Theme.Muted;
             }
 
             Rectangle tr = new Rectangle((int)(10 * s), 0, W - (int)(20 * s), H);
-            if (mode == 2 && Enabled)   // läuft: kleines stopp-quadrat aus folie vor dem text
+            if (mode == 2 && Enabled)   // läuft: kleines stopp-quadrat vor dem text
             {
                 int tw = TextRenderer.MeasureText(g, Text, TextFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
                 int q = (int)Math.Round(9 * s), gap = (int)(8 * s);
                 int x0 = Math.Max((int)(10 * s), (W - (tw + q + gap)) / 2);
-                Theme.FoilRect(g, new RectangleF(x0, (H - q) / 2f, q, q), 2 * s, 45f, 0, false);
+                Theme.RoundRect(g, new RectangleF(x0, (H - q) / 2f, q, q), 2 * s, Theme.Accent, Color.Empty);
                 tr = new Rectangle(x0 + q + gap, 0, W - x0 - q - gap - (int)(6 * s), H);
                 tf = (tf & ~TextFormatFlags.HorizontalCenter) | TextFormatFlags.Left | TextFormatFlags.NoPadding;
             }
@@ -1967,10 +1530,10 @@ namespace ToolBox
             RectangleF br = new RectangleF(0, y, box, box);
             if (chk)
             {
-                Theme.FoilRect(g, br, 5 * s, 45f, hover ? 0.14 : 0, false);
+                Theme.RoundRect(g, br, 5 * s, hover ? Theme.AccentHover : Theme.Accent, Color.Empty);
                 Glyph.Draw(g, Glyph.Check, new RectangleF(br.X + 4 * s, br.Y + 4 * s, box - 8 * s, box - 8 * s), Theme.Ink, Math.Max(1.6f, 2f * s));
             }
-            else Theme.RoundRect(g, br, 5 * s, Theme.Field, hover ? Theme.Accent : Theme.LineStrong);
+            else Theme.RoundRect(g, br, 5 * s, Theme.Field, hover ? Theme.Muted : Theme.LineStrong);
             if (Focused && ShowFocusCues)
                 using (Pen p = new Pen(Theme.Text)) { g.SmoothingMode = SmoothingMode.AntiAlias; using (GraphicsPath gp = Theme.Round(new RectangleF(0.5f, y - 2.5f * s, box + 2 * s, box + 4 * s), 6 * s)) g.DrawPath(p, gp); }
             g.SmoothingMode = SmoothingMode.None;
@@ -1981,7 +1544,7 @@ namespace ToolBox
     }
 
     // =====================================================================
-    //  Schalter (An/Aus) – eingeschaltet aus Folie
+    //  Schalter (An/Aus) – eingeschaltet in der Akzentfarbe
     // =====================================================================
     class Toggle : Control
     {
@@ -2011,8 +1574,8 @@ namespace ToolBox
             float tw = 40 * s, th = 20 * s, tx = Width - tw - 1, ty = (Height - th) / 2f;
             RectangleF tr = new RectangleF(tx, ty, tw, th);
             float kd = 12 * s, kx = On ? tr.Right - 4 * s - kd : tr.X + 4 * s, ky = ty + (th - kd) / 2f;
-            if (On) Theme.FoilRect(g, tr, th / 2, 0f, hover ? 0.14 : 0, true);
-            else Theme.RoundRect(g, tr, th / 2, Theme.Field, hover ? Theme.Accent : Theme.LineStrong);
+            if (On) Theme.RoundRect(g, tr, th / 2, hover ? Theme.AccentHover : Theme.Accent, Color.Empty);
+            else Theme.RoundRect(g, tr, th / 2, Theme.Field, hover ? Theme.Muted : Theme.LineStrong);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using (SolidBrush b = new SolidBrush(On ? Theme.Ink : (hover ? Theme.Text : Theme.Muted))) g.FillEllipse(b, kx, ky, kd, kd);
             if (Focused && ShowFocusCues)
@@ -2052,7 +1615,6 @@ namespace ToolBox
             Theme.RoundRect(g, new RectangleF(px, py, pw, ph), ph / 2f, On ? Theme.AccentTint : Color.Empty, On ? Theme.Alpha(110, Theme.Accent) : Theme.Line);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             float dx = px + padL, dy = py + (ph - d) / 2f;
-            if (On) using (SolidBrush gb = new SolidBrush(Theme.Alpha(70, Theme.Accent))) g.FillEllipse(gb, dx - 2.5f * s, dy - 2.5f * s, d + 5 * s, d + 5 * s);   // leuchten
             using (SolidBrush b = new SolidBrush(On ? Theme.Accent : Theme.Faint)) g.FillEllipse(b, dx, dy, d, d);
             g.SmoothingMode = SmoothingMode.None;
             TextRenderer.DrawText(g, t, ChipFont, new Rectangle(px + padL + d + gap, py, tw + (int)(4 * s), ph), On ? Theme.Accent : Theme.Muted,
@@ -2112,13 +1674,13 @@ namespace ToolBox
     }
 
     // =====================================================================
-    //  Anklickbare Kachel wie Glas: Symbol auf Folie, Name, kurze Beschreibung
+    //  Anklickbare Kachel: schwarz mit grauem Rand, Symbol auf dunkelgrauem Feld, Name, kurze Beschreibung
     // =====================================================================
     class ActionTile : Control
     {
         public string Caption, Desc;
         public bool Warn;
-        public int Icon = Glyph.Shield;   // symbol auf der folie (bereich der seite)
+        public int Icon = Glyph.Shield;   // symbol links oben (bereich der seite)
         bool down, hover;
         static readonly Font TitleFont = Theme.UiSemi(10f), DescFont = Theme.Ui(9f);
 
@@ -2145,35 +1707,17 @@ namespace ToolBox
             int W = Width, H = Height;
             Theme.Behind(this, g);
 
-            // fläche: durchscheinend hell, oben etwas mehr; unter der maus kräftiger, mit rand aus folie
+            // fläche: schwarz mit feinem grauem rand; unter der maus dunkelgrau mit hellerem rand
             RectangleF r = new RectangleF(0, 0, W, H);
             float rad = 14 * s;
-            if (hover || down)
-            {
-                Theme.GradRect(g, r, rad, down ? Color.FromArgb(34, 27, 82) : Color.FromArgb(42, 34, 96), down ? Color.FromArgb(27, 21, 68) : Color.FromArgb(33, 26, 80), 90f);
-                for (int i = 4; i >= 1; i--)   // leuchten nach innen
-                    Theme.RoundRect(g, RectangleF.Inflate(r, -i * s, -i * s), Math.Max(1, rad - i * s), Color.Empty, Theme.Alpha(10 * (5 - i), Theme.Glow));
-                Theme.FoilEdge(g, r, rad, Math.Max(1f, 1.2f * s));
-            }
-            else
-            {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (GraphicsPath gp = Theme.Round(r, rad))
-                using (LinearGradientBrush lb = new LinearGradientBrush(RectangleF.Inflate(r, 1, 1), Color.FromArgb(22, 255, 255, 255), Color.FromArgb(9, 255, 255, 255), 90f))
-                    g.FillPath(lb, gp);
-                g.SmoothingMode = SmoothingMode.None;
-                Theme.RoundRect(g, r, rad, Color.Empty, Color.FromArgb(23, 255, 255, 255));
-                using (Pen p = new Pen(Color.FromArgb(43, 255, 255, 255))) g.DrawLine(p, rad, 1, W - rad, 1);
-            }
+            bool lit = hover || down;
+            Theme.RoundRect(g, r, rad, down ? TileDown : (lit ? Theme.Raised : Theme.Bg), lit ? TileEdgeHover : Theme.Line);
 
-            // symbol auf einem stück folie (bernstein bei "vorsicht") mit weichem schatten
+            // symbol hell auf einem dunkelgrauen feld (bernstein bei "vorsicht")
             float isz = 30 * s, ix = 14 * s, iy = 14 * s;
-            RectangleF ir = new RectangleF(ix, iy, isz, isz);
-            Theme.GlowRect(g, new RectangleF(ix + 4 * s, iy + 7 * s, isz - 8 * s, isz - 8 * s), 7 * s, Warn ? Theme.WarnB : Theme.Glow, hover ? 90 : 60, 8 * s);
-            if (Warn) Theme.GradRect(g, ir, 9 * s, Theme.WarnA, Theme.WarnB, 45f);
-            else Theme.FoilRect(g, ir, 9 * s, 45f, 0, true);
+            Theme.RoundRect(g, new RectangleF(ix, iy, isz, isz), 9 * s, lit ? IconHover : Theme.Raised, Color.Empty);
             float gs = 16 * s;
-            Glyph.Draw(g, Warn ? Glyph.Warning : Icon, new RectangleF(ix + (isz - gs) / 2f, iy + (isz - gs) / 2f, gs, gs), Theme.InkDark, Math.Max(1.4f, 1.7f * s));
+            Glyph.Draw(g, Warn ? Glyph.Warning : Icon, new RectangleF(ix + (isz - gs) / 2f, iy + (isz - gs) / 2f, gs, gs), Warn ? Theme.Warn : Theme.Text, Math.Max(1.4f, 1.7f * s));
 
             TextFormatFlags one = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
             TextFormatFlags wrap = TextFormatFlags.NoPadding | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix;
@@ -2181,12 +1725,14 @@ namespace ToolBox
             TextRenderer.DrawText(g, Caption, TitleFont, new Rectangle(tx, (int)(TitleY * s), W - tx - right, (int)(20 * s)), Theme.Text, one);
             TextRenderer.DrawText(g, Desc, DescFont, new Rectangle(tx, (int)(DescY * s), W - tx - right, H - (int)(DescY * s) - (int)(6 * s)), Theme.Muted, wrap);
             float es = 13 * s;
-            Glyph.Draw(g, Glyph.Open, new RectangleF(W - 14 * s - es, 14 * s, es, es), hover ? Theme.Accent : Theme.NavIcon, Math.Max(1.1f, 1.3f * s));
+            Glyph.Draw(g, Glyph.Open, new RectangleF(W - 14 * s - es, 14 * s, es, es), hover ? Theme.Text : Theme.Faint, Math.Max(1.1f, 1.3f * s));
         }
+
+        static readonly Color TileDown = Color.FromArgb(26, 26, 26), TileEdgeHover = Color.FromArgb(90, 90, 90), IconHover = Color.FromArgb(30, 30, 30);
     }
 
     // =====================================================================
-    //  Folienwahl: ein Feld mit der Folie und ihrem Namen
+    //  Farbwahl: ein Feld in der Farbe und mit ihrem Namen
     // =====================================================================
     class Swatch : Control
     {
@@ -2215,7 +1761,8 @@ namespace ToolBox
             Theme.Behind(this, g);
             float m = 4 * s;   // platz für den auswahl-ring
             RectangleF r = new RectangleF(m, m, W - 2 * m, H - 2 * m);
-            using (GraphicsPath gp = Theme.Round(r, 10 * s)) Theme.FoilFill(g, gp, r, 10f, hover && !Active ? 0.14 : 0, true, Index);
+            Color c = Theme.AccentOf(Index);
+            Theme.RoundRect(g, r, 10 * s, hover && !Active ? Theme.Lighten(c, 0.2) : c, Color.Empty);
             RectangleF tr = r;
             if (Active)
             {
@@ -2232,7 +1779,7 @@ namespace ToolBox
             TextRenderer.DrawText(g, Caption, CapFont, Rectangle.Round(tr), Theme.InkDark, fl);
         }
 
-        // häkchen der gewählten folie: größe und abstand zum rechten rand (logische pixel).
+        // häkchen der gewählten farbe: größe und abstand zum rechten rand (logische pixel).
         // platz für den namen, wenn gewählt: breite - 8 (ring) - 2 - CheckPad - CheckSize - 4
         public const int CheckSize = 11, CheckPad = 7;
     }
@@ -2293,13 +1840,7 @@ namespace ToolBox
             {
                 Theme.RoundRect(g, new RectangleF(x0, by, x1 - x0, bh), bh / 2, Theme.Track, Color.Empty);
                 float fw = (float)((x1 - x0) * Math.Max(0, Math.Min(100, shown)) / 100.0);
-                if (fw >= 1)
-                {
-                    RectangleF fr = new RectangleF(x0, by, Math.Max(bh, fw), bh);
-                    Theme.GlowRect(g, fr, bh / 2, high ? Theme.WarnB : Theme.Glow, 70, 4 * s);
-                    if (high) Theme.GradRect(g, fr, bh / 2, Theme.WarnA, Theme.WarnB, 0f);
-                    else Theme.FoilRect(g, fr, bh / 2, 0f, 0, false);
-                }
+                if (fw >= 1) Theme.RoundRect(g, new RectangleF(x0, by, Math.Max(bh, fw), bh), bh / 2, high ? Theme.Warn : Theme.Accent, Color.Empty);
             }
         }
     }
@@ -2325,9 +1866,9 @@ namespace ToolBox
         float pillY = -1, pillFrom, pillTo, pillT = 1f;
         int gen;
         Rectangle updRect = Rectangle.Empty;
-        static readonly Font NameFont = Theme.UiSemi(10.5f), InitFont = Theme.Display(10.5f), FootFont = Theme.UiSemi(8f), FootVal = Theme.UiSemi(8.5f);
-        static readonly Color MailColor = Color.FromArgb(154, 148, 196);
-        static readonly Color AvatarInner = Color.FromArgb(28, 22, 72);
+        static readonly Font NameFont = Theme.UiSemi(10.5f), InitFont = Theme.UiSemi(10.5f), FootFont = Theme.UiSemi(8f), FootVal = Theme.UiSemi(8.5f);
+        static readonly Color MailColor = Theme.Muted;
+        static readonly Color AvatarHover = Color.FromArgb(30, 30, 30);
 
         public const int TOP = 84, ITEM = 38, ITEMH = 36, SPLIT_GAP = 14;
         public const int PILLX = 12, PILLH = 34;   // markierung: abstand links/rechts und höhe
@@ -2414,71 +1955,50 @@ namespace ToolBox
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
             int W = Width, H = Height;
-            Bitmap bg = Backdrop.Side(W, H, s);
-            if (bg != null) g.DrawImage(bg, new Rectangle(0, 0, W, H), new Rectangle(0, 0, W, H), GraphicsUnit.Pixel);
-            else g.Clear(Theme.Side);
+            g.Clear(Theme.Side);
+            using (Pen lp = new Pen(Theme.Line)) g.DrawLine(lp, W - 1, 0, W - 1, H);   // feine trennlinie zum inhalt
             TextFormatFlags one = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter;
 
-            // ---- konto: ring aus folie mit leuchten, darin der anfangsbuchstabe ----
+            // ---- konto: dunkler kreis mit hellem ring, darin der anfangsbuchstabe ----
             RectangleF ar = AccountRect(s);
-            if (hot == -2) Theme.RoundRect(g, ar, 10 * s, Color.FromArgb(14, 255, 255, 255), Color.Empty);
-            float av = 40 * s, ax = 18 * s, ay = 18 * s;
+            if (hot == -2) Theme.RoundRect(g, ar, 10 * s, Theme.Raised, Color.Empty);
+            float av = 40 * s, ax = 18 * s, ay = 18 * s, ring = Math.Max(1.2f, 1.5f * s);
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            for (int i = 8; i >= 1; i--)
-                using (SolidBrush gb = new SolidBrush(Theme.Alpha(9, Theme.Glow))) g.FillEllipse(gb, ax - i * s, ay - i * s, av + 2 * i * s, av + 2 * i * s);
-            using (GraphicsPath gp = new GraphicsPath())
-            {
-                RectangleF rr = new RectangleF(ax, ay, av, av);
-                gp.AddEllipse(rr);
-                Theme.FoilFill(g, gp, rr, 45f, 0, true, Theme.Current);
-            }
-            using (SolidBrush b = new SolidBrush(AvatarInner)) g.FillEllipse(b, ax + 2 * s, ay + 2 * s, av - 4 * s, av - 4 * s);
+            using (SolidBrush b = new SolidBrush(hot == -2 ? AvatarHover : Theme.Raised)) g.FillEllipse(b, ax, ay, av, av);
+            using (Pen p = new Pen(Theme.Text, ring)) g.DrawEllipse(p, ax + ring / 2, ay + ring / 2, av - ring, av - ring);
             g.SmoothingMode = SmoothingMode.None;
             string initial = UserName.Length > 0 ? UserName.Substring(0, 1).ToUpperInvariant() : "?";
-            TextRenderer.DrawText(g, initial, InitFont, Rectangle.Round(new RectangleF(ax, ay, av, av)), Color.White,
+            TextRenderer.DrawText(g, initial, InitFont, Rectangle.Round(new RectangleF(ax, ay, av, av)), Theme.Text,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
             int tx = (int)(68 * s), tw = W - tx - (int)(12 * s);
             TextRenderer.DrawText(g, UserName, NameFont, new Rectangle(tx, (int)(18 * s), tw, (int)(22 * s)), Theme.Text, one);
             using (Font fm = Theme.Ui(8.25f))
                 TextRenderer.DrawText(g, UserMail, fm, new Rectangle(tx, (int)(40 * s), tw, (int)(18 * s)), MailColor, one);
 
-            // ---- markierung des aktiven bereichs: ein stück folie, das beim wechsel gleitet ----
-            if (selected >= 0 && pillY >= 0)
-            {
-                RectangleF pr = PillRect(pillY, s);
-                Theme.GlowRect(g, pr, 10 * s, Theme.Glow, 70, 8 * s);
-                Theme.FoilRect(g, pr, 10 * s, 10f, 0, true);
-            }
-
-            // ---- bereiche ----
+            // ---- bereiche: grau, der aktive weiß und etwas kräftiger ----
             using (Font f = Theme.Ui(9.5f))
             using (Font fs = Theme.UiSemi(9.5f))
                 for (int i = 0; i < Items.Length; i++)
                 {
                     RectangleF r = ItemRect(i, s);
-                    bool sel = i == selected;
-                    // dunkle schrift erst, wenn die markierung (fast) angekommen ist
-                    bool onPill = sel && pillY >= 0 && Math.Abs(pillY - r.Y) < ITEMH * s * 0.5f;
-                    if (i == hot && !sel) Theme.RoundRect(g, PillRect(r.Y, s), 10 * s, Color.FromArgb(16, 255, 255, 255), Color.Empty);
+                    bool sel = i == selected, lit = sel || i == hot;
+                    if (i == hot && !sel) Theme.RoundRect(g, PillRect(r.Y, s), 10 * s, Theme.Raised, Color.Empty);
                     float isz = 16 * s;
                     int kind = i < Icons.Length ? Icons[i] : 0;
                     RectangleF ir = new RectangleF(23 * s, r.Y + (r.Height - isz) / 2f, isz, isz);
-                    Glyph.Draw(g, kind, ir, onPill ? Theme.Ink : (i == hot ? Theme.NavText : Theme.NavIcon), Math.Max(1.1f, 1.35f * s));
+                    Glyph.Draw(g, kind, ir, lit ? Theme.Text : Theme.NavIcon, Math.Max(1.1f, 1.35f * s));
                     TextRenderer.DrawText(g, Items[i], sel ? fs : f, new Rectangle((int)(50 * s), (int)r.Y, (int)(W - 62 * s), (int)r.Height),
-                        onPill ? Theme.Ink : (i == hot || sel ? Theme.Text : Theme.NavText), one);
+                        lit ? Theme.Text : Theme.NavText, one);
                     if (i == SplitBefore && i > 0)
-                    {
-                        RectangleF lr = new RectangleF(22 * s, r.Y - 8 * s, W - 44 * s, Math.Max(1f, s));
-                        using (LinearGradientBrush lb = new LinearGradientBrush(RectangleF.Inflate(lr, 1, 0), Color.Transparent, Color.Transparent, 0f))
-                        {
-                            ColorBlend cb = new ColorBlend(3);
-                            cb.Colors = new Color[] { Color.FromArgb(0, 255, 255, 255), Color.FromArgb(46, 255, 255, 255), Color.FromArgb(0, 255, 255, 255) };
-                            cb.Positions = new float[] { 0f, 0.5f, 1f };
-                            lb.InterpolationColors = cb;
-                            g.FillRectangle(lb, lr);
-                        }
-                    }
+                        using (Pen lp = new Pen(Theme.Line)) g.DrawLine(lp, 22 * s, r.Y - 8 * s, W - 22 * s, r.Y - 8 * s);
                 }
+
+            // ---- markierung des aktiven bereichs: kurzer heller strich links, der beim wechsel gleitet ----
+            if (selected >= 0 && pillY >= 0)
+            {
+                float mh = 18 * s, mw = 3 * s;
+                Theme.RoundRect(g, new RectangleF(PILLX * s, pillY + (ITEMH * s - mh) / 2f, mw, mh), mw / 2, Theme.Accent, Color.Empty);
+            }
 
             // ---- unten: von unten nach oben aufbauen ----
             int lx = (int)(22 * s), rw = W - (int)(44 * s), lh = (int)(18 * s);
@@ -2492,7 +2012,6 @@ namespace ToolBox
                 {
                     float d = 7 * s, dy = y + (lh - d) / 2f;
                     g.SmoothingMode = SmoothingMode.AntiAlias;
-                    using (SolidBrush gb = new SolidBrush(Color.FromArgb(60, Theme.Ok))) g.FillEllipse(gb, lx - 3 * s, dy - 3 * s, d + 6 * s, d + 6 * s);
                     using (SolidBrush b = new SolidBrush(Theme.Ok)) g.FillEllipse(b, lx, dy, d, d);
                     g.SmoothingMode = SmoothingMode.None;
                     using (Font fo = Theme.Ui(8.25f))
@@ -2521,7 +2040,7 @@ namespace ToolBox
             }
         }
 
-        // kleine zeile: name, schmaler balken aus folie, prozent
+        // kleine zeile: name, schmaler balken, prozent
         static void Meter(Graphics g, float s, int x, int y, int w, int h, string cap, double v)
         {
             TextFormatFlags fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
@@ -2531,30 +2050,22 @@ namespace ToolBox
             TextRenderer.DrawText(g, ((int)Math.Round(v)) + " %", FootVal, new Rectangle(x + w - valW, y, valW, h), high ? Theme.Warn : Theme.Text, fl | TextFormatFlags.Right);
             float bx = x + capW, bw = w - capW - valW - 8 * s, bh = 4 * s, by = y + (h - bh) / 2f;
             if (bw <= 4) return;
-            Theme.RoundRect(g, new RectangleF(bx, by, bw, bh), bh / 2, Color.FromArgb(26, 255, 255, 255), Color.Empty);
+            Theme.RoundRect(g, new RectangleF(bx, by, bw, bh), bh / 2, Theme.Track, Color.Empty);
             float fw = (float)(bw * Math.Max(0, Math.Min(100, v)) / 100.0);
-            if (fw >= 1)
-            {
-                RectangleF fr = new RectangleF(bx, by, Math.Max(bh, fw), bh);
-                Theme.GlowRect(g, fr, bh / 2, high ? Theme.WarnB : Theme.Glow, 80, 4 * s);
-                if (high) Theme.GradRect(g, fr, bh / 2, Theme.WarnA, Theme.WarnB, 0f);
-                else Theme.FoilRect(g, fr, bh / 2, 0f, 0, false);
-            }
+            if (fw >= 1) Theme.RoundRect(g, new RectangleF(bx, by, Math.Max(bh, fw), bh), bh / 2, high ? Theme.Warn : Theme.Accent, Color.Empty);
         }
     }
 
     // =====================================================================
-    //  Seitenkopf: große Überschrift aus Folie mit Leuchten, darunter ein Satz
+    //  Seitenkopf: große Überschrift, darunter ein Satz in Grau
     // =====================================================================
     class PageHead : Control
     {
         public string Title = "", Hint = "";
         public int HintWidth = 640;           // logische pixel
-        public const int TitleX = 24, TitleTop = 15, HintX = 24, HintY = 52;
-        public const float TitleSize = 23.25f;   // punkt (31 px bei 96 dpi)
-        Bitmap art;
-        Rectangle artInk;
-        string artKey = "";
+        public const int TitleX = 24, TitleTop = 21, HintX = 24, HintY = 56;   // TitleTop = oberkante der großbuchstaben
+        public const float TitleSize = 20f;   // punkt (27 px bei 96 dpi)
+        public static readonly Font TitleFont = Theme.UiSemi(TitleSize);
         static readonly Font HintFont = Theme.Ui(9.5f);
 
         public PageHead()
@@ -2564,50 +2075,26 @@ namespace ToolBox
             TabStop = false;
         }
 
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing && art != null) { art.Dispose(); art = null; }
-            base.Dispose(disposing);
-        }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
             Theme.Behind(this, g);
-
-            // überschrift: einmal als bild vorbereitet (schrift, folie, leuchten)
-            string key = Title + "|" + s + "|" + Theme.Current;
-            if (art == null || key != artKey)
-            {
-                if (art != null) { art.Dispose(); art = null; }
-                try
-                {
-                    int pad;
-                    using (Font f = Theme.Display(TitleSize))
-                        art = Theme.FoilText(Title, f, 0.42, 6.5f * s, out pad, out artInk);
-                }
-                catch { art = null; }
-                artKey = key;
-            }
-            // ausgerichtet an der schrift selbst: linke kante bei TitleX, oberkante bei TitleTop
-            if (art != null)
-                g.DrawImage(art, new Rectangle((int)(TitleX * s) - artInk.X, (int)(TitleTop * s) - artInk.Y, art.Width, art.Height));
-
+            TextFormatFlags fl = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+            int tx = (int)(TitleX * s);
+            TextRenderer.DrawText(g, Title, TitleFont, new Rectangle(tx, (int)(TitleTop * s) - Theme.CapOffset(TitleFont), Width - tx - (int)(8 * s), (int)(40 * s)), Theme.Text, fl);
             // ein satz zur seite
-            TextRenderer.DrawText(g, Hint, HintFont, new Rectangle((int)(HintX * s), (int)(HintY * s), (int)((HintWidth - HintX + 24) * s), (int)(20 * s)), Theme.Muted,
-                TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, Hint, HintFont, new Rectangle((int)(HintX * s), (int)(HintY * s), (int)((HintWidth - HintX + 24) * s), (int)(20 * s)), Theme.Muted, fl);
         }
     }
 
     // =====================================================================
-    //  Anmeldeseite: App-Zeichen und Schriftzug "ToolBox" aus Folie
+    //  Anmeldeseite: App-Zeichen und Schriftzug "ToolBox" in dünner Schrift
     // =====================================================================
     class BrandMark : Control
     {
-        Bitmap art;
-        Rectangle artInk;
-        string artKey = "";
+        static readonly Font WordFont = Theme.UiLight(30f);
+        const string Word = "ToolBox";
 
         public BrandMark()
         {
@@ -2616,37 +2103,20 @@ namespace ToolBox
             TabStop = false;
         }
 
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing && art != null) { art.Dispose(); art = null; }
-            base.Dispose(disposing);
-        }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
             Theme.Behind(this, g);
-            string key = s + "|" + Theme.Current;
-            if (art == null || key != artKey)
-            {
-                if (art != null) { art.Dispose(); art = null; }
-                try
-                {
-                    int pad;
-                    using (Font f = Theme.Display(19f))
-                        art = Theme.FoilText("ToolBox", f, 0.5, 7 * s, out pad, out artInk);
-                }
-                catch { art = null; }
-                artKey = key;
-            }
-            float m = 40 * s, gap = 14 * s;
-            float textW = art != null ? artInk.Width : 0, textH = art != null ? artInk.Height : 0;
-            float x0 = (Width - (m + gap + textW)) / 2f, my = (Height - m) / 2f;
-            Theme.GlowRect(g, new RectangleF(x0 + 4 * s, my + 6 * s, m - 8 * s, m - 8 * s), 9 * s, Theme.Glow, 90, 10 * s);
-            Theme.DrawMark(g, x0, my, m, Theme.Current);
-            if (art != null)
-                g.DrawImage(art, new Rectangle((int)(x0 + m + gap) - artInk.X, (int)((Height - textH) / 2f) - artInk.Y, art.Width, art.Height));
+            TextFormatFlags fl = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+            Size ts = TextRenderer.MeasureText(g, Word, WordFont, Size.Empty, fl);
+            float m = 44 * s, gap = 14 * s;
+            float x0 = (Width - (m + gap + ts.Width)) / 2f, my = (Height - m) / 2f;
+            Theme.DrawMark(g, x0, my, m);
+            // großbuchstaben mittig neben dem zeichen (versalhöhe der segoe ui: 0,7 der schriftgröße)
+            float capH = WordFont.SizeInPoints * g.DpiY / 72f * 0.7f;
+            int ty = (int)Math.Round(my + (m - capH) / 2f) - Theme.CapOffset(WordFont);
+            TextRenderer.DrawText(g, Word, WordFont, new Point((int)Math.Round(x0 + m + gap), ty), Theme.Text, fl);
         }
     }
 
@@ -2672,7 +2142,7 @@ namespace ToolBox
         // ======== Supabase-Zugang  (Supabase -> Project Settings -> API) ========
         public const string SUPABASE_URL = "https://qtgmkakljnbcywpbqylp.supabase.co";
         public const string SUPABASE_KEY = "sb_publishable_pp0DhvMVzGD29p3IUDiOLw_iduk5HBd";   // öffentlicher Key – darf in die App
-        public const string VERSION = "6.5";
+        public const string VERSION = "6.6";
 
         public static bool Configured { get { return SUPABASE_URL.StartsWith("https://") && SUPABASE_KEY.Length > 20; } }
         public static bool Enabled { get { return Configured && Store.StatsConsent == 1; } }
@@ -3525,7 +2995,7 @@ namespace ToolBox
             ForeColor = Theme.Text;
             Font = Theme.Ui(9.5f);
             DarkTitleBar(this);
-            try { Icon = Theme.MakeIcon(Theme.Current); } catch { }
+            try { Icon = Theme.MakeIcon(); } catch { }
         }
 
         protected override void OnShown(EventArgs e)
@@ -3739,7 +3209,7 @@ namespace ToolBox
                 c.Title = titles[i];
                 c.SetBounds(24 + i * (kw + 10), 86, kw, 96);
                 p.Controls.Add(c);
-                adBig[i] = Lbl(c, "–", 14, 38, Theme.Display(16f), Theme.Text);
+                adBig[i] = Lbl(c, "–", 14, 38, Theme.UiLight(20f), Theme.Text);
                 adSub[i] = LblBox(c, "", 16, 72, kw - 24, 16, Theme.Ui(8f), Theme.Muted);
                 adSub[i].AutoEllipsis = true;
             }
@@ -4090,11 +3560,8 @@ namespace ToolBox
         // =================================================================
         void BuildUi()
         {
-            GlowPanel r = new GlowPanel();
+            PagePanel r = new PagePanel();
             r.SetBounds(0, 0, UIW, UIH);
-            r.K = k;
-            // muster wie auf den seiten (rechts neben der seitenleiste); bei der anmeldung leuchtet es mittig über dem schriftzug
-            r.Origin = new Point(S(user == null ? UIW / 2 - Backdrop.SpotX : PAGEX), 0);
             tip.RemoveAll();
             mCpu = null;
             side = null;
@@ -4130,7 +3597,7 @@ namespace ToolBox
             Label l = new Label();
             l.UseMnemonic = false;   // "&" als zeichen anzeigen (z. b. "maus & tastatur")
             l.Text = text; l.AutoSize = true; l.Font = f; l.ForeColor = c;
-            l.BackColor = parent is GlowPanel ? Color.Transparent : parent.BackColor;
+            l.BackColor = parent.BackColor;
             l.Location = new Point(x, y);
             parent.Controls.Add(l);
             return l;
@@ -4141,7 +3608,7 @@ namespace ToolBox
             Label l = new Label();
             l.UseMnemonic = false;
             l.Text = text; l.AutoSize = false; l.Font = f; l.ForeColor = c;
-            l.BackColor = parent is GlowPanel ? Color.Transparent : parent.BackColor;
+            l.BackColor = parent.BackColor;
             l.SetBounds(x, y, w, h);
             parent.Controls.Add(l);
             return l;
@@ -4226,12 +3693,11 @@ namespace ToolBox
             b.On = on; b.Text = text; b.Invalidate();
         }
 
-        // Seite: große Überschrift aus Folie und ein Satz dazu, Inhalt ab y = 86
+        // Seite: große Überschrift und ein Satz dazu, Inhalt ab y = 86
         Panel NewPage(string heading, string hint, int hintW = 722)
         {
-            GlowPanel p = new GlowPanel();
+            PagePanel p = new PagePanel();
             p.SetBounds(PAGEX, PAGEY, PAGEW, PAGEH);
-            p.K = k;
             p.AutoScroll = true;
             DarkScroll(p);
             PageHead h = new PageHead();
@@ -4335,16 +3801,17 @@ namespace ToolBox
             int ch = authMode == 0 ? 394 : (authMode == 1 ? 510 : 482);
             int top = (UIH - (60 + ch)) / 2;
 
-            // Werkzeugkasten-Zeichen und Schriftzug aus Folie über der Karte
+            // Werkzeugkasten-Zeichen und Schriftzug in dünner Schrift über der Karte
             BrandMark brand = new BrandMark();
             brand.SetBounds((UIW - 360) / 2, top - 8, 360, 56);
             r.Controls.Add(brand);
 
             Card c = new Card();
+            c.Flat = true;   // ohne rand: das formular steht direkt auf dem schwarzen grund
             c.SetBounds((UIW - cw) / 2, top + 60, cw, ch);
             r.Controls.Add(c);
 
-            Lbl(c, authMode == 0 ? L("login_title") : (authMode == 1 ? L("reg_title") : L("forgot_title")), P - 1, 22, Theme.Display(14f), Theme.Text);
+            Lbl(c, authMode == 0 ? L("login_title") : (authMode == 1 ? L("reg_title") : L("forgot_title")), P - 1, 22, Theme.UiSemi(13f), Theme.Text);
             LblBox(c, authMode == 0 ? L("login_sub") : (authMode == 1 ? L("reg_sub") : L("forgot_sub")), P, 58, fw, 20, Theme.Ui(9.5f), Theme.Muted).AutoEllipsis = true;
 
             int y = 96;
@@ -5730,7 +5197,7 @@ if (Test-Path -LiteralPath $f -PathType Leaf) {
             en.Click += delegate { if (I18n.Lang != 1) SetLanguage(1); };
             lang.Controls.Add(en);
 
-            // ---- Darstellung: Folie für Knöpfe, Markierungen und Überschriften ----
+            // ---- Darstellung: Farbe für Hauptknöpfe, Schalter und die Markierung ----
             Card des = new Card();
             des.Title = L("design");
             des.SetBounds(xr, 86, cw, 210);

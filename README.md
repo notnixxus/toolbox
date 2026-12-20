@@ -32,10 +32,10 @@ von **notnixxus**
 
 ## Funktionen
 
-**Aussehen (neu in v6.5):** Holo-Look – dunkles Violett und eine schillernde Folie wie bei einer
-Hologramm-Sammelkarte. Hauptknöpfe, die Markierung in der Seitenleiste und die großen Überschriften
-glänzen in Regenbogenfarben, die Kacheln wirken wie Glas. Links stehen die Bereiche in einer
-Seitenleiste, darüber dein Konto, darunter CPU, RAM und die Version. Die Folie wählst du unter
+**Aussehen (neu in v6.6):** Schwarz und Weiß – schwarzer Hintergrund, helle Schrift, graue Linien.
+Hauptknöpfe sind hell mit schwarzer Schrift, Nebenknöpfe nur umrandet, große Wörter stehen in dünner
+Schrift. Links stehen die Bereiche in einer Seitenleiste, darüber dein Konto, darunter CPU, RAM und
+die Version. Die Farbe für Hauptknöpfe, Schalter und die Markierung wählst du unter
 *Einstellungen → Darstellung* aus sechs Farben. Mit **Strg+1 … Strg+9** springst du direkt zu einem
 Bereich. Unten zeigt der **Verlauf**, was zuletzt passiert ist.
 
@@ -112,7 +112,7 @@ Umgebungsvariablen, Task-Manager, Geräte-Manager und Dienste.
 ### Einstellungen
 - **Lokales Konto** mit E-Mail und Passwort, *Anmeldung merken*, Passwort ändern und zurücksetzen per Wiederherstellungscode
 - **Sprache:** Deutsch / English
-- **Darstellung:** sechs Folien für Knöpfe, Markierungen und Überschriften: Regenbogen, Rosé, Eis, Aurora, Gold, Lavendel
+- **Darstellung:** sechs Farben für Hauptknöpfe, Schalter und die Markierung: Weiß, Blau, Grün, Orange, Rot, Violett
 - **Anonyme Statistik** an- und ausschalten
 - **Start-Animation:** Beim Öffnen erscheint kurz ein Konsolenfenster mit dem ToolBox-Schriftzug in deiner Akzentfarbe, weiter geht es mit einer beliebigen Taste. Abschaltbar unter *Einstellungen → Effekte* oder per Startparameter `/nointro`.
 - **Updates:** Die ToolBox prüft beim Start, ob auf GitHub eine neue Version liegt, und zeigt das unten in der Seitenleiste an. Unter *Einstellungen → Updates* lädt **Jetzt installieren** die neue `ToolBox.exe`, ersetzt die alte und startet neu.
@@ -164,7 +164,6 @@ Danach liegt `ToolBox.exe` im Hauptordner.
 | [`src/ToolBox.cs`](src/ToolBox.cs) | kompletter Quellcode (WinForms, C#) |
 | [`src/build.ps1`](src/build.ps1) | Build-Skript |
 | [`src/app.ico`](src/app.ico) | Programm-Symbol |
-| [`src/fonts/`](src/fonts) | Schrift für Überschriften: Michroma, © The Michroma Project Authors, [SIL Open Font License 1.1](src/fonts/OFL.txt) – wird beim Bauen in die exe eingebettet |
 | [`src/app.manifest`](src/app.manifest) | Admin-Rechte & DPI-Einstellungen |
 | [`online/`](online) | Supabase-Setup für die Statistik und den Admin-Bereich |
 

@@ -1,20 +1,20 @@
 **Download:** `ToolBox.exe` unten bei *Assets*.
 
-### Neu in v6.5: Holo-Look
+### Neu in v6.6: Schwarz-Weiß-Look
 
-Die ToolBox sieht neu aus: wie eine Hologramm-Sammelkarte. Alle Funktionen sind gleich geblieben.
+Die ToolBox sieht neu aus: schlicht in Schwarz, Weiß und Grau. Alle Funktionen sind gleich geblieben.
 
-- Dunkles Violett mit einem sanften Leuchten oben rechts
-- Schillernde Folie mit Glanzstreifen für Hauptknöpfe, Schalter, Häkchen und die Markierung in der Seitenleiste
-- Große Überschriften aus Folie in der breiten Schrift Michroma
-- Kacheln wie Glas, ihre Symbole liegen auf einem Stück Folie
-- Sechs Folien unter *Einstellungen → Darstellung*: Regenbogen, Rosé, Eis, Aurora, Gold, Lavendel
-- Neues Programm-Symbol: der Werkzeugkasten auf Folie
+- Schwarzer Hintergrund, helle Schrift, feine graue Ränder
+- Hauptknöpfe hell mit schwarzer Schrift, Nebenknöpfe nur umrandet
+- Der aktive Bereich in der Seitenleiste ist weiß und hat einen kurzen Strich davor
+- Schriftzug „ToolBox“ und große Zahlen in dünner Schrift (Segoe UI Light, bei Windows dabei)
+- Sechs Farben unter *Einstellungen → Darstellung*: Weiß, Blau, Grün, Orange, Rot, Violett
+- Neues Programm-Symbol: der Werkzeugkasten hell umrandet auf dunklem Grund
 
-Weil alle Farben neu sind, wähle unter *Einstellungen → Darstellung* einfach die Folie, die dir gefällt.
 Alle anderen Einstellungen bleiben erhalten.
-Die Schrift der Überschriften (Michroma, SIL Open Font License) steckt in der `ToolBox.exe`,
-du musst nichts installieren.
+
+### Seit v6.5
+- Kürzere Überschrift „Top-Tools (30 Tage)“ im Admin-Bereich
 
 ### Seit v6.4
 - Die Oberfläche ist immer dunkel, die Einstellung „hell“ gibt es nicht mehr
