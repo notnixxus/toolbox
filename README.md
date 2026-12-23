@@ -1,178 +1,117 @@
-<div align="center">
-
-<img src=".github/logo.png" width="64" alt="">
+<img src=".github/logo.png" width="56" align="right" alt="">
 
 # ToolBox
 
-A toolbox for Windows: auto clicker, mouse mover, virus scan, system repair,
-network tools and more – all in one program.
+A small Windows program I put together so I don't have to dig through ten different menus every
+time I want to scan for viruses, fix Windows, check my network or keep my PC from going to sleep.
+It's one exe, you don't install anything.
 
-[![Download](https://img.shields.io/badge/Download-ToolBox.exe-c8372d?logo=windows&logoColor=white)](../../releases/latest/download/ToolBox.exe)
-![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011-555555?logo=windows)
-![Version](https://img.shields.io/github/v/release/notnixxus/toolbox?color=555555&label=Version)
+**[Download the latest ToolBox.exe](../../releases/latest/download/ToolBox.exe)** (older versions are under [Releases](../../releases))
 
-by **notnixxus**
+Runs on Windows 10 and 11. It asks for admin rights when it starts, because things like `sfc`,
+`DISM` and cleaning `C:\Windows\Temp` don't work without them.
 
-</div>
+The exe isn't signed, so Windows SmartScreen will probably complain the first time. Click
+"More info" and then "Run anyway". If you don't trust it, the whole source is in [`src/`](src)
+and you can build it yourself (see below).
 
----
+The app is in English and German, you can switch under Settings.
 
-## Download
+## What's in it
 
-1. **[Download ToolBox.exe](../../releases/latest/download/ToolBox.exe)** (or see [Releases](../../releases))
-2. Double-click it, no installation needed
-3. Windows asks for **administrator rights**, because `sfc`, `DISM` and cleaning `C:\Windows\Temp` need them
+The sections are on the left. Ctrl+1 to Ctrl+9 jumps between them, and the log at the bottom shows
+what you did last.
 
-> **Windows SmartScreen warning?** The EXE is not digitally signed. Click
-> **"More info" → "Run anyway"**. The complete source code is in this repo in [`src/`](src).
+**External tools**
+- Auto clicker: interval from hours down to milliseconds, left/middle/right button, single or
+  double click, a fixed number of clicks or until you stop it, at the cursor or at a point you
+  pick. F7 starts and stops it.
+- Mouse mover: nudges the mouse every few seconds (15 by default) so the PC stays awake. F8.
 
-**Requirements:** Windows 10 or 11. The required .NET Framework 4.8 is already installed there.
+**Security**
+- Update all programs (`winget upgrade --all`)
+- Quick or full virus scan with Microsoft Defender, and the Defender status
+- `sfc /scannow` and `DISM /RestoreHealth`
+- Firewall status, open ports, recent errors, the hosts file
+- Delete temp files (asks first)
+- Full check: update, scan, DISM, sfc and temp cleanup one after another
 
-The app is available in **English and German** (*Settings → Language*).
+**Network**
+- Network devices: lists everything on your Wi-Fi/LAN with IP, name and MAC. Only looks at your
+  own network and doesn't change anything.
+- IP configuration, public IP, ping, traceroute, active connections
+- Wi-Fi profiles and saved Wi-Fi passwords
+- Flush DNS, switch to Cloudflare DNS, speed test, reset network
 
----
+**System**
+- Live CPU, RAM and drive C: usage
+- System info, installed programs, startup programs, battery report, large files,
+  Windows product key, environment variables
+- Shortcuts to disk cleanup, Task Manager, Device Manager and Services, plus empty recycle bin
 
-## Features
+**Optimize**
+- Chris Titus WinUtil. This one comes from a third party (Chris Titus Tech), gets downloaded
+  every time you start it and can change a lot in Windows, so the ToolBox asks before running it.
+- Create a restore point (do this before you start tweaking) and system restore
+- Ultimate performance power plan, power options, visual effects
+- Optimize drive (TRIM on SSDs, defrag on HDDs), clear the Windows Update cache
+- Manage startup apps, free up memory
 
-**Look (new in v6.6):** black and white – a black background, light text and thin grey lines.
-Main buttons are light with black text, secondary buttons are just outlined, and large words use a
-thin font. The sections are listed in a sidebar on the left, with your account at the top and CPU,
-RAM and the version at the bottom. You can pick the color for main buttons, switches and the
-highlight from six colors under *Settings → Appearance*. **Ctrl+1 … Ctrl+9** jumps straight to a
-section. The **Activity** log at the bottom shows what happened recently.
+**Mouse & keyboard**
+- Keyboard lock and mouse lock, for when you want to clean them. Unlock with a click,
+  Ctrl+Shift+M, a timer or Ctrl+Alt+Del.
 
-### External tools
-| Tool | Description |
-|---|---|
-| **Mouse mover** | Moves the mouse cursor at a fixed interval (default: 15 s), e.g. so the PC doesn't go to sleep. Random position or a small movement. **Hotkey F8** |
-| **Auto clicker** | A full auto clicker in the style of OP Auto Clicker: interval in **hours/minutes/seconds/milliseconds**, left/middle/right button, single or double click, **repeat** (fixed count or until stopped) and **target position** (current cursor or a fixed point via "Pick point"). **Hotkey F7** to start/stop |
+**Files**
+- Checksums (MD5, SHA1, SHA256)
+- Find duplicate files. It only shows them, it doesn't delete anything.
+- Securely delete a file by overwriting it first. Not reliable on SSDs, USB sticks or OneDrive.
 
-### Security
-| Tool | What it does |
-|---|---|
-| Update programs | `winget upgrade --all`: updates all installed programs |
-| Virus scan (quick / full) | Microsoft Defender, updates the virus definitions first |
-| Defender status | Is protection on? Which threats were found? |
-| Check system files | `sfc /scannow`: repairs damaged Windows files |
-| Repair Windows image | `DISM /RestoreHealth` |
-| Firewall status | Is the firewall on for all network types? |
-| Delete temporary files | empties `%temp%` and `C:\Windows\Temp`, asks first |
-| Open ports | which programs are waiting for connections from the network |
-| Recent errors | the latest error messages from Windows and programs |
-| Hosts file | shows the file that can redirect individual web addresses |
-| **Full check** | update → scan → DISM → sfc → temp, one after another in one window |
+**Privacy**
+- Turn off telemetry and the advertising ID
+- Clear usage traces (temp, prefetch, recent files, clipboard)
+- Lock the screen
 
-### Network
-**Network devices**: shows every device currently connected to your Wi-Fi/LAN – with IP address, name, MAC address and a hint (router, this PC, phone/tablet with a private MAC). It only scans your own network and changes nothing.
+Every tool has a short line saying what it does, and if you hover over it you see the exact
+command. Commands run in their own PowerShell window so you can watch them, and anything that
+deletes or resets something asks first.
 
-Also: IP configuration, public IP address, ping test, traceroute, active connections (which program
-talks to whom), Wi-Fi profiles and Wi-Fi passwords, flush DNS cache, use Cloudflare DNS, speed test
-and reset network.
+**Settings:** account, language, the accent color (white, blue, green, orange, red or violet),
+animations, the little start screen (turn it off there or start with `/nointro`), anonymous
+statistics and updates. The ToolBox checks GitHub for a new version on startup and can install it
+for you.
 
-### System
-Live **usage** of CPU, RAM and drive C:, plus the Windows version, processor and how long the PC has
-been running. Also: system information, installed programs, startup programs, battery report, disk
-cleanup, empty recycle bin, large files, Windows product key, environment variables, Task Manager,
-Device Manager and Services.
+## Your account and data
 
-### Optimize
-| Tool | What it does |
-|---|---|
-| **Chris Titus WinUtil** | starts [WinUtil](https://github.com/ChrisTitusTech/winutil) (`irm https://christitus.com/win \| iex`): install programs, remove bloatware & telemetry, tweaks, updates. Asks for confirmation first. |
-| Create restore point | saves the system state, **recommended before optimizing** |
-| System restore | go back to a restore point |
-| Ultimate performance | turns on the hidden power plan for maximum performance |
-| Power options, visual effects | Windows settings for power and animations |
-| Optimize drive | TRIM (SSD) or defragmentation (HDD) |
-| Clear update cache | helps with stuck Windows updates |
-| Manage startup apps | turn startup programs on or off |
-| Free up memory | frees RAM that programs aren't using right now |
+The account only exists on your PC (`%APPDATA%\ToolBox\accounts.dat`). The password is stored as a
+salted PBKDF2 hash. "Remember sign-in" saves a token encrypted with Windows DPAPI, so it only works
+for your Windows user. When you register you get a recovery code. Keep it somewhere, it's the only
+way to reset a forgotten password.
 
-> WinUtil is a third-party tool (Chris Titus Tech). It is downloaded from the internet every time it starts and can make deep changes to Windows.
+On first start the app asks if it may send anonymous usage stats: a random install ID, versions,
+language, color and which tools get used. No email, no password, no files. You can turn it off in
+Settings whenever you want. The full list is in [PRIVACY.md](PRIVACY.md).
 
-### Mouse & keyboard
-| Tool | What it does |
-|---|---|
-| **Keyboard lock** | blocks all key presses so you can clean the keyboard (the mouse keeps working). Unlock with a mouse click, after a set time or with `Ctrl+Alt+Del`. |
-| **Mouse lock** | blocks the mouse so you can clean it (the keyboard keeps working). Unlock with `Ctrl+Shift+M`, after a set time or with `Ctrl+Alt+Del`. |
+There's also a hidden admin section with live numbers (Ctrl+Shift+A plus a password that is checked
+on the server, not stored in the code). Nobody sees it unless I unlock it for them.
 
-### Files
-| Tool | What it does |
-|---|---|
-| **Calculate checksum** | MD5/SHA1/SHA256 of a file (to check downloads) |
-| **Find duplicate files** | finds identical files in a folder and shows how much space you would free (deletes nothing itself) |
-| **Securely delete a file** | overwrites a file with random data and deletes it for good (not 100 % safe on SSDs, USB sticks and in OneDrive) |
+What is and isn't protected is written down honestly in [SECURITY.md](SECURITY.md). If you run
+your own Supabase backend, run the SQL files in [`online/`](online) once, the instructions are in
+there.
 
-### Privacy
-| Tool | What it does |
-|---|---|
-| **Turn off telemetry** | reduces Windows data collection (DiagTrack off) |
-| **Clear usage traces** | empties temp, prefetch, recently used items and the clipboard |
-| **Turn off advertising ID** | disables the account's advertising ID |
-| **Lock screen** | locks the PC right away |
+## Please be sensible
 
-### Settings
-- **Local account** with email and password, *Remember sign-in*, change your password or reset it with a recovery code
-- **Language:** Deutsch / English
-- **Appearance:** six colors for main buttons, switches and the highlight: white, blue, green, orange, red, violet
-- **Anonymous statistics** on or off
-- **Effects:** smooth animations in the sidebar and usage bars, and the **start animation** – a short console window with the ToolBox logo in your color when the app opens; press any key to continue. Both can be turned off, the start animation also with the start parameter `/nointro`.
-- **Updates:** on startup the ToolBox checks GitHub for a new version and shows it at the bottom of the sidebar. Under *Settings → Updates*, **Install now** downloads the new `ToolBox.exe`, replaces the old one and restarts.
+The auto clicker and mouse mover are against the rules in a lot of online games and on some
+platforms. If you get banned for using them, that's on you.
 
-Every action briefly explains **what it does**. Hover over it to see the exact command. Commands run visibly in their own PowerShell window. Anything that deletes or resets something asks first.
+## Building it yourself
 
----
+You don't need Visual Studio, the C# compiler that ships with Windows is enough:
 
-## Account and privacy
-
-- The **account is local only**. It is stored in `%APPDATA%\ToolBox\accounts.dat` on your PC, the password only as a secure hash (PBKDF2-SHA256 with salt).
-- **Remember sign-in:** you are signed in automatically the next time. The sign-in token is encrypted with Windows DPAPI and only works for your Windows user. "Sign out" deletes it.
-- **Forgot your password?** When you register you get a **recovery code** (e.g. `K7QM-3XPA-9RTW-HD2C`). Use it on the sign-in screen under *"Forgot password?"* to set a new password. Under *Settings → Account* you can change your password or create a new code.
-- **Anonymous usage statistics:** on first start the ToolBox asks whether it may send them. Only a random installation ID, program and Windows version, language and color, and which tools are used are sent. **No email, no password, no files.** You can turn it off any time in Settings.
-- **Update check:** on startup the ToolBox asks GitHub for the latest version. Nothing about you is sent.
-  Details: **[PRIVACY.md](PRIVACY.md)**
-- **Admin area:** the **Admin** section shows live numbers, sessions and the most used tools right in the program. It is **hidden from everyone by default**. As the operator you open it with **Ctrl+Shift+A** and the **admin password**, and under **"Manage access"** you can unlock it for individual users – including people who are online right now. Only they see the section (without a password). The password is **not** in the code; it is checked on the server and stored encrypted with Windows DPAPI for this PC only.
-
----
-
-## Security
-
-An honest assessment is in **[SECURITY.md](SECURITY.md)**. In short:
-
-- **Protected:** your server, your data and your admin password (Row Level Security, fixed `search_path`, 20-character random password, brute-force throttling, input and spam limits).
-- **Not possible (true for every client app):** protecting the EXE on other people's PCs against modding, or hiding the public Supabase key. A modder only affects their own PC, not your server.
-- **Harden the server:** run **[`online/supabase-security-v4.6.sql`](online/supabase-security-v4.6.sql)**, **[`online/supabase-admin-access-v4.7.sql`](online/supabase-admin-access-v4.7.sql)**, **[`online/supabase-username-v4.8.sql`](online/supabase-username-v4.8.sql)** and **[`online/supabase-security-v6.2.sql`](online/supabase-security-v6.2.sql)** (turns off the old "share file" feature) once in the Supabase SQL editor.
-
----
-
-## Note
-
-Use the auto clicker and mouse mover responsibly. Many online games and some platforms forbid such tools in their terms of service. You use the ToolBox at your own risk.
-
----
-
-## Build it yourself
-
-All you need is the C# compiler that already comes with Windows. Visual Studio is not required.
-
-```bash
+```
 powershell -ExecutionPolicy Bypass -File src\build.ps1
 ```
 
-`ToolBox.exe` then appears in the main folder.
+`ToolBox.exe` ends up in the main folder. All the code is in `src/ToolBox.cs`, the icon and
+manifest are next to it.
 
-| Path | Contents |
-|---|---|
-| [`src/ToolBox.cs`](src/ToolBox.cs) | complete source code (WinForms, C#) |
-| [`src/build.ps1`](src/build.ps1) | build script |
-| [`src/app.ico`](src/app.ico) | program icon |
-| [`src/app.manifest`](src/app.manifest) | admin rights & DPI settings |
-| [`online/`](online) | Supabase setup for the statistics and the admin area |
-
----
-
-<div align="center">
-
-ToolBox by **notnixxus**
-
-</div>
+Made by notnixxus.
