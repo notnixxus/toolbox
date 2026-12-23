@@ -57,7 +57,7 @@ powershell -ExecutionPolicy Bypass -File src\build.ps1
 
 Führe zusätzlich **`supabase-security-v4.6.sql`** im SQL-Editor aus. Das begrenzt
 Eingaben, bremst Spam und erschwert das Erraten des Admin-Passworts. Ältere
-ToolBox-Versionen laufen weiter. Details: **SICHERHEIT.md**.
+ToolBox-Versionen laufen weiter. Details: **SECURITY.md**.
 
 ## 4c. Admin-Freischaltung pro Nutzer (ab v4.7)
 

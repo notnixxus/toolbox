@@ -130,14 +130,14 @@ Every action briefly explains **what it does**. Hover over it to see the exact c
 - **Forgot your password?** When you register you get a **recovery code** (e.g. `K7QM-3XPA-9RTW-HD2C`). Use it on the sign-in screen under *"Forgot password?"* to set a new password. Under *Settings → Account* you can change your password or create a new code.
 - **Anonymous usage statistics:** on first start the ToolBox asks whether it may send them. Only a random installation ID, program and Windows version, language and color, and which tools are used are sent. **No email, no password, no files.** You can turn it off any time in Settings.
 - **Update check:** on startup the ToolBox asks GitHub for the latest version. Nothing about you is sent.
-  Details (in German): **[DATENSCHUTZ.md](DATENSCHUTZ.md)**
+  Details: **[PRIVACY.md](PRIVACY.md)**
 - **Admin area:** the **Admin** section shows live numbers, sessions and the most used tools right in the program. It is **hidden from everyone by default**. As the operator you open it with **Ctrl+Shift+A** and the **admin password**, and under **"Manage access"** you can unlock it for individual users – including people who are online right now. Only they see the section (without a password). The password is **not** in the code; it is checked on the server and stored encrypted with Windows DPAPI for this PC only.
 
 ---
 
 ## Security
 
-An honest assessment (in German) is in **[SICHERHEIT.md](SICHERHEIT.md)**. In short:
+An honest assessment is in **[SECURITY.md](SECURITY.md)**. In short:
 
 - **Protected:** your server, your data and your admin password (Row Level Security, fixed `search_path`, 20-character random password, brute-force throttling, input and spam limits).
 - **Not possible (true for every client app):** protecting the EXE on other people's PCs against modding, or hiding the public Supabase key. A modder only affects their own PC, not your server.
