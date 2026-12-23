@@ -4,14 +4,14 @@
 
 # ToolBox
 
-Ein Werkzeugkasten für Windows: Auto-Clicker, Mausbeweger, Virenscan,
-Systemreparatur, Netzwerk-Tools und mehr – alles in einem Programm.
+A toolbox for Windows: auto clicker, mouse mover, virus scan, system repair,
+network tools and more – all in one program.
 
 [![Download](https://img.shields.io/badge/Download-ToolBox.exe-c8372d?logo=windows&logoColor=white)](../../releases/latest/download/ToolBox.exe)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011-555555?logo=windows)
 ![Version](https://img.shields.io/github/v/release/notnixxus/toolbox?color=555555&label=Version)
 
-von **notnixxus**
+by **notnixxus**
 
 </div>
 
@@ -19,158 +19,160 @@ von **notnixxus**
 
 ## Download
 
-1. **[ToolBox.exe herunterladen](../../releases/latest/download/ToolBox.exe)** (oder unter [Releases](../../releases))
-2. Doppelklick, keine Installation nötig
-3. Windows fragt nach **Administratorrechten**, denn die brauchen `sfc`, `DISM` und das Löschen von `C:\Windows\Temp`
+1. **[Download ToolBox.exe](../../releases/latest/download/ToolBox.exe)** (or see [Releases](../../releases))
+2. Double-click it, no installation needed
+3. Windows asks for **administrator rights**, because `sfc`, `DISM` and cleaning `C:\Windows\Temp` need them
 
-> **Windows SmartScreen-Warnung?** Die EXE ist nicht digital signiert. Klicke auf
-> **„Weitere Informationen“ → „Trotzdem ausführen“**. Der komplette Quellcode liegt in diesem Repo in [`src/`](src).
+> **Windows SmartScreen warning?** The EXE is not digitally signed. Click
+> **"More info" → "Run anyway"**. The complete source code is in this repo in [`src/`](src).
 
-**Voraussetzungen:** Windows 10 oder 11. Das benötigte .NET Framework 4.8 ist dort bereits vorinstalliert.
+**Requirements:** Windows 10 or 11. The required .NET Framework 4.8 is already installed there.
+
+The app is available in **English and German** (*Settings → Language*).
 
 ---
 
-## Funktionen
+## Features
 
-**Aussehen (neu in v6.6):** Schwarz und Weiß – schwarzer Hintergrund, helle Schrift, graue Linien.
-Hauptknöpfe sind hell mit schwarzer Schrift, Nebenknöpfe nur umrandet, große Wörter stehen in dünner
-Schrift. Links stehen die Bereiche in einer Seitenleiste, darüber dein Konto, darunter CPU, RAM und
-die Version. Die Farbe für Hauptknöpfe, Schalter und die Markierung wählst du unter
-*Einstellungen → Darstellung* aus sechs Farben. Mit **Strg+1 … Strg+9** springst du direkt zu einem
-Bereich. Unten zeigt der **Verlauf**, was zuletzt passiert ist.
+**Look (new in v6.6):** black and white – a black background, light text and thin grey lines.
+Main buttons are light with black text, secondary buttons are just outlined, and large words use a
+thin font. The sections are listed in a sidebar on the left, with your account at the top and CPU,
+RAM and the version at the bottom. You can pick the color for main buttons, switches and the
+highlight from six colors under *Settings → Appearance*. **Ctrl+1 … Ctrl+9** jumps straight to a
+section. The **Activity** log at the bottom shows what happened recently.
 
-### Externe Tools
-| Tool | Beschreibung |
+### External tools
+| Tool | Description |
 |---|---|
-| **Mausbeweger** | Bewegt den Mauszeiger in festen Abständen (Standard: 15 s), z. B. damit der PC nicht in den Ruhemodus geht. Zufällige Position oder kleine Bewegung. **Hotkey F8** |
-| **Auto-Clicker** | Vollwertiger Auto-Clicker im Stil von OP Auto Clicker: Intervall in **Stunden/Minuten/Sekunden/Millisekunden**, linke/mittlere/rechte Taste, Einfach- oder Doppelklick, **Wiederholung** (feste Anzahl oder bis gestoppt) und **Zielposition** (aktueller Mauszeiger oder fester Punkt per „Punkt wählen"). **Hotkey F7** zum Starten/Stoppen |
+| **Mouse mover** | Moves the mouse cursor at a fixed interval (default: 15 s), e.g. so the PC doesn't go to sleep. Random position or a small movement. **Hotkey F8** |
+| **Auto clicker** | A full auto clicker in the style of OP Auto Clicker: interval in **hours/minutes/seconds/milliseconds**, left/middle/right button, single or double click, **repeat** (fixed count or until stopped) and **target position** (current cursor or a fixed point via "Pick point"). **Hotkey F7** to start/stop |
 
-### Sicherheit
-| Tool | Was es macht |
+### Security
+| Tool | What it does |
 |---|---|
-| Programme aktualisieren | `winget upgrade --all`: aktualisiert alle installierten Programme |
-| Virenscan schnell / vollständig | Microsoft Defender, aktualisiert vorher die Virendefinitionen |
-| Defender-Status | Ist der Schutz aktiv? Welche Bedrohungen wurden gefunden? |
-| Systemdateien prüfen | `sfc /scannow`: repariert beschädigte Windows-Dateien |
-| Windows-Abbild reparieren | `DISM /RestoreHealth` |
-| Firewall-Status | Firewall für alle Netzwerktypen an? |
-| Temporäre Dateien löschen | leert `%temp%` und `C:\Windows\Temp`, mit Rückfrage |
-| Offene Ports | welche Programme auf Verbindungen aus dem Netzwerk warten |
-| Letzte Fehler | die letzten Fehlermeldungen von Windows und Programmen |
-| Hosts-Datei | zeigt die Datei, die einzelne Webadressen umleiten kann |
-| **Komplett-Check** | Update → Scan → DISM → sfc → Temp, nacheinander in einem Fenster |
+| Update programs | `winget upgrade --all`: updates all installed programs |
+| Virus scan (quick / full) | Microsoft Defender, updates the virus definitions first |
+| Defender status | Is protection on? Which threats were found? |
+| Check system files | `sfc /scannow`: repairs damaged Windows files |
+| Repair Windows image | `DISM /RestoreHealth` |
+| Firewall status | Is the firewall on for all network types? |
+| Delete temporary files | empties `%temp%` and `C:\Windows\Temp`, asks first |
+| Open ports | which programs are waiting for connections from the network |
+| Recent errors | the latest error messages from Windows and programs |
+| Hosts file | shows the file that can redirect individual web addresses |
+| **Full check** | update → scan → DISM → sfc → temp, one after another in one window |
 
-### Netzwerk
-**Geräte im Netzwerk** *(neu in v6.1)*: zeigt alle Geräte, die gerade mit deinem WLAN/LAN verbunden sind – mit IP-Adresse, Name, MAC-Adresse und Hinweis (Router, dieser PC, Handy/Tablet mit privater MAC). Durchsucht nur dein eigenes Netz und ändert nichts.
+### Network
+**Network devices**: shows every device currently connected to your Wi-Fi/LAN – with IP address, name, MAC address and a hint (router, this PC, phone/tablet with a private MAC). It only scans your own network and changes nothing.
 
-Außerdem: IP-Konfiguration, öffentliche IP-Adresse, Ping-Test, Traceroute, aktive Verbindungen
-(welches Programm mit wem), WLAN-Profile und WLAN-Passwörter, DNS-Cache leeren, Cloudflare-DNS
-einstellen, Speedtest und Netzwerk zurücksetzen.
+Also: IP configuration, public IP address, ping test, traceroute, active connections (which program
+talks to whom), Wi-Fi profiles and Wi-Fi passwords, flush DNS cache, use Cloudflare DNS, speed test
+and reset network.
 
 ### System
-**Auslastung** von CPU, RAM und Laufwerk C: live, dazu Windows-Version, Prozessor und wie lange der
-PC schon läuft. Außerdem: Systeminformationen, installierte Programme, Autostart-Programme,
-Akkubericht, Datenträgerbereinigung, Papierkorb leeren, große Dateien, Windows-Produktschlüssel,
-Umgebungsvariablen, Task-Manager, Geräte-Manager und Dienste.
+Live **usage** of CPU, RAM and drive C:, plus the Windows version, processor and how long the PC has
+been running. Also: system information, installed programs, startup programs, battery report, disk
+cleanup, empty recycle bin, large files, Windows product key, environment variables, Task Manager,
+Device Manager and Services.
 
-### Optimierung
-| Tool | Was es macht |
+### Optimize
+| Tool | What it does |
 |---|---|
-| **Chris Titus WinUtil** | startet [WinUtil](https://github.com/ChrisTitusTech/winutil) (`irm https://christitus.com/win \| iex`): Programme installieren, Bloatware & Telemetrie entfernen, Tweaks, Updates. Mit Sicherheitsabfrage. |
-| Wiederherstellungspunkt | sichert den Systemzustand, **vor Optimierungen empfohlen** |
-| Systemwiederherstellung | zu einem Wiederherstellungspunkt zurückkehren |
-| Ultimative Leistung | aktiviert den versteckten Energieplan für maximale Leistung |
-| Energieoptionen, Visuelle Effekte | Windows-Einstellungen für Energie und Animationen |
-| Laufwerk optimieren | TRIM (SSD) bzw. Defragmentierung (HDD) |
-| Update-Cache leeren | hilft bei hängenden Windows-Updates |
-| Autostart verwalten | Autostart-Programme ein- oder ausschalten |
-| Arbeitsspeicher freigeben | gibt RAM frei, den Programme gerade nicht brauchen |
+| **Chris Titus WinUtil** | starts [WinUtil](https://github.com/ChrisTitusTech/winutil) (`irm https://christitus.com/win \| iex`): install programs, remove bloatware & telemetry, tweaks, updates. Asks for confirmation first. |
+| Create restore point | saves the system state, **recommended before optimizing** |
+| System restore | go back to a restore point |
+| Ultimate performance | turns on the hidden power plan for maximum performance |
+| Power options, visual effects | Windows settings for power and animations |
+| Optimize drive | TRIM (SSD) or defragmentation (HDD) |
+| Clear update cache | helps with stuck Windows updates |
+| Manage startup apps | turn startup programs on or off |
+| Free up memory | frees RAM that programs aren't using right now |
 
-> WinUtil ist ein Tool eines Drittanbieters (Chris Titus Tech). Es wird bei jedem Start aus dem Internet geladen und kann Windows tiefgreifend verändern.
+> WinUtil is a third-party tool (Chris Titus Tech). It is downloaded from the internet every time it starts and can make deep changes to Windows.
 
-### Maus & Tastatur
-| Tool | Funktion |
+### Mouse & keyboard
+| Tool | What it does |
 |---|---|
-| **Tastatursperre** | sperrt alle Tasteneingaben zum Reinigen der Tastatur (Maus bleibt aktiv). Entsperren per Mausklick, automatischer Zeit oder `Strg+Alt+Entf`. |
-| **Maussperre** | sperrt die Maus zum Reinigen (Tastatur bleibt aktiv). Entsperren per `Strg+Umschalt+M`, Zeit oder `Strg+Alt+Entf`. |
+| **Keyboard lock** | blocks all key presses so you can clean the keyboard (the mouse keeps working). Unlock with a mouse click, after a set time or with `Ctrl+Alt+Del`. |
+| **Mouse lock** | blocks the mouse so you can clean it (the keyboard keeps working). Unlock with `Ctrl+Shift+M`, after a set time or with `Ctrl+Alt+Del`. |
 
-### Dateien
-| Tool | Funktion |
+### Files
+| Tool | What it does |
 |---|---|
-| **Prüfsumme berechnen** | MD5/SHA1/SHA256 einer Datei berechnen (Downloads prüfen) |
-| **Doppelte Dateien finden** | identische Dateien in einem Ordner finden und zeigen, wie viel Platz frei würde (löscht nichts selbst) |
-| **Datei sicher löschen** | Datei mit Zufallsdaten überschreiben und endgültig löschen (auf SSDs, USB-Sticks und in OneDrive nicht 100 % sicher) |
+| **Calculate checksum** | MD5/SHA1/SHA256 of a file (to check downloads) |
+| **Find duplicate files** | finds identical files in a folder and shows how much space you would free (deletes nothing itself) |
+| **Securely delete a file** | overwrites a file with random data and deletes it for good (not 100 % safe on SSDs, USB sticks and in OneDrive) |
 
-### Privatsphäre
-| Tool | Funktion |
+### Privacy
+| Tool | What it does |
 |---|---|
-| **Telemetrie ausschalten** | Windows-Datensammlung reduzieren (DiagTrack aus) |
-| **Nutzungsspuren löschen** | Temp, Prefetch, zuletzt verwendet, Zwischenablage leeren |
-| **Werbe-ID ausschalten** | Werbe-ID des Kontos deaktivieren |
-| **Bildschirm sperren** | PC sofort sperren |
+| **Turn off telemetry** | reduces Windows data collection (DiagTrack off) |
+| **Clear usage traces** | empties temp, prefetch, recently used items and the clipboard |
+| **Turn off advertising ID** | disables the account's advertising ID |
+| **Lock screen** | locks the PC right away |
 
-### Einstellungen
-- **Lokales Konto** mit E-Mail und Passwort, *Anmeldung merken*, Passwort ändern und zurücksetzen per Wiederherstellungscode
-- **Sprache:** Deutsch / English
-- **Darstellung:** sechs Farben für Hauptknöpfe, Schalter und die Markierung: Weiß, Blau, Grün, Orange, Rot, Violett
-- **Anonyme Statistik** an- und ausschalten
-- **Start-Animation:** Beim Öffnen erscheint kurz ein Konsolenfenster mit dem ToolBox-Schriftzug in deiner Akzentfarbe, weiter geht es mit einer beliebigen Taste. Abschaltbar unter *Einstellungen → Effekte* oder per Startparameter `/nointro`.
-- **Updates:** Die ToolBox prüft beim Start, ob auf GitHub eine neue Version liegt, und zeigt das unten in der Seitenleiste an. Unter *Einstellungen → Updates* lädt **Jetzt installieren** die neue `ToolBox.exe`, ersetzt die alte und startet neu.
+### Settings
+- **Local account** with email and password, *Remember sign-in*, change your password or reset it with a recovery code
+- **Language:** Deutsch / English
+- **Appearance:** six colors for main buttons, switches and the highlight: white, blue, green, orange, red, violet
+- **Anonymous statistics** on or off
+- **Effects:** smooth animations in the sidebar and usage bars, and the **start animation** – a short console window with the ToolBox logo in your color when the app opens; press any key to continue. Both can be turned off, the start animation also with the start parameter `/nointro`.
+- **Updates:** on startup the ToolBox checks GitHub for a new version and shows it at the bottom of the sidebar. Under *Settings → Updates*, **Install now** downloads the new `ToolBox.exe`, replaces the old one and restarts.
 
-Jede Aktion beschreibt kurz, **was sie bewirkt**. Fährst du mit der Maus darüber, siehst du den genauen Befehl. Befehle laufen sichtbar in einem eigenen PowerShell-Fenster. Alles, was etwas löscht oder zurücksetzt, fragt vorher nach.
+Every action briefly explains **what it does**. Hover over it to see the exact command. Commands run visibly in their own PowerShell window. Anything that deletes or resets something asks first.
 
 ---
 
-## Konto und Datenschutz
+## Account and privacy
 
-- Das **Konto ist rein lokal**. Es liegt in `%APPDATA%\ToolBox\accounts.dat` auf deinem PC, das Passwort nur als sicherer Hash (PBKDF2-SHA256 mit Salt).
-- **Anmeldung merken:** Beim nächsten Start wirst du automatisch angemeldet. Das Anmelde-Token ist mit Windows-DPAPI verschlüsselt und funktioniert nur mit deinem Windows-Benutzer. „Abmelden“ löscht es wieder.
-- **Passwort vergessen?** Bei der Registrierung bekommst du einen **Wiederherstellungscode** (z. B. `K7QM-3XPA-9RTW-HD2C`). Damit setzt du auf dem Login-Bildschirm unter *„Passwort vergessen?“* ein neues Passwort. Unter *Einstellungen → Konto* kannst du dein Passwort ändern oder einen neuen Code erstellen.
-- **Anonyme Nutzungsstatistik:** Beim ersten Start fragt die ToolBox, ob sie senden darf. Gesendet werden nur eine zufällige Installations-ID, Programm- und Windows-Version, Sprache und Akzentfarbe sowie welche Tools benutzt werden. **Keine E-Mail, kein Passwort, keine Dateien.** Jederzeit abschaltbar unter Einstellungen.
-- **Update-Prüfung:** Beim Start fragt die ToolBox bei GitHub nach der neuesten Version. Dabei wird nichts über dich gesendet.
-  Details: **[DATENSCHUTZ.md](DATENSCHUTZ.md)**
-- **Admin-Bereich:** Der Bereich **Admin** zeigt Live-Zahlen, Sitzungen und die beliebtesten Tools direkt im Programm. Er ist **standardmäßig für niemanden sichtbar**. Als Betreiber öffnest du ihn mit **Strg+Umschalt+A** und dem **Admin-Passwort** und schaltest dort unter **„Zugriff verwalten“** gezielt einzelne Nutzer frei – auch solche, die gerade online sind. Nur diese sehen den Bereich dann (ohne Passwort). Das Passwort steht **nicht** im Code; es wird auf dem Server geprüft und per Windows-DPAPI nur für diesen PC verschlüsselt gespeichert.
-
----
-
-## Sicherheit
-
-Ehrliche Einordnung in **[SICHERHEIT.md](SICHERHEIT.md)**. Kurz:
-
-- **Geschützt:** dein Server, deine Daten und dein Admin-Passwort (Row Level Security, feste `search_path`, 20-stelliges Zufallspasswort, Brute-Force-Bremse, Eingabe- und Spam-Limits).
-- **Nicht möglich (bei jeder Client-App so):** die EXE auf fremden PCs vor „Modden" schützen oder den öffentlichen Supabase-Key verstecken. Ein Modder betrifft nur seinen eigenen PC, nicht deinen Server.
-- **Server härten:** einmal **[`online/supabase-security-v4.6.sql`](online/supabase-security-v4.6.sql)** und **[`online/supabase-admin-access-v4.7.sql`](online/supabase-admin-access-v4.7.sql)** und **[`online/supabase-username-v4.8.sql`](online/supabase-username-v4.8.sql)** und **[`online/supabase-security-v6.2.sql`](online/supabase-security-v6.2.sql)** (schaltet das alte „Datei teilen“ ab) im Supabase SQL-Editor ausführen.
+- The **account is local only**. It is stored in `%APPDATA%\ToolBox\accounts.dat` on your PC, the password only as a secure hash (PBKDF2-SHA256 with salt).
+- **Remember sign-in:** you are signed in automatically the next time. The sign-in token is encrypted with Windows DPAPI and only works for your Windows user. "Sign out" deletes it.
+- **Forgot your password?** When you register you get a **recovery code** (e.g. `K7QM-3XPA-9RTW-HD2C`). Use it on the sign-in screen under *"Forgot password?"* to set a new password. Under *Settings → Account* you can change your password or create a new code.
+- **Anonymous usage statistics:** on first start the ToolBox asks whether it may send them. Only a random installation ID, program and Windows version, language and color, and which tools are used are sent. **No email, no password, no files.** You can turn it off any time in Settings.
+- **Update check:** on startup the ToolBox asks GitHub for the latest version. Nothing about you is sent.
+  Details (in German): **[DATENSCHUTZ.md](DATENSCHUTZ.md)**
+- **Admin area:** the **Admin** section shows live numbers, sessions and the most used tools right in the program. It is **hidden from everyone by default**. As the operator you open it with **Ctrl+Shift+A** and the **admin password**, and under **"Manage access"** you can unlock it for individual users – including people who are online right now. Only they see the section (without a password). The password is **not** in the code; it is checked on the server and stored encrypted with Windows DPAPI for this PC only.
 
 ---
 
-## Hinweis
+## Security
 
-Benutze den Auto-Clicker und den Mausbeweger verantwortungsvoll. In vielen Online-Spielen und auf manchen Plattformen sind solche Tools laut Nutzungsbedingungen verboten. Die Nutzung der ToolBox erfolgt auf eigene Verantwortung.
+An honest assessment (in German) is in **[SICHERHEIT.md](SICHERHEIT.md)**. In short:
+
+- **Protected:** your server, your data and your admin password (Row Level Security, fixed `search_path`, 20-character random password, brute-force throttling, input and spam limits).
+- **Not possible (true for every client app):** protecting the EXE on other people's PCs against modding, or hiding the public Supabase key. A modder only affects their own PC, not your server.
+- **Harden the server:** run **[`online/supabase-security-v4.6.sql`](online/supabase-security-v4.6.sql)**, **[`online/supabase-admin-access-v4.7.sql`](online/supabase-admin-access-v4.7.sql)**, **[`online/supabase-username-v4.8.sql`](online/supabase-username-v4.8.sql)** and **[`online/supabase-security-v6.2.sql`](online/supabase-security-v6.2.sql)** (turns off the old "share file" feature) once in the Supabase SQL editor.
 
 ---
 
-## Selbst bauen
+## Note
 
-Es wird nur der C#-Compiler gebraucht, der in Windows schon enthalten ist. Visual Studio ist nicht nötig.
+Use the auto clicker and mouse mover responsibly. Many online games and some platforms forbid such tools in their terms of service. You use the ToolBox at your own risk.
+
+---
+
+## Build it yourself
+
+All you need is the C# compiler that already comes with Windows. Visual Studio is not required.
 
 ```bash
 powershell -ExecutionPolicy Bypass -File src\build.ps1
 ```
 
-Danach liegt `ToolBox.exe` im Hauptordner.
+`ToolBox.exe` then appears in the main folder.
 
-| Pfad | Inhalt |
+| Path | Contents |
 |---|---|
-| [`src/ToolBox.cs`](src/ToolBox.cs) | kompletter Quellcode (WinForms, C#) |
-| [`src/build.ps1`](src/build.ps1) | Build-Skript |
-| [`src/app.ico`](src/app.ico) | Programm-Symbol |
-| [`src/app.manifest`](src/app.manifest) | Admin-Rechte & DPI-Einstellungen |
-| [`online/`](online) | Supabase-Setup für die Statistik und den Admin-Bereich |
+| [`src/ToolBox.cs`](src/ToolBox.cs) | complete source code (WinForms, C#) |
+| [`src/build.ps1`](src/build.ps1) | build script |
+| [`src/app.ico`](src/app.ico) | program icon |
+| [`src/app.manifest`](src/app.manifest) | admin rights & DPI settings |
+| [`online/`](online) | Supabase setup for the statistics and the admin area |
 
 ---
 
 <div align="center">
 
-ToolBox von **notnixxus**
+ToolBox by **notnixxus**
 
 </div>
